@@ -28,7 +28,7 @@ when the request sets `cache_prompt` to `false`. This avoids rereading experts
 for short batches at the user boundary and the end of the prompt. Different
 batch boundaries can change numerical rounding and the generated text, even
 at temperature zero. Requests with prompt caching keep the configured
-checkpoints. The shared prefill bank covers 256 experts
+checkpoints, and NemoChonk splits them [only once](chat-turns.md). The shared prefill bank covers 256 experts
 for Qwen4, 512 for Flash Next and NemoChonk, and 128 for Inkling 2 Mini.
 
 NemoChonk Nano sizes each of its two prefill buffers for the largest of the

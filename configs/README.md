@@ -67,8 +67,11 @@ See [adaptive prefill](../docs/les/adaptive-prefill.md) for memory use.
 
 [nemochonk-18gb.json](nemochonk-18gb.json) trades memory for speed on IQ3_S: 65 protected
 slots, direct SSD reads and [router-guided early reads](../docs/les/router-prefetch.md).
-The engine then locks about 8 GB while it answers. Each protected slot costs 66 MiB.
-With less free memory, lower `LLAMA_MOE_PROTECTED_SLOTS` first.
+It reads prompts in batches of up to 6,144 tokens and keeps two checkpoints for
+[chat turns](../docs/les/chat-turns.md). The engine then locks about 8 GB while it answers.
+Each protected slot costs 66 MiB. With less free memory, lower `LLAMA_MOE_PROTECTED_SLOTS`
+first. Below about 30 slots, also remove `LLAMA_MOE_F_NOCACHE` so that macOS can use spare
+memory as a second cache.
 
 ## Manual setup
 

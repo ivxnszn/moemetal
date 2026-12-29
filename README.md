@@ -1,33 +1,46 @@
 # MoEShift, tuned for Mistral 5 Nano on an M3 Pro
 
 This is a fork of [davide-troiani/moeshift](https://github.com/davide-troiani/moeshift).
-It makes **NemoChonk Nano 95B-A7B** (Mistral 5 Nano Preview, a 37 GiB GGUF) answer
-faster on a MacBook Pro with 18 GB of memory. It produced the same text as upstream in our tests.
+It makes **NemoChonk Nano 95B-A7B** (Mistral 5 Nano Preview, a 37 GiB GGUF) comfortable to
+chat with on a MacBook Pro with 18 GB of memory, a model twice the size of its RAM.
 Everything else is upstream MoEShift, and its README follows below.
 
-| Prompt, 128 new tokens | Upstream, default preset | This fork, 18 GB preset | Gain |
+| M3 Pro, 18 GB | Upstream | This fork, 18 GB preset | Change |
 |---|---:|---:|---:|
-| Code, 70 tokens | 11.88 tok/s | **14.12 tok/s** | +19% |
-| Math, 92 tokens | 11.77 tok/s | **14.81 tok/s** | +26% |
-| [Long](benchmarks/long.json), 5,984 tokens | not measured | **13.68 tok/s** | |
-| Peak engine memory, short prompts | **2.5 GiB** | 5.6 GiB | |
+| Wait before the 4th message of a chat | 5.7 s | **0.8 s** ([with read-ahead](docs/les/chat-turns.md)), 4.2 s without | −86% |
+| Writing, 800-token story | 13.5 tok/s | **15.6 tok/s** | +15% |
+| Writing, in the same chat | 11.1–12.2 tok/s | **13.9–14.5 tok/s** | +18% to +29% |
+| Writing, after a [5,984-token prompt](benchmarks/long.json) | 11.3 tok/s | **13.3 tok/s** | +17% |
+| Peak engine memory, short prompt | **1.8 GiB** | 5.7 GiB | |
 
-One run each on an M3 Pro (11 CPU cores, 14 GPU cores, 18 GB), on battery, IQ3_S,
-temperature 0, context 16,384, prefill limit 2,048. Upstream was only measured on the two
-short prompts, where both engines generated identical text.
-**The fork trades memory for speed:** if you need the memory for other apps, the
-upstream preset is the better choice.
+Medians of three runs on an M3 Pro (11 CPU cores, 14 GPU cores), plugged in, IQ3_S, temperature 0,
+context 16,384. Upstream is commit 485b8f2 with the expert settings of its NemoChonk preset (6 protected
+slots, keepalive on) and prompt batches of 2,048 tokens, not the 6,144 of that preset, so the time to
+read long prompts is not compared here. The macOS file cache was emptied of the model before every run, otherwise a
+repeated prompt looks faster than it is. Two identical builds differ by up to 3% from one launch
+to the next. On the story and the long prompt, both engines generated identical text. In chats
+the text can differ, because prompts are split differently and rounding changes.
+
+**The fork trades memory for speed.** Two other settings of the same preset, on the story:
+
+| | Speed | Peak engine memory |
+|---|---:|---:|
+| `LLAMA_MOE_PROTECTED_SLOTS` 77 | 16.5 tok/s | 6.4 GiB |
+| `LLAMA_MOE_PROTECTED_SLOTS` 6, `LLAMA_MOE_F_NOCACHE` removed | 14.2 tok/s | 1.8 GiB |
 
 What changed:
 
+- [Chat turns](docs/les/chat-turns.md): each message resumes from the previous one with a single
+  prompt split, short messages keep the expert cache warm, and a client can have the finished
+  exchange read while the person reads the answer.
 - [Router-guided early reads](docs/les/router-prefetch.md): the next layer's router is
-  evaluated early, and its likely experts are read while the GPU works (about +10%).
-- The encoder no longer blocks on a layer that waits for the SSD (about +10%).
-- Expert routers are kept as BF16 when that loses nothing (about +2%).
-- Slots are distributed across layers by how much each one reuses its experts (about +2%).
-- Direct SSD reads with a large protected cache, and less memory wired while loading.
+  evaluated early, and its likely experts are read while the GPU works.
+- The encoder no longer blocks on a layer that waits for the SSD.
+- Direct SSD reads with a large protected cache, spread across layers by how much each one
+  reuses its experts, and less memory wired while loading.
+- Prompts are read in batches of up to 6,144 tokens, and routers stay in BF16 when that loses nothing.
 
-Percentages come from one-variable comparisons on the same Mac and do not add up exactly.
+[What did not help](docs/les/experiments.md) is documented too.
 
 ### Use it
 
