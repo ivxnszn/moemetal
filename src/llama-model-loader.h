@@ -185,6 +185,9 @@ struct llama_model_loader {
 
     const llama_tensor_weight * get_weight(const char * name) const;
 
+    // Stores an F32 weight as BF16 when that loses nothing. Returns whether it did. Call before allocation.
+    bool compact_f32_tensor(ggml_tensor * tensor) const;
+
     const llama_tensor_weight & require_weight(const char * name) const;
 
     struct ggml_tensor * get_tensor_meta(const char * name) const;

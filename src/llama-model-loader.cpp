@@ -1577,6 +1577,26 @@ void llama_model_loader::load_data_for(struct ggml_tensor * cur) const {
     }
 }
 
+bool llama_model_loader::compact_f32_tensor(ggml_tensor * tensor) const {
+    const auto * weight = tensor ? get_weight(ggml_get_name(tensor)) : nullptr;
+    if (!weight || files.empty() || no_alloc || tensor->type != GGML_TYPE_F32 || tensor->data || tensor->view_src) {
+        return false;
+    }
+    std::vector<no_init<uint32_t>> bits(ggml_nelements(tensor));
+    const auto & file = files.at(weight->idx);
+    file->seek(weight->offs, SEEK_SET);
+    file->read_raw(bits.data(), ggml_nbytes(tensor));
+    uint32_t low = 0;
+    for (const auto & v : bits) low |= v.value;
+    if (low & 0xffff) {
+        return false;
+    }
+    tensor->type = GGML_TYPE_BF16;
+    tensor->nb[0] = ggml_type_size(GGML_TYPE_BF16);
+    for (int i = 1; i < GGML_MAX_DIMS; ++i) tensor->nb[i] = tensor->nb[i - 1]*tensor->ne[i - 1];
+    return true;
+}
+
 bool llama_model_loader::load_all_data(
         struct ggml_context * ctx,
         llama_buf_map & bufs,
@@ -1709,6 +1729,21 @@ bool llama_model_loader::load_all_data(
 
         if (file_backed_tensors.count(cur)) {
             size_done += n_size;
+            continue;
+        }
+
+        if (cur->type != weight->tensor->type) { // See compact_f32_tensor().
+            GGML_ASSERT(cur->type == GGML_TYPE_BF16 && weight->tensor->type == GGML_TYPE_F32 && cur->buffer);
+            const size_t stored = ggml_nbytes(weight->tensor);
+            read_buf.resize(stored);
+            const auto & file = files.at(weight->idx);
+            file->seek(weight->offs, SEEK_SET);
+            file->read_raw(read_buf.data(), stored);
+            auto * dst = reinterpret_cast<uint16_t *>(read_buf.data());
+            const auto * src = dst;
+            for (int64_t i = 0, n = ggml_nelements(cur); i < n; ++i) dst[i] = src[2*i + 1];
+            ggml_backend_tensor_set(cur, read_buf.data(), 0, n_size);
+            size_done += stored;
             continue;
         }
 

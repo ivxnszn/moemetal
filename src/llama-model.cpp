@@ -1643,6 +1643,9 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
                         continue;
                     }
                     const auto & weight = ml.require_weight(tensor->name);
+                    if (tensor->type != weight.tensor->type) {
+                        continue;
+                    }
                     if (weight.offs % ggml_backend_buft_get_alignment(buft) != 0) {
                         continue;
                     }

@@ -112,6 +112,13 @@ void dequantize_bf16(device const bfloat4x4 * src, short il, thread type4x4 & re
     reg = (type4x4)(*src);
 }
 
+// Same values as dequantize_f32 when the BF16 weights came from F32 without loss.
+template <typename type4x4>
+void dequantize_bf16_wide(device const bfloat4x4 * src, short il, thread type4x4 & reg) {
+    const device bfloat4x4 & m = *src;
+    reg = (type4x4)(float4x4(float4(m[0]), float4(m[1]), float4(m[2]), float4(m[3])));
+}
+
 template <typename type4>
 void dequantize_bf16_t4(device const bfloat4 * src, short il, thread type4 & reg) {
     reg = (type4)(*(src));
@@ -10252,7 +10259,7 @@ kernel void kernel_mul_mm(
 
                 const short ib = 8*sx + sy;
 
-                *(sa + 64*ib + 8*ly + lx) = loop_k + 16*il + i < args.ne00 ? *((device T0 *) x + i) : 0;
+                *(sa + 64*ib + 8*ly + lx) = loop_k + 16*il + i < args.ne00 ? S0(float(*((device T0 *) x + i))) : S0(0);
             }
         } else {
             S0_4x4 temp_a;
@@ -10926,6 +10933,7 @@ template [[host_name("kernel_mul_mm_f32_f32")]]     kernel mul_mm_t kernel_mul_m
 template [[host_name("kernel_mul_mm_f16_f32")]]     kernel mul_mm_t kernel_mul_mm<half,   half4x4,   simdgroup_half8x8,   half,   half2x4,   simdgroup_half8x8,   half4x4,       1,     dequantize_f16,     half,   half4x4,   float, float2x4>;
 #if defined(GGML_METAL_HAS_BF16)
 template [[host_name("kernel_mul_mm_bf16_f32")]]    kernel mul_mm_t kernel_mul_mm<bfloat, bfloat4x4, simdgroup_bfloat8x8, bfloat, bfloat2x4, simdgroup_bfloat8x8, bfloat4x4,     1,     dequantize_bf16,    bfloat, bfloat4x4, float, float2x4>;
+template [[host_name("kernel_mul_mm_bf16_f32_wide")]] kernel mul_mm_t kernel_mul_mm<half, half4x4, simdgroup_half8x8, half, half2x4, simdgroup_half8x8, bfloat4x4, 1, dequantize_bf16_wide, bfloat, bfloat4x4, float, float2x4>;
 #endif
 template [[host_name("kernel_mul_mm_q1_0_f32")]]    kernel mul_mm_t kernel_mul_mm<half,   half4x4,   simdgroup_half8x8,   half,   half2x4,   simdgroup_half8x8,   block_q1_0,    8,     dequantize_q1_0,    float,  float4x4,  float, float2x4>;
 template [[host_name("kernel_mul_mm_q2_0_f32")]]    kernel mul_mm_t kernel_mul_mm<half,   half4x4,   simdgroup_half8x8,   half,   half2x4,   simdgroup_half8x8,   block_q2_0,    4,     dequantize_q2_0,    float,  float4x4,  float, float2x4>;

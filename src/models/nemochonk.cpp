@@ -97,6 +97,7 @@ void llama_model_nemochonk::load_arch_tensors(llama_model_loader & ml) {
     output_norm  = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM,  "weight"), {n_embd}, 0);
     hc_head_read = create_tensor(tn(LLM_TENSOR_HC_HEAD_READ, "weight"), {n_stream}, 0);
 
+    int compacted = 0;
     for (int i = 0; i < n_layer; ++i) {
         auto & l = layers[i];
 
@@ -160,6 +161,7 @@ void llama_model_nemochonk::load_arch_tensors(llama_model_loader & ml) {
             l.hc_moe_read      = create_tensor(tn(LLM_TENSOR_HC_MOE_READ,      "weight", i), {n_stream}, 0);
             l.ffn_pre_exp_norm = create_tensor(tn(LLM_TENSOR_FFN_PRE_EXP_NORM, "weight", i), {n_embd}, 0);
             l.ffn_gate_inp     = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP,     "weight", i), {n_embd, n_expert}, 0);
+            compacted += (moe_slot_bank_enabled() && ml.compact_f32_tensor(l.ffn_gate_inp));
             l.ffn_exp_probs_b  = create_tensor(tn(LLM_TENSOR_FFN_EXP_PROBS_B,  "bias",   i), {n_expert}, 0);
             l.ffn_latent_down  = create_tensor(tn(LLM_TENSOR_FFN_LATENT_DOWN,  "weight", i), {n_embd, d}, 0);
             l.ffn_latent_up    = create_tensor(tn(LLM_TENSOR_FFN_LATENT_UP,    "weight", i), {d, n_embd}, 0);
@@ -174,6 +176,7 @@ void llama_model_nemochonk::load_arch_tensors(llama_model_loader & ml) {
         }
     }
     routed.finish();
+    if (compacted) LLAMA_LOG_INFO("%s: %d expert routers stored as BF16 without loss\n", __func__, compacted);
 }
 
 std::unique_ptr<llm_graph_context> llama_model_nemochonk::build_arch_graph(const llm_graph_params & params) const {
@@ -258,6 +261,7 @@ llama_model_nemochonk::graph::graph(const llama_model & model, const llm_graph_p
                     les_parallel_ffn = shared;
                 }
                 auto * logits = build_lora_mm(l.ffn_gate_inp, shortcut);
+                if (logits->op == GGML_OP_MUL_MAT) ggml_mul_mat_set_prec(logits, GGML_PREC_F32); // For BF16 routers.
                 auto * latent = build_lora_mm(l.ffn_latent_down, shortcut);
                 latent = build_moe_ffn(latent,
                         l.ffn_gate_inp,
