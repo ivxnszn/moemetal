@@ -1131,7 +1131,9 @@ json oaicompat_chat_params_parse(
             llama_params["reasoning_budget_tokens"] = reasoning_budget;
             llama_params["reasoning_budget_start_tag"] = chat_params.thinking_start_tag;
             llama_params["reasoning_budget_end_tag"] = chat_params.thinking_end_tag;
-            llama_params["reasoning_budget_message"] = opt.reasoning_budget_message;
+            // Closing sentence for this request. The command line still wins, as for the budget.
+            llama_params["reasoning_budget_message"] = opt.reasoning_budget_message.empty()
+                ? json_value(body, "thinking_budget_message", std::string()) : opt.reasoning_budget_message;
         }
     }
 
