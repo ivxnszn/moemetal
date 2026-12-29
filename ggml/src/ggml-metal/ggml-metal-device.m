@@ -1515,6 +1515,12 @@ static void * ggml_metal_host_malloc(size_t n) {
     return data;
 }
 
+static _Thread_local bool ggml_metal_residency_deferred = false;
+
+void ggml_metal_defer_residency(bool defer) {
+    ggml_metal_residency_deferred = defer;
+}
+
 ggml_metal_buffer_t ggml_metal_buffer_init(ggml_metal_device_t dev, size_t size, bool shared) {
     ggml_metal_buffer_t res = calloc(1, sizeof(struct ggml_metal_buffer));
 
@@ -1572,6 +1578,13 @@ ggml_metal_buffer_t ggml_metal_buffer_init(ggml_metal_device_t dev, size_t size,
     }
 
     res->use_residency_sets = props_dev->use_residency_sets;
+
+    // Requesting residency wires every page, even untouched ones. A deferred buffer
+    // gets its residency set from the next ggml_metal_buffer_active_ranges call.
+    if (shared && ggml_metal_residency_deferred) {
+        res->rset = nil;
+        return res;
+    }
 
     if (!ggml_metal_buffer_rset_init(res)) {
         GGML_LOG_ERROR("%s: error: failed to initialize residency set\n", __func__);

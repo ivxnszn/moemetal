@@ -306,6 +306,9 @@ void   ggml_metal_buffer_free     (ggml_metal_buffer_t buf);
 void * ggml_metal_buffer_get_base (ggml_metal_buffer_t buf);
 bool   ggml_metal_buffer_is_shared(ggml_metal_buffer_t buf);
 
+// While set on this thread, new shared buffers are not wired until ggml_metal_buffer_active_ranges.
+void   ggml_metal_defer_residency (bool defer);
+
 // Drop the MTLBuffer objects (Metal working-set accounting), keeping the host
 // mapping and virtual address so tensors stay valid. GPU must be idle.
 // Pair with ggml_metal_buffer_unpark. Do not madvise: discarded pages come

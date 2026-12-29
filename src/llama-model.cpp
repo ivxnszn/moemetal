@@ -1682,7 +1682,20 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
                         t->buffer = buf; // set dummy buffer for weights so that the backend scheduler won't try to allocate them
                     }
                 } else {
+                    // The expert bank reserves both phases, far more than either needs. The slot runtime
+                    // selects the prompt range right after loading, so do not wire all of it before that.
+                    using defer_fn = void (*)(bool);
+                    defer_fn defer = nullptr;
+                    auto * dev = ggml_backend_buft_get_device(buft);
+                    const auto experts = dev ? pimpl->alloc_only_buft.find(dev) : pimpl->alloc_only_buft.end();
+                    if (arch == LLM_ARCH_NEMOCHONK && experts != pimpl->alloc_only_buft.end() && experts->second == buft &&
+                            std::getenv("LLAMA_LES_DECODE_BANK")) {
+                        defer = (defer_fn) ggml_backend_reg_get_proc_address(
+                            ggml_backend_dev_backend_reg(dev), "ggml_backend_metal_defer_residency");
+                    }
+                    if (defer) defer(true);
                     buf = ggml_backend_alloc_ctx_tensors_from_buft(ctx, buft); // real buffer
+                    if (defer) defer(false);
                 }
                 if (buf == nullptr) {
                     throw std::runtime_error(format("unable to allocate %s buffer", ggml_backend_buft_name(buft)));

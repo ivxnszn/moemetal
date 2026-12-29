@@ -181,6 +181,10 @@ static bool ggml_backend_buffer_is_metal(ggml_backend_buffer_t buffer) {
            buffer->iface.free_buffer == ggml_backend_metal_buffer_private_free_buffer;
 }
 
+void ggml_backend_metal_defer_residency(bool defer) {
+    ggml_metal_defer_residency(defer);
+}
+
 bool ggml_backend_metal_buffer_park(ggml_backend_buffer_t buffer) {
     if (!buffer || !ggml_backend_buffer_is_metal(buffer)) {
         return false;
@@ -934,6 +938,10 @@ static void * ggml_backend_metal_get_proc_address(ggml_backend_reg_t reg, const 
 
     if (strcmp(name, "ggml_backend_metal_buffer_active_ranges") == 0) {
         return (void *)ggml_backend_metal_buffer_active_ranges;
+    }
+
+    if (strcmp(name, "ggml_backend_metal_defer_residency") == 0) {
+        return (void *)ggml_backend_metal_defer_residency;
     }
 
     if (strcmp(name, "ggml_backend_metal_buffer_park") == 0) {

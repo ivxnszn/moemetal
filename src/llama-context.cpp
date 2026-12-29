@@ -1456,7 +1456,10 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
         moe_slots && ubatch.n_tokens <= uint32_t(moe_slots->window_max_rows())) {
         size_t reserved = 0;
         for (auto * backend : backend_ptrs) reserved += ggml_backend_sched_get_buffer_size(sched.get(), backend);
-        if (reserved > 512ULL*1024*1024) {
+        // Decoding one token needs about 1 MiB. Later turns reserve only what their prompt needs, often
+        // less than 512 MiB, and would keep it wired for the whole answer.
+        const size_t keep = model.arch == LLM_ARCH_NEMOCHONK ? 32ULL*1024*1024 : 512ULL*1024*1024;
+        if (reserved > keep) {
             ggml_backend_sched_synchronize(sched.get());
             gf_res_prev->reset();
             sched.reset(ggml_backend_sched_new(backend_ptrs.data(), backend_buft.data(),
