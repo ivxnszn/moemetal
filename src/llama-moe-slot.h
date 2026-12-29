@@ -15,6 +15,10 @@ public:
     ggml_tensor * packed_weight(ggml_tensor * original) const;
     bool lookahead_prefetch_enabled() const;
     int  lookahead_prefetch_depth() const;
+    // How many experts to read ahead for the next expert layer, from what its router would pick now. 0 = off.
+    static constexpr int router_prefetch_width = 16;
+    int  router_prefetch() const;
+    int  next_expert_layer(int layer) const;
     /// 每层 decode 窗口宽度（slot 数）。0 = 未启用按层窗口。
     int  decode_window() const;
     // Shared phase boundary for graph construction and expert installation.

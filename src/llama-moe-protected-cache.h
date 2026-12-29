@@ -86,15 +86,21 @@ struct les_protected_cache {
         }
         group[slot] = 1;
     }
+    // With borrow, a miss may take a protected slot when pending reads pin the whole recent group.
     int miss(const std::vector<int32_t> & ids,
              const std::vector<uint64_t> & ages, const std::vector<uint8_t> & requested,
-             const std::vector<uint8_t> & predicted) {
+             const std::vector<uint8_t> & predicted, bool borrow = false) {
         reconcile(ids);
         int free = -1;
         for (size_t i = 0; i < group.size(); ++i) if (ids[i] == -1) { free = int(i); break; }
         if (count(1) < recent_limit && free >= 0) { group[free] = 1; return free; }
         const int old = victim(1, ids, ages, requested, predicted);
-        if (old < 0) return -1;
+        if (old < 0) {
+            if (!borrow) return -1;
+            const int spare = free >= 0 ? free : victim(2, ids, ages, requested, predicted);
+            if (spare >= 0) group[spare] = 1;
+            return spare;
+        }
         if (free >= 0) {
             group[old] = 2; group[free] = 1; ++admissions;
             return free;

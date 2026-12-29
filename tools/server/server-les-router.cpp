@@ -139,7 +139,7 @@ struct les_worker {
                 env[item.key()] = scalar(item.value());
             }
         }
-        env["LLAMA_MOE_F_NOCACHE"] = "0";
+        env.emplace("LLAMA_MOE_F_NOCACHE", "0");
         std::vector<std::string> environment;
         for (const auto & item : env) {
             environment.push_back(item.first + "=" + item.second);
@@ -227,7 +227,8 @@ void validate_config(const json & config, const std::filesystem::path & base, st
     const std::set<std::string> allowed_env{
         "LLAMA_GPU_KEEPALIVE", "LLAMA_MOE_DECODE_WINDOW", "LLAMA_MOE_LOOKAHEAD_PREFETCH",
         "LLAMA_MOE_PREFETCH_READ", "LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH",
-        "LLAMA_MOE_PREFILL_PIPELINE", "LLAMA_MOE_PROTECTED_SLOTS", "LLAMA_MOE_QUIET"};
+        "LLAMA_MOE_F_NOCACHE", "LLAMA_MOE_PREFILL_PIPELINE", "LLAMA_MOE_PROTECTED_SLOTS", "LLAMA_MOE_QUIET",
+        "LLAMA_MOE_ROUTER_PREFETCH"};
     for (const auto & entry : models.items()) {
         scalar(entry.key());
         check_keys(entry.value(), {"args", "env"});
@@ -235,6 +236,15 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         const auto env = entry.value().value("env", json::object());
         check_keys(args, moeshift_model_options);
         check_keys(env, allowed_env);
+        if (env.contains("LLAMA_MOE_F_NOCACHE")) {
+            const auto mode = scalar(env.at("LLAMA_MOE_F_NOCACHE"));
+            require(mode == "0" || mode == "1", "LLAMA_MOE_F_NOCACHE must be 0 or 1");
+        }
+        if (env.contains("LLAMA_MOE_ROUTER_PREFETCH")) {
+            const auto count = scalar(env.at("LLAMA_MOE_ROUTER_PREFETCH"));
+            require(count.size() <= 2 && !count.empty() && count.find_first_not_of("0123456789") == std::string::npos &&
+                std::stoi(count) <= 16, "LLAMA_MOE_ROUTER_PREFETCH must be an integer in 0..16");
+        }
         resolve_path(base, args.at("model"));
         if (args.contains("mmproj")) resolve_path(base, args.at("mmproj"));
         if (args.contains("moe-experts")) resolve_path(base, args.at("moe-experts"));

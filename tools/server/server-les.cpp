@@ -163,6 +163,8 @@ int main(int argc, char ** argv) {
     // Both ordinary and SSD profiles serve one inference at a time.
     params.n_parallel = 1;
     params.hostname = "127.0.0.1";
+    const char * requested = std::getenv("LLAMA_MOE_F_NOCACHE");
+    const bool direct_requested = requested && std::string(requested) == "1";
     setenv("LLAMA_MOE_F_NOCACHE", "0", 1);
 
     params.speculative = {};
@@ -181,6 +183,12 @@ int main(int argc, char ** argv) {
         const auto key = metadata ? gguf_find_key(metadata.get(), "general.architecture") : -1;
         const auto arch = key >= 0 && gguf_get_kv_type(metadata.get(), key) == GGUF_TYPE_STRING
             ? llm_arch_from_string(gguf_get_val_str(metadata.get(), key)) : LLM_ARCH_UNKNOWN;
+        if (streaming_experts && arch == LLM_ARCH_NEMOCHONK) {
+            if (direct_requested) setenv("LLAMA_MOE_F_NOCACHE", "1", 1);
+            // Saved conversations share the memory with a large expert cache: 384 MiB on an 18 GiB Mac.
+            const int64_t memory = int64_t(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)/(1024*1024);
+            params.cache_ram_mib = int32_t(std::min<int64_t>(params.cache_ram_mib, memory/48));
+        }
         if (streaming_experts && arch == LLM_ARCH_QWEN4EXP &&
                 params.les_prefill_bank == 256 && params.les_decode_bank == 0) {
             const auto matches = [&](const char * name, uint32_t expected) {

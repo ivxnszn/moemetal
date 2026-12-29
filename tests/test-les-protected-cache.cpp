@@ -75,6 +75,11 @@ static void test_demand_lrfu() {
     cache.hit(0, ids, ages, requested, {}); // Recent hit.
     cache.hit(2, ids, ages, requested, {}); // Protected hit.
     assert(cache.miss(ids, ages, requested, {}) == -1); // Both recent slots are pinned.
+    {
+        auto borrowing = cache;
+        assert(borrowing.miss(ids, ages, requested, {}, true) == 1); // The oldest protected expert at that score.
+        assert(borrowing.group[1] == 1 && borrowing.count(2) == 1);
+    }
     assert(cache.frequency == scores); // Count the entire router set once, before allocation.
     for (int i = 0; i < 200; ++i) {
         const int prefetched = cache.miss(ids, ages, {}, {});
@@ -117,7 +122,7 @@ int main() {
         catch (const std::invalid_argument &) { rejected = true; }
         assert(rejected);
     }
-    for (int slots : {1, 23, 32, 64}) test_capacity(slots);
+    for (int slots : {1, 23, 32, 36, 49, 52, 64, 65, 77, 81, 93}) test_capacity(slots);
     test_demand_lrfu();
-    std::cout << "Protected cache invariants passed at 1, 23, 32 and 64 slots; demand LRFU accounting and phase change passed\n";
+    std::cout << "Protected cache invariants passed from 1 to 93 slots; demand LRFU accounting and phase change passed\n";
 }

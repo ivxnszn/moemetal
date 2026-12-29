@@ -3,6 +3,7 @@
 #include "../../ggml/src/ggml-metal/ggml-metal-impl.h"
 #include "llama-memory-hybrid-idx.h"
 #include "llama-memory-recurrent.h"
+#include "llama-moe-slot.h"
 #include "llama-moe-tensor-loader.h"
 
 #include <algorithm>
@@ -234,6 +235,13 @@ llama_model_nemochonk::graph::graph(const llama_model & model, const llm_graph_p
         auto * shortcut = l.hc_moe_read ? read(l.hc_moe_read, l.ffn_pre_exp_norm, il) : nullptr;
         const bool early_route = shortcut && moe_slots && moe_decode_phase && n_tokens == 1;
         if (early_route) ggml_build_forward_expand(gf, shortcut);
+        // What the router of the next expert layer would see if nothing changed until then.
+        const int next = early_route && moe_slots->router_prefetch() ? moe_slots->next_expert_layer(il) : -1;
+        ggml_tensor * incoming = nullptr;
+        if (next >= 0) {
+            incoming = read(model.layers[next].hc_moe_read, model.layers[next].ffn_pre_exp_norm, next);
+            ggml_build_forward_expand(gf, incoming);
+        }
         const int attn_begin = ggml_graph_n_nodes(gf);
         cb(cur, "attn_norm", il);
         ggml_build_forward_expand(gf, cur);
@@ -256,7 +264,16 @@ llama_model_nemochonk::graph::graph(const llama_model & model, const llm_graph_p
                     nullptr, LLM_FFN_RELU_SQR, LLM_FFN_PAR, il);
             if (shortcut) {
                 const int attn_end = ggml_graph_n_nodes(gf);
-                build_moe_lookahead(shortcut, il + 1 < n_layer ? &model.layers[il + 1] : nullptr, il);
+                if (incoming) {
+                    auto * scores = build_lora_mm(model.layers[next].ffn_gate_inp, incoming);
+                    if (!hparams.router_bias_on_logits) scores = ggml_sigmoid(ctx0, scores);
+                    scores = ggml_add(ctx0, scores, model.layers[next].ffn_exp_probs_b);
+                    auto * pred = ggml_cont(ctx0, ggml_argsort_top_k(ctx0, scores, llama_moe_slot_runtime::router_prefetch_width));
+                    ggml_build_forward_expand(gf, pred);
+                    moe_slots->set_lookahead_pred(pred);
+                } else {
+                    build_moe_lookahead(shortcut, il + 1 < n_layer ? &model.layers[il + 1] : nullptr, il);
+                }
                 if (moe_decode_phase) {
                     les_parallel_ffn = shared;
                 }

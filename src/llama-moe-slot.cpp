@@ -22,6 +22,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <stdexcept>
@@ -507,8 +508,12 @@ struct llama_moe_slot_runtime::impl {
         bool valid() const { return ok && bindings && order; }
     };
 
+    struct early_read;
+
     struct layer_state {
         bool enabled = false;
+        // Reads started from a router prediction, until they finish or are cancelled. Guarded by mutex.
+        std::vector<std::shared_ptr<early_read>> early;
         std::vector<int32_t> published;
         uint8_t * prompt_pack = nullptr;
         int spill = 0;
@@ -712,6 +717,126 @@ struct llama_moe_slot_runtime::impl {
         std::copy(target.expert_to_slot.begin(), target.expert_to_slot.end(), target.published.begin());
     }
 
+    struct demand_batch;
+
+    // One expert read before its layer asks for it. The slot stays pending until the bytes are in place.
+    struct early_read {
+        enum { QUEUED, RUNNING, DONE, CANCELLED };
+        layer_state & state;
+        int32_t expert;
+        int32_t slot;
+        int32_t evicted; // Its bytes survive until the read starts.
+        std::atomic<int> phase{QUEUED};
+        demand_batch * waiter = nullptr; // Set under the layer mutex when the layer needs this read.
+
+        early_read(layer_state & state, int32_t expert, int32_t slot, int32_t evicted) :
+            state(state), expert(expert), slot(slot), evicted(evicted) {}
+        bool claim(int next) {
+            int expected = QUEUED;
+            return phase.compare_exchange_strong(expected, next, std::memory_order_acq_rel);
+        }
+    };
+
+    // Best prediction first, a few at a time so that the next demand reads find a short queue.
+    struct early_batch {
+        impl * runtime;
+        std::vector<std::shared_ptr<early_read>> reads;
+        std::atomic<size_t> cursor{0};
+        std::atomic<int> workers{0};
+
+        static void run(void * ptr) {
+            auto & batch = *static_cast<early_batch *>(ptr);
+            for (;;) {
+                const size_t i = batch.cursor.fetch_add(1, std::memory_order_relaxed);
+                if (i >= batch.reads.size()) break;
+                batch.runtime->run_early(*batch.reads[i]);
+            }
+            if (batch.workers.fetch_sub(1, std::memory_order_acq_rel) == 1) delete &batch;
+        }
+    };
+
+    void run_early(early_read & read) {
+        if (!read.claim(early_read::RUNNING)) return;
+        auto & state = read.state;
+        try {
+            const pending_install item{read.expert, read.slot};
+            read_experts_directv(state, &item, 1, true);
+        } catch (const std::exception & e) {
+            GGML_ABORT("early expert read failed: %s", e.what());
+        }
+        demand_batch * waiter = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(state.mutex);
+            read.phase.store(early_read::DONE, std::memory_order_release);
+            state.slot_to_expert[read.slot] = read.expert;
+            state.expert_to_slot[read.expert] = read.slot;
+            waiter = read.waiter;
+            state.early.erase(std::find_if(state.early.begin(), state.early.end(),
+                [&](const std::shared_ptr<early_read> & r) { return r.get() == &read; }));
+        }
+        if (waiter) demand_batch::finish(*waiter);
+    }
+
+    void launch_early(std::vector<std::shared_ptr<early_read>> && reads) {
+        if (reads.empty()) return;
+        if (!readers) readers = dispatch_group_create();
+        auto * batch = new early_batch{this, std::move(reads)};
+        const int n = std::min<int>(3, batch->reads.size());
+        batch->workers.store(n, std::memory_order_relaxed);
+        auto queue = dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0);
+        for (int i = 0; i < n; ++i) dispatch_group_async_f(readers, queue, batch, early_batch::run);
+    }
+
+    // Reserves slots of a later layer for its predicted experts that are neither resident nor on their way.
+    // The calling thread encodes that layer afterwards, so its published hits can still change.
+    void plan_early(layer_state & target, const std::vector<int32_t> & predicted, int limit,
+                    std::vector<std::shared_ptr<early_read>> & reads) {
+        std::lock_guard<std::mutex> lock(target.mutex);
+        std::vector<uint8_t> keep((size_t) n_expert, 0);
+        for (const int32_t e : predicted) if (e >= 0 && e < n_expert) keep[(size_t) e] = 1;
+        for (int i = 0; i < std::min(limit, (int) predicted.size()); ++i) {
+            const int32_t expert = predicted[i];
+            if (expert < 0 || expert >= n_expert || target.expert_to_slot[expert] >= 0) continue;
+            if (std::any_of(target.early.begin(), target.early.end(),
+                    [&](const std::shared_ptr<early_read> & r) { return r->expert == expert; })) continue;
+            const int slot = target.protected_cache.miss(target.slot_to_expert, target.slot_age, keep, {});
+            if (slot < 0) break;
+            const int32_t evicted = target.slot_to_expert[slot];
+            if (evicted >= 0) target.expert_to_slot[evicted] = kSlotFree;
+            target.slot_to_expert[slot] = kSlotPending;
+            target.slot_age[slot] = ++target.age;
+            target.early.push_back(std::make_shared<early_read>(target, expert, slot, evicted));
+            reads.push_back(target.early.back());
+        }
+        std::copy(target.expert_to_slot.begin(), target.expert_to_slot.end(), target.published.begin());
+    }
+
+    // Settles the early reads of a layer now that its real experts are known. Needed reads that have not
+    // started become demand reads; useless ones are dropped and give the slot back to the evicted expert.
+    void settle_early(layer_state & state, const std::vector<uint8_t> & requested,
+                      std::vector<pending_install> & pending, std::vector<std::shared_ptr<early_read>> & joined) {
+        for (size_t i = 0; i < state.early.size();) {
+            auto read = state.early[i];
+            const bool needed = requested[read->expert];
+            if (!read->claim(early_read::CANCELLED)) {
+                if (needed) joined.push_back(read);
+                ++i;
+                continue;
+            }
+            state.early.erase(state.early.begin() + i);
+            int32_t resident = needed ? read->expert : read->evicted;
+            // A closer prediction may have asked for the evicted expert again.
+            if (!needed && resident >= 0 && (state.expert_to_slot[resident] >= 0 ||
+                    std::any_of(state.early.begin(), state.early.end(),
+                        [&](const std::shared_ptr<early_read> & r) { return r->expert == resident; }))) {
+                resident = kSlotFree;
+            }
+            state.slot_to_expert[read->slot] = resident >= 0 ? resident : kSlotFree;
+            if (resident >= 0) state.expert_to_slot[resident] = read->slot;
+            if (needed) pending.push_back({read->expert, read->slot});
+        }
+    }
+
     // The last reader publishes the whole layer to Metal. Keep the existing
     // ticket and slot order, without creating a coordinator and threads per layer.
     struct demand_batch {
@@ -725,6 +850,17 @@ struct llama_moe_slot_runtime::impl {
         std::atomic<int> remaining;
         std::atomic<size_t> cursor{0};
         int64_t start = now_ns();
+        std::vector<std::shared_ptr<early_read>> then; // Early reads for later layers.
+
+        static void finish(demand_batch & batch) {
+            if (batch.remaining.fetch_sub(1, std::memory_order_acq_rel) != 1) return;
+            auto & runtime = *batch.runtime;
+            runtime.install_ns.fetch_add(now_ns() - batch.start, std::memory_order_relaxed);
+            les_io_signal(batch.ticket, batch.epoch);
+            if (!batch.next.empty()) runtime.lookahead.arm(batch.next_layer, batch.next);
+            runtime.launch_early(std::move(batch.then));
+            delete &batch;
+        }
 
         static void read(void * ptr) {
             auto & batch = *static_cast<demand_batch *>(ptr);
@@ -735,11 +871,7 @@ struct llama_moe_slot_runtime::impl {
                     if (i >= batch.pending.size()) break;
                     runtime.read_experts_directv(batch.state, &batch.pending[i], 1, true);
                 }
-                if (batch.remaining.fetch_sub(1, std::memory_order_acq_rel) != 1) return;
-                runtime.install_ns.fetch_add(now_ns() - batch.start, std::memory_order_relaxed);
-                les_io_signal(batch.ticket, batch.epoch);
-                if (!batch.next.empty()) runtime.lookahead.arm(batch.next_layer, batch.next);
-                delete &batch;
+                finish(batch);
             } catch (const std::exception & e) {
                 GGML_ABORT("demand expert read failed: %s", e.what());
             }
@@ -762,12 +894,16 @@ void join_demand() {
 
 install_timing start_demand(
     layer_state & state,
-    const std::vector<pending_install> & pending
+    const std::vector<pending_install> & pending,
+    const std::vector<std::shared_ptr<early_read>> & joined = {},
+    std::vector<std::shared_ptr<early_read>> then = {}
 ) {
 
 #ifndef GGML_USE_METAL
     GGML_UNUSED(state);
     GGML_UNUSED(pending);
+    GGML_UNUSED(joined);
+    GGML_UNUSED(then);
     throw std::runtime_error("moeshift: asynchronous expert reads require Metal");
 #else
     for (const auto & binding : state.dec_bindings) {
@@ -804,10 +940,14 @@ install_timing start_demand(
 #if defined(__APPLE__)
     if (lookahead.dispatch_reads) {
 
-        if (state.decode_pack) queued.n_th = std::max(1, queued.n);
+        // An early read that this layer waits for counts as one more reader.
+        if (state.decode_pack) queued.n_th = joined.empty() ? std::max(1, queued.n) : queued.n;
         if (!readers) readers = dispatch_group_create();
         auto * batch = new demand_batch{this, state, pending, demand_ticket, epoch,
-                                        demand_next_layer, state.decode_pack ? std::vector<int32_t>{} : std::move(demand_next), {queued.n_th}};
+                                        demand_next_layer, state.decode_pack ? std::vector<int32_t>{} : std::move(demand_next), {queued.n_th + (int) joined.size()}};
+        batch->then = std::move(then);
+        // The caller holds the layer mutex, so none of these reads can finish unnoticed.
+        for (auto & read : joined) read->waiter = batch;
         auto queue = dispatch_get_global_queue(state.decode_pack ? QOS_CLASS_USER_INTERACTIVE : QOS_CLASS_USER_INITIATED, 0);
         for (int i = 0; i < queued.n_th; ++i) {
             dispatch_group_async_f(readers, queue, batch, demand_batch::read);
@@ -1609,6 +1749,11 @@ install_timing start_demand(
         return m;
     }
 
+    // Large decode windows replace the file cache: read straight into the slots.
+    bool direct_decode() const {
+        return model.arch == LLM_ARCH_NEMOCHONK && nocache_mode() == 1;
+    }
+
     bool experts_nocache_desired() const {
         const int m = nocache_mode();
         return m < 0 ? want_nocache.load(std::memory_order_relaxed) : m != 0;
@@ -1792,17 +1937,20 @@ install_timing start_demand(
             const int64_t start = now_ns();
             const size_t offset = base + size_t(items[0].expert)*stride;
 #ifdef __APPLE__
-            if (window_mode && count == 1 && state.copy_resident(dst[0].iov_base, offset, stride)) {
+            const bool direct = window_mode && direct_decode();
+            if (window_mode && count == 1 && !direct && state.copy_resident(dst[0].iov_base, offset, stride)) {
                 io_bytes_all.fetch_add(stride, std::memory_order_relaxed);
                 io_calls_all.fetch_add(1, std::memory_order_relaxed);
             } else if (window_mode && state.source && count == 1 && model.arch == LLM_ARCH_NEMOCHONK) {
                 const int fd = fd_for(path);
                 struct radvisory hint = { (off_t)offset, (int)stride };
-                fcntl(fd, F_RDADVISE, &hint);
-                const size_t parts = 4;
+                if (!direct) fcntl(fd, F_RDADVISE, &hint);
+                const size_t parts = direct ? 2 : 4;
+                static const size_t page = getpagesize();
+                auto edge = [&](size_t i) { return i == parts ? stride : i*stride/parts/page*page; };
                 auto part = [&](size_t i) {
-                    const size_t begin = i*stride/parts;
-                    struct iovec block = { (uint8_t *)dst[0].iov_base + begin, (i+1)*stride/parts - begin };
+                    const size_t begin = edge(i);
+                    struct iovec block = { (uint8_t *)dst[0].iov_base + begin, edge(i+1) - begin };
                     try {
                         readv_span(fd, offset + begin, &block, 1);
                     } catch (const std::exception & e) {
@@ -2883,6 +3031,21 @@ bool llama_moe_slot_runtime::lookahead_prefetch_enabled() const {
     return pimpl->lookahead.enabled && (!demand_only || pimpl->lookahead.read_n > 0);
 }
 
+int llama_moe_slot_runtime::router_prefetch() const {
+    static const int limit = [] {
+        const char * s = std::getenv("LLAMA_MOE_ROUTER_PREFETCH");
+        return s ? std::max(0, std::min(std::atoi(s), (int) router_prefetch_width)) : 0;
+    }();
+    return pimpl->model.arch == LLM_ARCH_NEMOCHONK && pimpl->lookahead.dispatch_reads ? limit : 0;
+}
+
+int llama_moe_slot_runtime::next_expert_layer(int layer) const {
+    for (int il = layer + 1; il < (int) pimpl->layers.size(); ++il) {
+        if (pimpl->layers[il].enabled) return il;
+    }
+    return -1;
+}
+
 int llama_moe_slot_runtime::lookahead_prefetch_depth() const {
     return pimpl->lookahead.enabled ? (int) pimpl->lookahead.depth : 0;
 }
@@ -2954,7 +3117,7 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
     }
     pimpl->was_window = false;
     pimpl->adaptive_decode = decode;
-    if (pimpl->prompt_bytes) pimpl->apply_experts_nocache(!decode);
+    if (pimpl->prompt_bytes) pimpl->apply_experts_nocache(!decode || pimpl->direct_decode());
     if (decode) {
         size_t extra_bytes = 0;
         int protected_layers = 0;
@@ -3274,10 +3437,22 @@ void llama_moe_slot_runtime::process(
     if (window_mode && state.protected_cache.enabled()) state.protected_cache.begin_step(requested);
     std::vector<llama_moe_slot_runtime::impl::pending_install> pending;
     pending.reserve(std::min(count, (size_t) pimpl->n_expert));
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+    std::vector<std::shared_ptr<impl::early_read>> joined, early;
+    if (window_mode && !state.early.empty()) pimpl->settle_early(state, requested, pending, joined);
+#endif
 
     int transient = 0;
     for (size_t pos = 0; pos < count; ++pos) {
         const int32_t expert = experts[pos];
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        const auto on_its_way = std::find_if(joined.begin(), joined.end(),
+            [&](const std::shared_ptr<impl::early_read> & r) { return r->expert == expert; });
+        if (on_its_way != joined.end()) {
+            slots[pos] = (*on_its_way)->slot;
+            continue;
+        }
+#endif
         if (state.expert_to_slot[expert] >= 0) {
             if (window_mode && state.protected_cache.enabled())
                 state.protected_cache.hit(state.expert_to_slot[expert],
@@ -3288,7 +3463,7 @@ void llama_moe_slot_runtime::process(
 
         int32_t slot = -1;
         if (window_mode && state.protected_cache.enabled()) {
-            slot = state.protected_cache.miss(state.slot_to_expert, state.slot_age, requested, keep);
+            slot = state.protected_cache.miss(state.slot_to_expert, state.slot_age, requested, keep, router_prefetch() > 0);
             if (slot < 0 && state.spill && n_rows > 1) {
                 int id = state.spill + transient;
                 for (const auto & read : pending) if (read.expert == expert) id = read.slot;
@@ -3420,13 +3595,28 @@ void llama_moe_slot_runtime::process(
     const bool dense_prefill = pimpl->model.arch != LLM_ARCH_INKLING2_LOOP ||
         pending.size()*4 >= (size_t) pimpl->n_expert*3;
     const bool read_pack = pipelined_prefill && (dense_prefill || pimpl->prefill_layer == layer);
+    bool demand = window_mode && !pending.empty();
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+    const int next = next_expert_layer(layer);
+    if (router_prefetch() && decode && window_mode && lookahead_pred && !lookahead_step && next >= 0) {
+        std::vector<int32_t> pred;
+        pimpl->read_i32_ids(lookahead_pred, pred);
+        pimpl->plan_early(pimpl->layers[next], pred, router_prefetch(), early);
+    }
+    demand = demand || !joined.empty();
+#endif
     const llama_moe_slot_runtime::impl::install_timing timing =
-        (window_mode && !pending.empty())
+        demand
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        ? pimpl->start_demand(state, pending, joined, std::move(early))
+#else
         ? pimpl->start_demand(state, pending)
+#endif
         : read_pack
             ? pimpl->install_prefill_pipeline(layer, pending, dense_prefill)
             : pimpl->install_pending(state, pending, window_mode);
 #if defined(__APPLE__) && defined(GGML_USE_METAL)
+    if (!demand) pimpl->launch_early(std::move(early));
     if (window_mode && state.decode_pack && pimpl->demand_next_layer >= 0) {
         pimpl->queue_predictions(pimpl->demand_next_layer, pimpl->demand_next);
     }

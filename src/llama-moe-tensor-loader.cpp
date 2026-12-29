@@ -27,6 +27,17 @@ llama_moe_tensor_loader::llama_moe_tensor_loader(llama_model_base & model, llama
         decode_owner[il] = il;
         decode_width[il] = width_of(il);
     }
+    if (model.arch == LLM_ARCH_NEMOCHONK && model.hparams.n_layer == 40 && dec_enabled) {
+        // Early layers spread their choices over more experts than late ones. With a large protected cache, move slots
+        // to where they avoid the most reads. The total does not change. Unit: 4 slots, '4' = no change.
+        static constexpr char shape[] = "4448884887445844416534054842202420040044";
+        const auto fits = [&](int64_t width) { return width >= 64 && width + 16 <= prefill_cap; };
+        if (std::all_of(layer_c.begin(), layer_c.end(), [&](int32_t c) { return c == layer_c.front(); })) {
+            for (int il = 0; il < 40; ++il) {
+                if (fits(decode_width[il])) decode_width[il] += 4*(shape[il] - '4');
+            }
+        }
+    }
     if (model.arch == LLM_ARCH_INKLING2_LOOP && dec_enabled &&
             std::all_of(decode_width.begin(), decode_width.end(), [](int64_t width) { return width > 15; }) &&
             std::all_of(layer_c.begin(), layer_c.end(), [](int32_t width) { return width == 12; })) {
