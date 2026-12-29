@@ -102,8 +102,10 @@ endif()
 
 install(TARGETS moemetal RUNTIME DESTINATION bin COMPONENT moemetal)
 install(FILES ${CMAKE_SOURCE_DIR}/configs/moemetal.json ${CMAKE_SOURCE_DIR}/configs/inkling-2-mini.json
+    ${CMAKE_SOURCE_DIR}/configs/nemochonk-18gb.json
     DESTINATION share/moemetal COMPONENT moemetal)
 install(FILES ${CMAKE_SOURCE_DIR}/tools/moe/experts.py ${CMAKE_SOURCE_DIR}/tools/moe/onboarding.py
+    ${CMAKE_SOURCE_DIR}/tools/moe/chat.py
     DESTINATION share/moemetal/tools/moe COMPONENT moemetal)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/gguf-py/gguf
     DESTINATION share/moemetal/gguf-py COMPONENT moemetal

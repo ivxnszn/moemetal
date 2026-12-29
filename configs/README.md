@@ -1,14 +1,15 @@
 # MoEMetal configuration
 
 The wizard uses the following SSD presets. The [standard template](moemetal.json)
-contains the Qwen profiles. The [Inkling template](inkling-2-mini.json) is also
-available as a standalone config.
+contains the Qwen profiles. The [Inkling](inkling-2-mini.json) and
+[NemoChonk](nemochonk-18gb.json) templates are also available as standalone configs.
 
 | Model ID and alias | Prefill slots | Protected slots per layer or visit |
 |---|---:|---:|
 | `qwen4-35b-a3b-rco-gsq-iq3-xxs` | 256 | 6 |
 | `qwen-3.8-flash-next-rco-gsq-iq3-xxs` | 512 | 24 |
 | `inkling-2-mini` | 128 | 6 |
+| `nemochonk` (IQ3_S) | 512 | 6 below 18 GB of memory, 65 from 18 GB, 77 from 24 GB |
 
 ## Ordinary GGUF models
 
@@ -42,12 +43,13 @@ Qwen models may also use ordinary loading by omitting the expert settings.
 A full Qwen model may require substantially more memory than its SSD model configuration.
 
 See [architectures and verification status](../docs/supported-architectures.md).
-The wizard prepares experts for the three presets. Use the manual setup steps
+The wizard prepares experts for the four presets. Use the manual setup steps
 below to configure a model outside the wizard.
 
 ## Mistral 5 Nano Preview
 
-Use [nemochonk.json](nemochonk.json) for MXFP4_MOE or GSQ-RCO IQ3_S.
+The wizard downloads and configures IQ3_S. To set it up by hand, use
+[nemochonk.json](nemochonk.json) for MXFP4_MOE or GSQ-RCO IQ3_S.
 Set `model` to the single IQ3_S file or the first MXFP4_MOE shard, keeping
 both shards together. Set `moe-experts` to the directory extracted from
 that GGUF using the manual steps below.

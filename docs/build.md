@@ -1,5 +1,8 @@
 # Build MoEMetal from source
 
+`./install.sh` does all of this for a normal installation, and `scripts/check.sh` for development.
+This page explains the steps.
+
 Requires Apple Silicon, Apple Command Line Tools and CMake. Python 3.10+ is
 needed for expert preparation and the Python checks. Use the existing GGUF
 package dependencies; see `gguf-py/pyproject.toml`.

@@ -64,19 +64,33 @@ What changed from MoEShift:
 
 ### Use it
 
-You need an Apple Silicon Mac, about 80 GB of free SSD space, Command Line Tools,
-CMake and Python 3.10+. There is no Homebrew package.
+You need an Apple Silicon Mac, about 80 GB of free SSD space, Python 3.10+ and Command Line Tools
+(`xcode-select --install`).
 
-1. [Build from source](docs/build.md).
-2. Download the IQ3_S file from
-   [ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF)
-   and check its license.
-3. Extract the experts with `tools/moe/experts.py`, as shown in the build guide.
-4. Copy [configs/nemochonk-18gb.json](configs/nemochonk-18gb.json), set the two paths and run
-   `build/bin/moemetal --config your-config.json`.
+```sh
+git clone https://github.com/ivxnszn/moemetal.git
+cd moemetal
+./install.sh
+```
 
-With less than 18 GB, start from [configs/nemochonk.json](configs/nemochonk.json) instead.
-Only this Mac has been tested. Results from other Macs are welcome.
+This builds MoEMetal and installs it in your home folder, without `sudo` or Homebrew. Then:
+
+```sh
+~/.local/bin/moemetal         # the first time, choose the model: it is downloaded and prepared
+~/.local/bin/moemetal-chat    # in a second Terminal window
+```
+
+The setup downloads a 40 GB file from
+[ISTA-DASLab](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF), or uses the one
+you already have. The model has its own license, so read it first. Settings follow the memory of
+your Mac: 6 expert slots per layer below 18 GB, 65 from 18 GB and 77 from 24 GB. All of them can be changed in
+`~/.config/moemetal/config.json`, see [configuration](configs/README.md).
+
+Any client that speaks the OpenAI chat API also works, at `http://127.0.0.1:8080/v1` with the model
+name `nemochonk`.
+
+Only an M3 Pro with 18 GB has been tested. Results from other Macs, and
+[contributions](CONTRIBUTING.md), are welcome.
 
 The changes were developed with substantial help from Claude (Anthropic). The idea of
 using the next router for early reads was also explored in

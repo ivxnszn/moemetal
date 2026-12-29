@@ -44,6 +44,7 @@ class Preset:
     template: str | None = None
     revision: str = "main"
     shard_names: tuple[str, ...] = ()
+    license: str | None = None
 
     def local_name(self, index: int) -> str:
         return self.shard_names[index] if self.shard_names else Path(self.files[index][0]).name
@@ -53,6 +54,11 @@ TEMPLATE = Path(__file__).resolve().parents[2] / "moemetal.json"
 QWEN4 = "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS"
 FLASH = "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS"
 PRESETS = (
+    Preset("nemochonk", "IQ3_S",
+           "ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF", "nemochonk",
+           (("NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf", 39_965_122_144),), 35_609_640_960, 80,
+           template="nemochonk-18gb.json", revision="e91443894077fb5c48c426c242fe05e277bf9137",
+           license="LICENSE.md"),
     Preset("qwen4-35b-a3b-rco-gsq-iq3-xxs", "IQ3_XXS",
            "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF", "qwen4exp",
            ((f"{QWEN4}-00001-of-00002.gguf", 15_537_914_144),
@@ -68,6 +74,18 @@ PRESETS = (
            (("Inkling-2-Mini-UD-Q4_K_XL.gguf", 17_629_760_736),), 15_797_846_016, 34,
            template="inkling-2-mini.json", revision="8078d149286eec7193795413b9e0643da6d11fa1"),
 )
+
+
+def tune_nemochonk(env, memory, fast):
+    """Expert slots for the memory of this Mac. All three settings were measured, but on one 18 GB M3 Pro."""
+    if memory < 18 << 30:
+        env["LLAMA_MOE_PROTECTED_SLOTS"] = 6
+        env["LLAMA_MOE_F_NOCACHE"] = 0  # The macOS file cache stands in for the missing slots.
+    elif memory >= 24 << 30:
+        env["LLAMA_MOE_PROTECTED_SLOTS"] = 77
+    if fast:
+        env["LLAMA_MOE_CACHE_PRIOR"] = 0.1
+    return env["LLAMA_MOE_PROTECTED_SLOTS"]
 
 
 def heading(text):
@@ -455,6 +473,8 @@ def save_config(path, config, original):
 def select_source(preset, folder, online):
     heading("02 / 03    Model files")
     print(f"Library   {folder}\nSource    https://huggingface.co/{preset.repo}")
+    if preset.license:
+        print(f"License   https://huggingface.co/{preset.repo}/blob/main/{preset.license}  (read it before downloading)")
     managed = [folder / preset.local_name(i) for i in range(len(preset.files))]
     found = {}
     conflicts = []
@@ -522,6 +542,13 @@ def wizard(config_path, repair):
     dest = prepare(preset, model, folder)
     profile = config["models"][preset.alias]
     profile["args"].update({"model": str(model), "moe-experts": str(dest)})
+    if preset.alias == "nemochonk":
+        fast = choose("How should it write?", ["Exact: same text as the original model",
+                                               "Faster: the text changes a little (cache prior 0.1)"]) == 1
+        memory = int(subprocess.run(["/usr/sbin/sysctl", "-n", "hw.memsize"], check=True, capture_output=True).stdout)
+        slots = tune_nemochonk(profile["env"], memory, fast)
+        print(f"{memory >> 30} GB of memory: {slots} expert slots per layer are kept for reuse. "
+              "To change this, see LLAMA_MOE_PROTECTED_SLOTS in the configuration.")
     config["models"] = {preset.alias: profile}
     save_config(config_path, config, original)
     print(f"Configuration saved to {config_path}\nStarting the local server…", flush=True)

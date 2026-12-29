@@ -14,7 +14,7 @@ import tempfile
 import termios
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -76,7 +76,9 @@ class OnboardingTest(unittest.TestCase):
                 raise ValueError("invalid experts")
         self.assertTrue(terminal.getvalue().endswith("\r\033[K"))
 
-    def fixture(self, index):
+    def fixture(self, arch):
+        index = [p.arch for p in setup.PRESETS].index(arch)
+        self.menu = index  # Position of the model in the first menu.
         preset = setup.PRESETS[index]
         split = len(preset.files) == 2
         base = Path(preset.files[0][0]).stem.removesuffix("-00001-of-00002")
@@ -99,13 +101,13 @@ class OnboardingTest(unittest.TestCase):
         return fixture
 
     def test_offline_split_missing_then_separate_shard(self):
-        preset = self.fixture(0)
+        preset = self.fixture("qwen4exp")
         first, second = [self.source / preset.local_name(i) for i in range(len(preset.files))]
         moved = self.home / second.name
         second.rename(moved)
         self.mock("onboarding.can_resolve", return_value=False)
         self.mock("onboarding.download", side_effect=AssertionError("offline"))
-        with patch("onboarding.choose", return_value=0), patch("builtins.input", side_effect=[shlex.quote(str(first)), str(moved)]):
+        with patch("onboarding.choose", return_value=self.menu), patch("builtins.input", side_effect=[shlex.quote(str(first)), str(moved)]):
             self.assertTrue(setup.wizard(self.config, False))
         models = json.loads(self.config.read_text())["models"]
         self.assertEqual(list(models), ["qwen4-35b-a3b-rco-gsq-iq3-xxs"])
@@ -117,7 +119,7 @@ class OnboardingTest(unittest.TestCase):
         self.assertIn("Still needed: " + second.name, self.log.getvalue())
 
     def test_adjacent_cache_links_preserve_names(self):
-        preset = self.fixture(0)
+        preset = self.fixture("qwen4exp")
         snapshot = self.home / "snapshot"
         snapshot.mkdir()
         for i in range(len(preset.files)):
@@ -133,7 +135,7 @@ class OnboardingTest(unittest.TestCase):
             setup.prepare(preset, first, self.home)
 
     def test_local_qwen_ngram_keeps_its_published_name(self):
-        preset = self.fixture(0)
+        preset = self.fixture("qwen4exp")
         remote = self.source / preset.files[1][0]
         remote.parent.mkdir()
         (self.source / preset.local_name(1)).rename(remote)
@@ -146,7 +148,7 @@ class OnboardingTest(unittest.TestCase):
             self.assertEqual(paths[1].name, preset.local_name(1))
 
     def test_complete_managed_qwen_skips_source_and_download(self):
-        preset = self.fixture(0)
+        preset = self.fixture("qwen4exp")
         managed = self.home / ".moemetal/models" / preset.alias
         managed.mkdir(parents=True)
         for i in range(len(preset.files)):
@@ -154,7 +156,7 @@ class OnboardingTest(unittest.TestCase):
             shutil.copyfile(self.source / name, managed / name)
         self.mock("onboarding.can_resolve", return_value=True)
         self.mock("onboarding.download", side_effect=AssertionError("unnecessary download"))
-        with patch("onboarding.choose", return_value=0):
+        with patch("onboarding.choose", return_value=self.menu):
             self.assertTrue(setup.wizard(self.config, False))
         config = json.loads(self.config.read_text())
         self.assertEqual(list(config["models"]), [preset.alias])
@@ -163,22 +165,40 @@ class OnboardingTest(unittest.TestCase):
         self.assertEqual(args["moe-experts"], str(managed / "experts"))
 
     def test_inkling_menu_order_and_default_config(self):
-        self.assertEqual([p.arch for p in setup.PRESETS], ["qwen4exp", "qwen4exp", "inkling2_loop"])
-        preset = self.fixture(2)
+        self.assertEqual([p.arch for p in setup.PRESETS], ["nemochonk", "qwen4exp", "qwen4exp", "inkling2_loop"])
+        preset = self.fixture("inkling2_loop")
         model = self.source / preset.files[0][0]
         self.mock("onboarding.can_resolve", return_value=False)
         self.mock("onboarding.download", side_effect=AssertionError("offline"))
-        with patch("onboarding.choose", return_value=2) as menu, patch("builtins.input", return_value=str(model)):
+        with patch("onboarding.choose", return_value=self.menu) as menu, patch("builtins.input", return_value=str(model)):
             self.assertTrue(setup.wizard(self.config, False))
-        self.assertIn("Inkling-2-Mini", menu.call_args.args[1][2])
+        self.assertIn("Inkling-2-Mini", menu.call_args.args[1][self.menu])
         expected = json.loads((ROOT / "configs/inkling-2-mini.json").read_text())
         folder = self.home / ".moemetal/models" / preset.alias / "experts"
         expected["models"][preset.alias]["args"].update({"model": str(model), "moe-experts": str(folder)})
         self.assertEqual(json.loads(self.config.read_text()), expected)
         self.assertTrue((folder / "manifest.json").is_file())
 
+    def test_nemochonk_settings_follow_the_memory_and_the_speed_choice(self):
+        preset = self.fixture("nemochonk")
+        model = self.source / preset.files[0][0]
+        published = json.loads((ROOT / "configs/nemochonk-18gb.json").read_text())["models"][preset.alias]
+        self.mock("onboarding.can_resolve", return_value=False)
+        for memory, fast, changes in ((18, 0, {}),
+                                      (16, 0, {"LLAMA_MOE_PROTECTED_SLOTS": 6, "LLAMA_MOE_F_NOCACHE": 0}),
+                                      (36, 1, {"LLAMA_MOE_PROTECTED_SLOTS": 77, "LLAMA_MOE_CACHE_PRIOR": 0.1})):
+            with self.subTest(memory=memory), patch("onboarding.choose", side_effect=[self.menu, fast]), \
+                 patch("builtins.input", return_value=str(model)), \
+                 patch("subprocess.run", return_value=Mock(stdout=str(memory << 30).encode())):
+                self.config.unlink(missing_ok=True)
+                self.assertTrue(setup.wizard(self.config, False))
+                profile = json.loads(self.config.read_text())["models"][preset.alias]
+                self.assertEqual(profile["env"], {**published["env"], **changes})
+                self.assertEqual(profile["args"]["model"], str(model))
+        self.assertIn("License   https://huggingface.co/", self.log.getvalue())
+
     def test_wrong_preset_and_space(self):
-        preset = self.fixture(-1)
+        preset = self.fixture("inkling2_loop")
         path = self.source / preset.files[0][0]
         with self.assertRaisesRegex(ValueError, "architecture"):
             setup.validate_shard(path, replace(preset, arch="wrong"), 0)
@@ -216,7 +236,7 @@ class OnboardingTest(unittest.TestCase):
             self.assertIn("ETA", self.log.getvalue())
 
     def test_hf_download_and_direct_fallback(self):
-        preset = replace(self.fixture(0), revision="pinned-revision")
+        preset = replace(self.fixture("qwen4exp"), revision="pinned-revision")
         managed = self.home / "library"
         managed.mkdir()
         fake = self.home / "hf"
@@ -259,7 +279,7 @@ print("reconstructing file: 50%|###| 4.10kB / 8.20kB", flush=True)
                     self.assertEqual((folder / name).read_bytes(), (self.source / name).read_bytes())
 
     def test_temporary_hf_install_failure_cleanup(self):
-        preset = self.fixture(-1)
+        preset = self.fixture("inkling2_loop")
         dest = self.home / "library"
         dest.mkdir()
         responses = []
