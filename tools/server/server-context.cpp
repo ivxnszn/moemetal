@@ -711,6 +711,9 @@ private:
     // if swa_full is enabled, this is set to 0 to simulate a non-SWA model
     int32_t n_swa;
     bool avoid_prefill_splits = false;
+    bool single_checkpoint_split = false;
+    static constexpr int32_t checkpoint_tail = 4; // The generation prompt is shorter than this.
+    static constexpr int32_t serial_prompt = 48;  // Longest message read one token at a time.
 
     // slots / clients
     std::vector<server_slot> slots;
@@ -929,6 +932,10 @@ private:
             (std::string(architecture) == "inkling2_loop" || model_tgt->arch == LLM_ARCH_NEMOCHONK ||
              (std::string(architecture) == "qwen4exp" && llama_model_n_embd(model_tgt) == 2048 &&
               (llama_model_n_layer(model_tgt) == 40 || verify_qwen4) && llama_n_expert_used(ctx_tgt) == 8));
+
+        // Every part of a split prompt reads its own experts, so split once, just before the generation prompt:
+        // the next turn resumes from there. With --ctx-checkpoints 2, an edited message resumes from the turn before.
+        single_checkpoint_split = avoid_prefill_splits && model_tgt->arch == LLM_ARCH_NEMOCHONK;
 
         vocab = llama_model_get_vocab(model_tgt);
 
@@ -3139,7 +3146,8 @@ private:
                     }
 
                     const int32_t n_before_user = slot.task->params.n_before_user;
-                    const bool n_before_user_known = n_before_user > 0 && (!avoid_prefill_splits || do_checkpoint);
+                    const bool n_before_user_known = n_before_user > 0 && !single_checkpoint_split &&
+                        (!avoid_prefill_splits || do_checkpoint);
 
                     bool has_mtmd = false;
 
@@ -3222,7 +3230,14 @@ private:
                         //  - 4 + n_ubatch
                         //  - 4
                         // ref: https://github.com/ggml-org/llama.cpp/pull/20288
-                        if (do_checkpoint) {
+                        if (do_checkpoint && single_checkpoint_split) {
+                            // Single tokens go through the decode cache, which stays warm for the answer. For a
+                            // short message this also takes no longer than a batch, which reads every expert it needs.
+                            if (slot.task->n_tokens() - slot.prompt.n_tokens() <= checkpoint_tail ||
+                                slot.task->n_tokens() - slot.n_prompt_tokens_cache <= serial_prompt) {
+                                break;
+                            }
+                        } else if (do_checkpoint) {
                             static const int checkpoint_offsets[] = {4 + n_ubatch, 4};
 
                             bool should_break = false;
@@ -3301,7 +3316,12 @@ private:
                     do_checkpoint = do_checkpoint && !has_mtmd;
 
                     // no need to create checkpoints that are too close together
-                    do_checkpoint = do_checkpoint && (slot.prompt.checkpoints.empty() || n_tokens_start > slot.prompt.checkpoints.back().n_tokens + params_base.checkpoint_min_step);
+                    if (single_checkpoint_split) {
+                        do_checkpoint = do_checkpoint && n_tokens_start == slot.task->n_tokens() - checkpoint_tail &&
+                            (slot.prompt.checkpoints.empty() || n_tokens_start > slot.prompt.checkpoints.back().n_tokens);
+                    } else {
+                        do_checkpoint = do_checkpoint && (slot.prompt.checkpoints.empty() || n_tokens_start > slot.prompt.checkpoints.back().n_tokens + params_base.checkpoint_min_step);
+                    }
                     SLT_DBG(slot, "main/do_checkpoint = %s, pos_min = %d, pos_max = %d\n", do_checkpoint ? "yes" : "no", pos_min, pos_max);
 
                     // note: we create the checkpoint before calling llama_decode(), so the current batch is not
