@@ -53,7 +53,8 @@ What changed from MoEShift:
 - [Router-guided early reads](docs/les/router-prefetch.md): the next layer's router is
   evaluated early, and its likely experts are read while the GPU works.
 - [Optional cache prior](docs/les/cache-prior.md), after
-  [Mixture of Cache-Conditional Experts](https://arxiv.org/abs/2412.00099).
+  [Mixture of Cache-Conditional Experts](https://arxiv.org/abs/2412.00099). Other Mac engines, such as
+  [Slipstream](https://github.com/Schero94/slipstream), have a similar mode.
 - The encoder no longer blocks on a layer that waits for the SSD.
 - Direct SSD reads with a large protected cache, spread across layers by how much each one
   reuses its experts, and less memory wired while loading.

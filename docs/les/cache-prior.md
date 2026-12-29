@@ -16,8 +16,14 @@ with SSD experts.
 
 **This changes the output.** With `0`, the engine routes exactly as before. The idea comes from
 [Mixture of Cache-Conditional Experts](https://arxiv.org/abs/2412.00099) (Skliar et al.), which also
-showed that it needs no training. What is added here is an implementation for this model on Metal,
-and the measurements below.
+showed that it needs no training. It is not new on a Mac either:
+
+- [Slipstream](https://github.com/Schero94/slipstream) has an opt-in Turbo mode that favors experts in memory or
+  being prefetched.
+- [Expert Sniper](https://github.com/walter-grace/expert-sniper) has an opt-in routing bias, gated on perplexity.
+- [expertstream](https://github.com/arancool3000/expertstream) skips missing experts that have a small weight.
+
+What this page adds is an implementation for NemoChonk in this engine, and the measurements below.
 
 ## How it works
 
@@ -28,6 +34,7 @@ and the measurements below.
 - The bonus goes to the most requested experts of the layer (a decaying count, half-life of 32
   tokens), as many as there are protected slots. It depends on past routes only. Which SSD read
   happens to finish first must not change the text, and two runs gave identical predictions.
+  [Prefetch-Steered Routing](https://arxiv.org/abs/2610.34721) makes the same point.
 
 ## Speed
 
