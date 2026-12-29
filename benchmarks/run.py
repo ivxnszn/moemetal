@@ -49,14 +49,14 @@ def server(args, *, stdout=None):
         deadline = time.monotonic() + 60
         while True:
             if process.poll() is not None:
-                raise ValueError('MoEShift exited before becoming ready; see the local server output.')
+                raise ValueError('MoEMetal exited before becoming ready; see the local server output.')
             try:
                 if request(args.port, '/health', timeout=1).get('status') == 'ok':
                     break
             except (OSError, ValueError, http.client.HTTPException):
                 pass
             if time.monotonic() >= deadline:
-                raise ValueError('Timed out waiting for MoEShift to become ready.')
+                raise ValueError('Timed out waiting for MoEMetal to become ready.')
             time.sleep(0.1)
         yield process
     finally:
@@ -98,7 +98,7 @@ def measure(port, payload):
 def run(args):
     if args.output.exists():
         raise ValueError('Output already exists; choose a new --output filename.')
-    report = {'schema_version': 1, 'protocol': 'moeshift-community-v1', 'benchmarks': []}
+    report = {'schema_version': 1, 'protocol': 'moemetal-community-v1', 'benchmarks': []}
     for name in ('short', 'long'):
         payload = (PAYLOADS / f'{name}.json').read_bytes()
         with server(args):
@@ -123,8 +123,8 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--binary', default='moeshift', help='MoEShift executable (default: moeshift on PATH)')
-    parser.add_argument('--config', help='Optional MoEShift JSON configuration; otherwise normal discovery applies')
+    parser.add_argument('--binary', default='moemetal', help='MoEMetal executable (default: moemetal on PATH)')
+    parser.add_argument('--config', help='Optional MoEMetal JSON configuration; otherwise normal discovery applies')
     parser.add_argument('--port', type=int, default=8080, help='Local server port (default: 8080)')
     parser.add_argument('--output', type=Path, default=PAYLOADS / 'benchmark-results.json')
     args = parser.parse_args()

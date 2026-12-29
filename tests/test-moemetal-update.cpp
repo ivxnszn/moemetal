@@ -1,10 +1,10 @@
-#define MOESHIFT_VERSION "0.1.0-alpha.1"
+#define MOEMETAL_VERSION "0.1.0-alpha.1"
 #include "../tools/server/server-update.cpp"
 #include <cassert>
 #include <atomic>
 #include <sstream>
 
-using namespace moeshift_update;
+using namespace moemetal_update;
 using json = nlohmann::ordered_json;
 static json release(const std::string & tag, bool draft = false) {
     return {{"tag_name", tag}, {"draft", draft}, {"prerelease", tag.find('-') != std::string::npos}};
@@ -34,7 +34,7 @@ int main() {
     httplib::Server server;
     int requests = 0;
     std::atomic<int> mode{0};
-    server.Get("/repos/davide-troiani/moeshift/releases", [&](const httplib::Request & req, httplib::Response & res) {
+    server.Get("/repos/ivxnszn/moemetal/releases", [&](const httplib::Request & req, httplib::Response & res) {
         ++requests;
         if (mode == 1) { res.status = 500; return; }
         if (mode == 2) { res.set_content("invalid json", "application/json"); return; }
@@ -67,7 +67,7 @@ int main() {
     thread.join();
     assert(!fetch(client, std::chrono::milliseconds(100)));
 
-    char temp[] = "/tmp/moeshift-update-test.XXXXXX";
+    char temp[] = "/tmp/moemetal-update-test.XXXXXX";
     assert(mkdtemp(temp));
     setenv("XDG_CACHE_HOME", temp, 1);
     const auto path = cache_path();

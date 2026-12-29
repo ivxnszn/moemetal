@@ -35,7 +35,7 @@ class OnboardingTest(unittest.TestCase):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         self.stack.enter_context(patch.dict(os.environ, HOME=str(self.home)))
-        self.mock("onboarding.TEMPLATE", ROOT / "configs/moeshift.json")
+        self.mock("onboarding.TEMPLATE", ROOT / "configs/moemetal.json")
         self.log = self.stack.enter_context(redirect_stdout(StringIO()))
 
     def mock(self, *args, **kwargs):
@@ -147,7 +147,7 @@ class OnboardingTest(unittest.TestCase):
 
     def test_complete_managed_qwen_skips_source_and_download(self):
         preset = self.fixture(0)
-        managed = self.home / ".moeshift/models" / preset.alias
+        managed = self.home / ".moemetal/models" / preset.alias
         managed.mkdir(parents=True)
         for i in range(len(preset.files)):
             name = preset.local_name(i)
@@ -172,7 +172,7 @@ class OnboardingTest(unittest.TestCase):
             self.assertTrue(setup.wizard(self.config, False))
         self.assertIn("Inkling-2-Mini", menu.call_args.args[1][2])
         expected = json.loads((ROOT / "configs/inkling-2-mini.json").read_text())
-        folder = self.home / ".moeshift/models" / preset.alias / "experts"
+        folder = self.home / ".moemetal/models" / preset.alias / "experts"
         expected["models"][preset.alias]["args"].update({"model": str(model), "moe-experts": str(folder)})
         self.assertEqual(json.loads(self.config.read_text()), expected)
         self.assertTrue((folder / "manifest.json").is_file())
@@ -199,7 +199,7 @@ class OnboardingTest(unittest.TestCase):
         self.assertEqual(json.loads(self.config.read_text()), json.loads(setup.TEMPLATE.read_text()))
         self.assertEqual(next(self.home.glob("config.json.backup-*")).read_bytes(), b"broken")
         self.assertIn(str(self.config), self.log.getvalue())
-        self.assertIn("https://github.com/davide-troiani/moeshift/blob/main/configs/README.md", self.log.getvalue())
+        self.assertIn("https://github.com/ivxnszn/moemetal/blob/HEAD/configs/README.md", self.log.getvalue())
 
     def test_download_resume_and_ignored_range(self):
         target = self.home / "model.gguf"
@@ -227,7 +227,7 @@ from pathlib import Path
 remote = Path(sys.argv[3])
 assert sys.argv[4:6] == ["--revision", "pinned-revision"]
 sources = {sources!r}
-if remote.parts[0] == "ngram" and os.getenv("MOESHIFT_TEST_HF_FALLBACK"):
+if remote.parts[0] == "ngram" and os.getenv("MOEMETAL_TEST_HF_FALLBACK"):
     sys.exit(1)
 out = Path(sys.argv[-1]) / remote
 out.parent.mkdir(parents=True, exist_ok=True)
@@ -241,7 +241,7 @@ print("reconstructing file: 50%|###| 4.10kB / 8.20kB", flush=True)
                 folder.mkdir()
                 response = BytesIO((self.source / preset.local_name(1)).read_bytes())
                 response.status = 200
-                with patch.dict(os.environ, MOESHIFT_TEST_HF_FALLBACK="1" if fallback else ""), \
+                with patch.dict(os.environ, MOEMETAL_TEST_HF_FALLBACK="1" if fallback else ""), \
                      patch("shutil.which", return_value=str(fake)), \
                      patch("onboarding.urlopen", return_value=response) as request, \
                      patch("onboarding.choose", return_value=0), \

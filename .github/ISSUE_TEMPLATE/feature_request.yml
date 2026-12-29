@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to MoEShift on Apple Silicon.
+description: Suggest an improvement to MoEMetal on Apple Silicon.
 title: "[Request]: "
 body:
   - type: textarea

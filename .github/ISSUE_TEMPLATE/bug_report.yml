@@ -1,5 +1,5 @@
 name: Bug report
-description: Installation, startup, crashes or incorrect inference in MoEShift.
+description: Installation, startup, crashes or incorrect inference in MoEMetal.
 title: "[Bug]: "
 body:
   - type: markdown
@@ -24,8 +24,8 @@ body:
   - type: textarea
     id: installation
     attributes:
-      label: MoEShift version and installation
-      description: "Include the install command. For a source build, run git rev-parse HEAD in the repository; for Homebrew, use brew list --versions moeshift."
+      label: MoEMetal version and installation
+      description: "Run git rev-parse HEAD in the repository."
       placeholder: "Source revision, build commands, and startup command"
     validations:
       required: true

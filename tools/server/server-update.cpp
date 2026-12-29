@@ -1,5 +1,5 @@
 #include "server-update.h"
-#include "moeshift-version.h"
+#include "moemetal-version.h"
 #include <cpp-httplib/httplib.h>
 #include <chrono>
 #include <cstdlib>
@@ -9,7 +9,7 @@
 #include <iostream>
 #include <unistd.h>
 
-namespace moeshift_update {
+namespace moemetal_update {
 namespace {
 using json = nlohmann::ordered_json;
 constexpr size_t max_body = 2 * 1024 * 1024;
@@ -17,8 +17,8 @@ constexpr size_t max_body = 2 * 1024 * 1024;
 std::filesystem::path cache_path() {
     const char * xdg = std::getenv("XDG_CACHE_HOME");
     const char * home = std::getenv("HOME");
-    if (xdg && *xdg) return std::filesystem::path(xdg) / "moeshift/releases.json";
-    if (home && *home) return std::filesystem::path(home) / "Library/Caches/moeshift/releases.json";
+    if (xdg && *xdg) return std::filesystem::path(xdg) / "moemetal/releases.json";
+    if (home && *home) return std::filesystem::path(home) / "Library/Caches/moemetal/releases.json";
     return {};
 }
 void save(const std::filesystem::path & path, const json & value) {
@@ -41,11 +41,11 @@ void save(const std::filesystem::path & path, const json & value) {
     }
 }
 void notify(const json & releases) {
-    const auto tag = select(releases, MOESHIFT_VERSION);
+    const auto tag = select(releases, MOEMETAL_VERSION);
     if (tag.empty()) return;
     // A GitHub release need not be available in the Homebrew tap yet.
-    std::cerr << "moeshift: Update available: " << MOESHIFT_VERSION << " -> " << tag
-              << "\n   Release and installation: https://github.com/davide-troiani/moeshift/releases/tag/" << tag << '\n';
+    std::cerr << "moemetal: Update available: " << MOEMETAL_VERSION << " -> " << tag
+              << "\n   Release and installation: https://github.com/ivxnszn/moemetal/releases/tag/" << tag << '\n';
 }
 std::optional<json> fetch(httplib::Client & client, std::chrono::milliseconds timeout = std::chrono::seconds(5)) {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -56,8 +56,8 @@ std::optional<json> fetch(httplib::Client & client, std::chrono::milliseconds ti
         client.set_max_timeout(remaining);
         std::string body;
         const auto response = client.Get(
-            "/repos/davide-troiani/moeshift/releases?per_page=100&page=" + std::to_string(page),
-            {{"Accept", "application/vnd.github+json"}, {"User-Agent", "MoEShift/" MOESHIFT_VERSION}},
+            "/repos/ivxnszn/moemetal/releases?per_page=100&page=" + std::to_string(page),
+            {{"Accept", "application/vnd.github+json"}, {"User-Agent", "MoEMetal/" MOEMETAL_VERSION}},
             [&](const char * data, size_t size) {
                 if (body.size() + size > max_body || std::chrono::steady_clock::now() >= deadline) return false;
                 body.append(data, size);
@@ -79,7 +79,7 @@ std::optional<json> fetch(httplib::Client & client, std::chrono::milliseconds ti
     return releases;
 }
 void check() {
-    if (!parse(MOESHIFT_VERSION)) return;
+    if (!parse(MOEMETAL_VERSION)) return;
     const auto path = cache_path();
     const auto now = std::time(nullptr);
     json cached;
@@ -104,17 +104,17 @@ void check() {
     const auto fetched = fetch(client);
     if (!fetched) return;
     const auto & releases = *fetched;
-    if (!has_cache || select(cached["releases"], MOESHIFT_VERSION).empty()) notify(releases);
+    if (!has_cache || select(cached["releases"], MOEMETAL_VERSION).empty()) notify(releases);
     save(path, {{"checked_at", now}, {"releases", releases}});
 #endif
 }
 } // namespace
 checker::checker(bool enabled) {
     try {
-        if (enabled && parse(MOESHIFT_VERSION)) {
+        if (enabled && parse(MOEMETAL_VERSION)) {
             task = std::thread([] { try { check(); } catch (...) { /* Updates never prevent inference. */ } });
         }
     } catch (...) { /* Thread allocation failure must not stop the server either. */ }
 }
 checker::~checker() { if (task.joinable()) task.join(); }
-} // namespace moeshift_update
+} // namespace moemetal_update

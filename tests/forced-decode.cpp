@@ -1,5 +1,5 @@
 // Measures what an approximation costs: decodes a fixed text one token at a time and records the
-// predictions. Takes the worker options of MoEShift and its runtime environment, plus
+// predictions. Takes the worker options of MoEMetal and its runtime environment, plus
 // FORCED_TEXT, FORCED_OUT, FORCED_BEGIN (tokens read as a batch) and FORCED_N (tokens decoded).
 // Compare two recordings with benchmarks/compare-forced.py.
 #include "arg.h"

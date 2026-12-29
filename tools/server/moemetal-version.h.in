@@ -1,0 +1,4 @@
+#pragma once
+#ifndef MOEMETAL_VERSION
+#define MOEMETAL_VERSION "@MOEMETAL_VERSION@"
+#endif

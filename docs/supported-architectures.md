@@ -1,6 +1,6 @@
 # Supported models and tools
 
-MoEShift runs on Macs with Apple Silicon. Its local HTTP server provides chat
+MoEMetal runs on Macs with Apple Silicon. Its local HTTP server provides chat
 and text completions. Choose a model below and add its GGUF file to the
 [JSON configuration](../configs/README.md#ordinary-gguf-models).
 
@@ -31,7 +31,7 @@ by those measurements.
 
 ## Models loaded directly from GGUF
 
-Use `moeshift` for chat and completions, or `llama-cli` / `llama-completion`
+Use `moemetal` for chat and completions, or `llama-cli` / `llama-completion`
 from a source build. These models do not need extracted experts.
 
 | Architecture / family | Verification |
@@ -52,7 +52,7 @@ from a source build. These models do not need extracted experts.
 | `gpt-oss`, `lfm2`, `lfm2moe`, `smallthinker`, `seed_oss`, `grovemoe`, `apertus`, `minimax-m2` | Not tested with trained models |
 | `rnd1`, `mimo2`, `step35`, `maincoder`, `talkie` | Not tested with trained models |
 
-The MoEShift chat endpoint accepts inline images when a profile loads a
+The MoEMetal chat endpoint accepts inline images when a profile loads a
 matching vision projector. See [Qwen4 image setup](../configs/README.md#images-with-qwen4).
 The table above records trained-model verification. See the tools below for
 additional multimodal use cases.
@@ -69,7 +69,7 @@ media, speech and embedding models has not been tested.
 | Speech synthesis | `llama-tts-server`, `llama-tts` | VoxCPM2 for the TTS server; matching speech models for each tool |
 | Embeddings / text encoding | `llama-embedding` | Encoder architectures listed below; also usable through the library API |
 | Diffusion text generation | `llama-diffusion` | `dream`, `llada`, `llada-moe` |
-| Draft-model execution | Library API and speculative examples | `dflash`; not available through the MoEShift server |
+| Draft-model execution | Library API and speculative examples | `dflash`; not available through the MoEMetal server |
 | Audio decoding component | Library API / audio tools | `wavtokenizer-dec`; not a standalone chat model |
 
 Encoder architectures: `bert`, `modern-bert`, `nomic-bert`, `nomic-bert-moe`,
@@ -81,6 +81,6 @@ architecture identifiers are rejected during loading.
 
 [Build and test instructions](build.md) explain how to repeat the checks.
 
-Saved conversation caches from intermediate MoEShift revisions may need to be
+Saved conversation caches from intermediate MoEMetal revisions may need to be
 rebuilt for architectures other than Qwen4Exp. Keep the model files and original
 prompts; current Qwen4Exp caches remain compatible.

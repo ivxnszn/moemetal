@@ -87,7 +87,7 @@ hard questions. Tests on exercises are not finished. Keep `0` when exactness mat
 
 ## Measuring it yourself
 
-`forced-decode` takes the options of a MoEShift worker and records the predictions:
+`forced-decode` takes the options of a MoEMetal worker and records the predictions:
 
 ```sh
 cmake --build build --target forced-decode -j 8

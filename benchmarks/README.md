@@ -1,24 +1,24 @@
 # Community benchmarks
 
 Run the same LLM requests on your Mac and share the results through the
-[Benchmark result issue form](https://github.com/davide-troiani/moeshift/issues/new?template=benchmark_result.yml).
+[Benchmark result issue form](https://github.com/ivxnszn/moemetal/issues/new?template=benchmark_result.yml).
 Keep your normal working conditions: other apps, battery operation, Low Power
 Mode and different Mac models are all useful contexts. Describe them manually
 in the issue. The runner collects no system or personal information.
 
-For the [Qwen4 measurements](../README.md#tests-and-benchmarks), see the
+For the [Qwen4 measurements of MoEShift](https://github.com/davide-troiani/moeshift#tests-and-benchmarks), see the
 [GSQ-RCO IQ3_XXS setup](../configs/README.md#qwen4-gsq-rco-iq3_xxs).
 
 ## Run the benchmark
 
-Requires Python 3 (standard library only), an installed or built MoEShift, and a
+Requires Python 3 (standard library only), an installed or built MoEMetal, and a
 working model configuration. Download or clone this repository and open Terminal
 in its root folder. Set the `model` field in both `short.json` and `long.json` to your configured
 model ID. Compare runs with the same model, quantization and reply length.
 Allow room for the long prompt and 512 output tokens. We recommend setting
 `args.ctx-size` to at least `8192`.
 
-Stop any running MoEShift instance and disconnect other inference clients, then:
+Stop any running MoEMetal instance and disconnect other inference clients, then:
 
 ```sh
 python3 benchmarks/run.py
@@ -27,10 +27,10 @@ python3 benchmarks/run.py
 For a source build or a specific configuration:
 
 ```sh
-python3 benchmarks/run.py --binary ./build/bin/moeshift --config /path/to/config.json
+python3 benchmarks/run.py --binary ./build/bin/moemetal --config /path/to/config.json
 ```
 
-The runner uses normal MoEShift configuration discovery unless `--config` is
+The runner uses normal MoEMetal configuration discovery unless `--config` is
 provided. It uses localhost port 8080, overriding the configured port; choose
 another with `--port 8081`. Runtime tuning remains in your JSON configuration.
 The runner refuses an occupied port and only stops processes it started.
@@ -55,7 +55,7 @@ enough for the expanded prompt and reply, for example 98,304 tokens. Set
 `env.LLAMA_MOE_QUIET` to `0` in the model configuration for batch diagnostics.
 
 ```sh
-python3 benchmarks/qwen4-memory.py --binary ./build/bin/moeshift \
+python3 benchmarks/qwen4-memory.py --binary ./build/bin/moemetal \
   --model qwen4-35b-a3b-gsq-rco-iq3-xxs --prompt long --prompt-copies 13
 ```
 
@@ -111,23 +111,23 @@ No hardware, power state, swap, process list, configuration, file paths, raw
 responses or generated text are collected in the report. Describe hardware,
 software versions, model source, configuration changes and external conditions
 manually in the issue. Swap is system-wide; if you choose to report it, distinguish
-before/after readings from memory attributable to MoEShift.
+before/after readings from memory attributable to MoEMetal.
 
 Prompt caching is disabled, but expert caches and macOS file caches remain active.
 These are warm-run measurements under your stated conditions, not cold-storage
-benchmarks. Other applications can stay open; avoid other requests to MoEShift
+benchmarks. Other applications can stay open; avoid other requests to MoEMetal
 while measuring so queue time does not distort the results.
 
 ## Manual curl alternative
 
-With MoEShift already running on port 8080, each script makes one request:
+With MoEMetal already running on port 8080, each script makes one request:
 
 ```sh
-sh benchmarks/short.sh > /tmp/moeshift-short.json
-sh benchmarks/long.sh > /tmp/moeshift-long.json
+sh benchmarks/short.sh > /tmp/moemetal-short.json
+sh benchmarks/long.sh > /tmp/moemetal-long.json
 ```
 
-For the same procedure, restart MoEShift before each prompt, run that prompt once
+For the same procedure, restart MoEMetal before each prompt, run that prompt once
 as warmup, then three more times, saving each response separately. Exclude the
 warmup when calculating medians. Adapt the URL in the scripts if your port differs.
 Curl responses include generated text and server metadata; review them before

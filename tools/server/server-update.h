@@ -7,7 +7,7 @@
 #include <vector>
 #include <thread>
 
-namespace moeshift_update {
+namespace moemetal_update {
 struct version {
     std::vector<std::string> core;
     int channel; // alpha=0, beta=1, stable=2
@@ -59,4 +59,4 @@ public:
     explicit checker(bool enabled);
     ~checker();
 };
-} // namespace moeshift_update
+} // namespace moemetal_update

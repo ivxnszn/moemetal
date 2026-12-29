@@ -1,11 +1,12 @@
-# Contributing to MoEShift
+# Contributing to MoEMetal
 
-MoEShift is maintained by Davide Troiani. The alpha focuses on local inference
+MoEMetal is a fork of [MoEShift](https://github.com/davide-troiani/moeshift) by Davide Troiani.
+Problems that also occur there are best reported there. The alpha focuses on local inference
 on Macs with Apple Silicon; see the [supported LLM architectures](docs/supported-architectures.md).
 
 ## Issues and pull requests
 
-- Search [existing issues](https://github.com/davide-troiani/moeshift/issues).
+- Search [existing issues](https://github.com/ivxnszn/moemetal/issues).
   Use the issue forms for bugs, suggestions and benchmark results.
 - Open an issue before substantial changes so we can agree on scope. Small fixes
   can go straight to a pull request.
@@ -34,7 +35,7 @@ See [building from source](docs/build.md). Use the checks relevant to your chang
 the native tests run through CTest. For router changes:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 tests/test-moeshift-router.py build/bin/moeshift
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test-moemetal-router.py build/bin/moemetal
 ```
 
 For runtime changes, also test with a real model when possible. State which

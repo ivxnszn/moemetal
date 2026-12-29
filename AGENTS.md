@@ -1,6 +1,6 @@
-# Working on MoEShift
+# Working on MoEMetal
 
-MoEShift is the standalone repository `davide-troiani/moeshift`. Preserve history and existing user changes. Work only in this
+MoEMetal is the repository `ivxnszn/moemetal`, a fork of `davide-troiani/moeshift`. Preserve history and existing user changes. Work only in this
 repository; instructions from the former parent project do not apply.
 
 Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -26,4 +26,4 @@ Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 See [configuration](configs/README.md) and the runtime documents under
 [docs/les](docs/les/). Remaining upstream documentation is reference material,
-not a promise that those platforms or features are supported by MoEShift.
+not a promise that those platforms or features are supported by MoEMetal.

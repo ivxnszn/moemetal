@@ -1,4 +1,4 @@
-"""Time a running MoEShift server the way a person meets it. Standard library only.
+"""Time a running MoEMetal server the way a person meets it. Standard library only.
 
     python3 benchmarks/chat.py --model nemochonk
 

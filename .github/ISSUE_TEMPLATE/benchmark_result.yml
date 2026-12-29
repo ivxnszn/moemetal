@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Follow [benchmarks/README.md](https://github.com/davide-troiani/moeshift/blob/main/benchmarks/README.md).
+        Follow [benchmarks/README.md](https://github.com/ivxnszn/moemetal/blob/HEAD/benchmarks/README.md).
         Keep your normal working conditions and describe them below. Review attachments before posting.
         Screenshots are optional; the JSON report is preferred. Do not attach models, credentials or personal paths.
   - type: input
@@ -18,8 +18,8 @@ body:
   - type: input
     id: versions
     attributes:
-      label: macOS and MoEShift versions
-      description: "For Homebrew: brew list --versions moeshift. For source builds: git rev-parse HEAD, plus build options."
+      label: macOS and MoEMetal versions
+      description: "git rev-parse HEAD, plus build options."
     validations:
       required: true
   - type: textarea

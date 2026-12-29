@@ -1,6 +1,6 @@
 #include "server-les-router.h"
 #include "server-update.h"
-#include "moeshift-version.h"
+#include "moemetal-version.h"
 #include "server-models.h"
 
 #include <cpp-httplib/httplib.h>
@@ -155,7 +155,7 @@ struct les_worker {
             pid = -1;
             throw std::runtime_error("Cannot start worker: " + std::string(std::strerror(rc)));
         }
-        std::cerr << "moeshift: loading " << name << " (pid " << pid << ")\n";
+        std::cerr << "moemetal: loading " << name << " (pid " << pid << ")\n";
         const auto deadline = std::chrono::steady_clock::now() + 600s;
         httplib::Client health("127.0.0.1", port);
         health.set_connection_timeout(1);
@@ -207,14 +207,14 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         require(_NSGetExecutablePath(path.data(), &size) == 0, "Cannot resolve executable");
         binary = std::filesystem::canonical(path.data()).string();
 #else
-        throw std::runtime_error("MoEShift requires macOS");
+        throw std::runtime_error("MoEMetal requires macOS");
 #endif
     }
     require(access(binary.c_str(), X_OK) == 0, "Worker binary is not executable: " + binary);
     require(config.at("host").is_string(), "host must be a string");
     params.hostname = scalar(config.at("host"));
     require(params.hostname == "127.0.0.1" || params.hostname == "::1" || params.hostname == "localhost",
-            "MoEShift only accepts localhost addresses");
+            "MoEMetal only accepts localhost addresses");
     require(config.at("port").is_number_integer(), "port must be an integer");
     require(config.at("port") > 0 && config.at("port") <= 65535, "port must be in 1..65535");
     params.port = config.at("port").get<int>();
@@ -235,7 +235,7 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         check_keys(entry.value(), {"args", "env"});
         const auto & args = entry.value().at("args");
         const auto env = entry.value().value("env", json::object());
-        check_keys(args, moeshift_model_options);
+        check_keys(args, moemetal_model_options);
         check_keys(env, allowed_env);
         if (env.contains("LLAMA_MOE_F_NOCACHE")) {
             const auto mode = scalar(env.at("LLAMA_MOE_F_NOCACHE"));
@@ -273,7 +273,7 @@ void validate_config(const json & config, const std::filesystem::path & base, st
             }
         }
         if (args.contains("spec-type")) {
-            require(moeshift_valid_spec_type(scalar(args.at("spec-type"))), "spec-type must be none or draft-mtp");
+            require(moemetal_valid_spec_type(scalar(args.at("spec-type"))), "spec-type must be none or draft-mtp");
         }
         for (const auto & item : env.items()) { scalar(item.value(), item.key() == "LLAMA_MOE_CACHE_PRIOR"); }
         if (env.contains("LLAMA_MOE_PROTECTED_SLOTS") && scalar(env.at("LLAMA_MOE_PROTECTED_SLOTS")) != "0") {
@@ -292,7 +292,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
 #ifdef _WIN32
     (void) config_path;
     (void) stop_requested;
-    std::cerr << "moeshift configuration router currently requires macOS or Linux\n";
+    std::cerr << "moemetal configuration router currently requires macOS or Linux\n";
     return 1;
 #else
     bool validating_file = false;
@@ -390,21 +390,21 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         http.post("/v1/completions", infer);
         require(http.start(), "HTTP startup failed");
         http.is_ready.store(true);
-        std::cerr << "moeshift: version " << MOESHIFT_VERSION << '\n';
+        std::cerr << "moemetal: version " << MOEMETAL_VERSION << '\n';
         if (isatty(STDERR_FILENO)) {
             const char * term = std::getenv("TERM");
             const bool color = !std::getenv("NO_COLOR") && (!term || std::strcmp(term, "dumb") != 0);
-            std::cerr << "\n" << (color ? "\033[1;32m" : "") << "✓  MoEShift is ready!"
+            std::cerr << "\n" << (color ? "\033[1;32m" : "") << "✓  MoEMetal is ready!"
                       << (color ? "\033[0m" : "") << "\n\n"
                       << "   Local API   " << http.listening_address << "/v1\n";
             for (const auto & alias : aliases) std::cerr << "   Model       " << alias << '\n';
             std::cerr << "\n   Press Ctrl-C to stop.\n\n";
         } else {
-            std::cerr << "moeshift: Ready. Listening on " << http.listening_address << "/v1 with";
+            std::cerr << "moemetal: Ready. Listening on " << http.listening_address << "/v1 with";
             for (const auto & alias : aliases) std::cerr << " " << alias;
             std::cerr << "\n";
         }
-        moeshift_update::checker updates(config.value("check-updates", true));
+        moemetal_update::checker updates(config.value("check-updates", true));
         while (!stop_requested) { std::this_thread::sleep_for(100ms); }
         http.stop();
         {
@@ -415,7 +415,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         if (http.thread.joinable()) { http.thread.join(); }
         return 0;
     } catch (const std::exception & e) {
-        std::cerr << "moeshift: " << (validating_file ? std::string(config_path) + ": " : "") << e.what() << '\n';
+        std::cerr << "moemetal: " << (validating_file ? std::string(config_path) + ": " : "") << e.what() << '\n';
         return validating_file ? invalid_router_config : 1;
     }
 #endif

@@ -3,7 +3,7 @@
 The [supported SSD architectures](../architecture.md#supported-llm-architectures)
 use the same two-tier, demand-scored LRFU cache.
 Configure it inside the model configuration's `env` object in
-`~/.config/moeshift/config.json`:
+`~/.config/moemetal/config.json`:
 
 ```json
 {

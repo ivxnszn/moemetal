@@ -100,9 +100,9 @@ static void moe_log(const char * fmt, ...) {
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
-    fprintf(stderr, "[moeshift] %s\n", buf);
+    fprintf(stderr, "[moemetal] %s\n", buf);
     fflush(stderr);
-    LLAMA_LOG_INFO("[moeshift] %s\n", buf);
+    LLAMA_LOG_INFO("[moemetal] %s\n", buf);
 }
 
 static bool park_window_enabled() {
@@ -904,12 +904,12 @@ install_timing start_demand(
     GGML_UNUSED(pending);
     GGML_UNUSED(joined);
     GGML_UNUSED(then);
-    throw std::runtime_error("moeshift: asynchronous expert reads require Metal");
+    throw std::runtime_error("moemetal: asynchronous expert reads require Metal");
 #else
     for (const auto & binding : state.dec_bindings) {
         auto * device = ggml_backend_buft_get_device(ggml_backend_buffer_get_type(binding.tensor->buffer));
         if (!device || std::strcmp(ggml_backend_reg_name(ggml_backend_dev_backend_reg(device)), "MTL") != 0)
-            throw std::runtime_error("moeshift: asynchronous expert reads require Metal buffers");
+            throw std::runtime_error("moemetal: asynchronous expert reads require Metal buffers");
     }
     const size_t layer_index = size_t(&state - layers.data());
     if (demand_tickets.empty()) {

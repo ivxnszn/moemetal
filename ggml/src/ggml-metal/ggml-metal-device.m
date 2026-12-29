@@ -1749,7 +1749,7 @@ bool ggml_metal_buffer_park(ggml_metal_buffer_t buf) {
             had_metal ? "released" : "already-nil",
             buf->dev->mtl_device.currentAllocatedSize / 1024.0 / 1024.0);
     if (!ggml_metal_moe_quiet()) {
-    fprintf(stderr, "[moeshift] metal park: %.2f MiB metal=%s allocated now %.2f MiB\n",
+    fprintf(stderr, "[moemetal] metal park: %.2f MiB metal=%s allocated now %.2f MiB\n",
             buf->all_size / 1024.0 / 1024.0,
             had_metal ? "released" : "already-nil",
             buf->dev->mtl_device.currentAllocatedSize / 1024.0 / 1024.0);
@@ -1804,7 +1804,7 @@ bool ggml_metal_buffer_unpark(ggml_metal_buffer_t buf) {
             buf->all_size / 1024.0 / 1024.0,
             buf->dev->mtl_device.currentAllocatedSize / 1024.0 / 1024.0);
     if (!ggml_metal_moe_quiet()) {
-    fprintf(stderr, "[moeshift] metal unpark: rewrapped %.2f MiB, allocated now %.2f MiB\n",
+    fprintf(stderr, "[moemetal] metal unpark: rewrapped %.2f MiB, allocated now %.2f MiB\n",
             buf->all_size / 1024.0 / 1024.0,
             buf->dev->mtl_device.currentAllocatedSize / 1024.0 / 1024.0);
     fflush(stderr);
@@ -1858,7 +1858,7 @@ bool ggml_metal_buffer_active_ranges(ggml_metal_buffer_t buf,
         active += len;
     }
     if (!ggml_metal_buffer_unpark(buf)) return false;
-    if (!ggml_metal_moe_quiet()) fprintf(stderr, "moeshift: phase-memory: expert active=%zu reserved=%zu released=%zu metal_total=%llu bytes\n",
+    if (!ggml_metal_moe_quiet()) fprintf(stderr, "moemetal: phase-memory: expert active=%zu reserved=%zu released=%zu metal_total=%llu bytes\n",
             active, buf->all_size, buf->all_size - active,
             (unsigned long long) buf->dev->mtl_device.currentAllocatedSize);
     return true;

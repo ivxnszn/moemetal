@@ -1,6 +1,6 @@
-# MoEShift architecture
+# MoEMetal architecture
 
-MoEShift is a local MoE inference runtime for Apple Silicon Macs. Its architecture
+MoEMetal is a local MoE inference runtime for Apple Silicon Macs. Its architecture
 separates the memory needed to execute selected experts from the storage needed to hold the complete model.
 
 The public application is a localhost HTTP server. One model worker owns the
@@ -23,7 +23,7 @@ localhost server.
 
 These architectures share expert loading, prefill banks and adaptive phase changes.
 The NemoChonk graph adapts [llama.cpp #35028](https://github.com/ggml-org/llama.cpp/pull/35028)
-to MoEShift's hybrid indexer cache and SSD expert loader.
+to MoEMetal's hybrid indexer cache and SSD expert loader.
 
 Qwen4 skips its appended prediction block by default.
 Inkling uses 48 successive layer visits over 24 physical blocks. The repeated
@@ -39,17 +39,19 @@ other models using these architecture names have not been validated.
 
 ## 1. Foundations and design boundaries
 
-MoEShift builds on llama.cpp through llama.cpp-omni. Its upstream foundation is
+MoEMetal is a fork of [MoEShift](https://github.com/davide-troiani/moeshift), which builds
+on llama.cpp through llama.cpp-omni. Its upstream foundation is
 **LES — Lookahead Expert Scheduling**: predict likely expert demand early,
 load expert weights ahead of use, and overlap storage access with computation.
 Repacking experts into contiguous storage makes those reads practical.
 
-MoEShift adds adaptive prefill and
+MoEShift added adaptive prefill and
 decode memory budgets, Metal resident/missing execution, a demand-LRFU protected
 cache, growing context buffers, a key-only indexer cache, and explicit server and
 worker lifetimes.
 
-The model's actual router remains authoritative. Lookahead predictions influence
+The model's actual router remains authoritative, unless the optional
+[cache prior](les/cache-prior.md) is turned on. Lookahead predictions influence
 when weights are fetched and which cache entries are preferred for retention;
 they do not replace selected experts or remove required computation. Expert
 preparation preserves the original quantized weight bytes.

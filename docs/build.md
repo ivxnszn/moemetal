@@ -1,4 +1,4 @@
-# Build MoEShift from source
+# Build MoEMetal from source
 
 Requires Apple Silicon, Apple Command Line Tools and CMake. Python 3.10+ is
 needed for expert preparation and the Python checks. Use the existing GGUF
@@ -10,14 +10,13 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
   -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_APP=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=ON \
   -DCMAKE_INSTALL_PREFIX="$HOME/.local"
-cmake --build build --target moeshift -j 8
-cmake --install build --component moeshift
+cmake --build build --target moemetal -j 8
+cmake --install build --component moemetal
 ```
 
 This installs the executable, default configuration and expert preparation
-sources. Homebrew installs the wizard's Python environment automatically.
-For a source install, activate a Python environment with the GGUF dependencies
-before the first run. Run `~/.local/bin/moeshift` to choose a model and start
+sources. There is no Homebrew package. Activate a Python environment with the GGUF dependencies
+before the first run. Run `~/.local/bin/moemetal` to choose a model and start
 the server. Future launches use the saved configuration directly.
 
 For preparation from the source checkout:
@@ -39,16 +38,16 @@ cmake --build build --target test-les-protected-cache test-les-active-ranges \
   test-metal-moe-phases test-indexer-keys test-kv-grow test-kv-state-compat \
   test-metal-hc-fusion test-metal-qwen4 test-ssd-rows test-recurrent-reset -j 8
 ctest --test-dir build -R '^(test-les-protected-cache|test-les-active-ranges|test-metal-moe-phases|test-indexer-keys|test-kv-grow|test-metal-hc-fusion|test-metal-qwen4|test-ssd-rows|test-kv-state-compat|test-recurrent-reset)$' --output-on-failure
-PYTHONDONTWRITEBYTECODE=1 python3 tests/test-moeshift-router.py build/bin/moeshift
-.venv/bin/python tests/test-moeshift-onboarding.py
-.venv/bin/python tests/test-moeshift-inference.py build/bin
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test-moemetal-router.py build/bin/moemetal
+.venv/bin/python tests/test-moemetal-onboarding.py
+.venv/bin/python tests/test-moemetal-inference.py build/bin
 ```
 
 Real-model validation is separate from these focused checks. The parent-lifetime
 check takes the executable and a model configuration:
 
 ```sh
-python3 tests/test-moeshift-parent.py build/bin/moeshift "$HOME/.config/moeshift/config.json"
+python3 tests/test-moemetal-parent.py build/bin/moemetal "$HOME/.config/moemetal/config.json"
 ```
 
 ## Additional tools
@@ -81,17 +80,17 @@ and single-sequence restores and the existing Qwen4Exp extended layout.
 
 ## Application version and release checks
 
-`moeshift --version` prints the application version from `moeshift-version.txt`.
+`moemetal --version` prints the application version from `moemetal-version.txt`.
 This filename deliberately avoids shadowing the C++ `<version>` header on macOS.
 Source archives use that version directly. Git checkouts whose HEAD is not exactly
 `v<version>` or have tracked modifications append `-dev` and skip update checks.
 Reconfigure CMake after changing tags or checkout state. Existing upstream build
-numbers remain independent of the MoEShift application version.
+numbers remain independent of the MoEMetal application version.
 
-For a release, update `moeshift-version.txt`, commit it with the release changes,
+For a release, update `moemetal-version.txt`, commit it with the release changes,
 create the matching `v<version>` tag and build from that clean tagged checkout.
-Verify `moeshift --version` before packaging. Mark alpha/beta GitHub Releases as
-prereleases and official versions as full releases. Only published MoEShift Releases
+Verify `moemetal --version` before packaging. Mark alpha/beta GitHub Releases as
+prereleases and official versions as full releases. Only published MoEMetal Releases
 are queried; inherited local Git tags are never used to choose an update.
 
 The build example above disables HTTPS. To enable live release checks, configure
@@ -102,17 +101,16 @@ Release checks run in the public server's background task and can be disabled wi
 `"check-updates": false` at the JSON root (default: `true`, boolean only). Official
 versions accept only newer official releases; betas accept newer betas and official
 releases; alphas accept all three. Installing a more stable version narrows the channel.
-Drafts and other prerelease suffixes are ignored. Notices on stderr link to the release;
-Homebrew availability must be checked separately.
+Drafts and other prerelease suffixes are ignored. Notices on stderr link to the release.
 
-Attempts are cached for 24 hours in `$XDG_CACHE_HOME/moeshift/releases.json` or
-`~/Library/Caches/moeshift/releases.json`. GitHub receives the public request and the
+Attempts are cached for 24 hours in `$XDG_CACHE_HOME/moemetal/releases.json` or
+`~/Library/Caches/moemetal/releases.json`. GitHub receives the public request and the
 application version, but no model or configuration data. Network failures do not stop
 the server. HTTP requests share a five-second budget; system DNS can take longer.
 
 Focused notification checks:
 
 ```sh
-cmake --build build --target test-moeshift-update
-ctest --test-dir build -R '^test-moeshift-update$' --output-on-failure
+cmake --build build --target test-moemetal-update
+ctest --test-dir build -R '^test-moemetal-update$' --output-on-failure
 ```

@@ -57,62 +57,62 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ui.h"
 )
 
 # Source archives carry the release version; untagged/dirty checkouts are development builds.
-file(STRINGS "${CMAKE_SOURCE_DIR}/moeshift-version.txt" MOESHIFT_VERSION LIMIT_COUNT 1)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/moeshift-version.txt")
+file(STRINGS "${CMAKE_SOURCE_DIR}/moemetal-version.txt" MOEMETAL_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/moemetal-version.txt")
 if (EXISTS "${CMAKE_SOURCE_DIR}/.git")
     execute_process(COMMAND git describe --tags --exact-match HEAD
-        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" OUTPUT_VARIABLE MOESHIFT_TAG OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    execute_process(COMMAND git diff --quiet HEAD WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RESULT_VARIABLE MOESHIFT_DIRTY)
-    if (NOT MOESHIFT_TAG STREQUAL "v${MOESHIFT_VERSION}" OR NOT MOESHIFT_DIRTY EQUAL 0)
-        string(APPEND MOESHIFT_VERSION "-dev")
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" OUTPUT_VARIABLE MOEMETAL_TAG OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    execute_process(COMMAND git diff --quiet HEAD WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RESULT_VARIABLE MOEMETAL_DIRTY)
+    if (NOT MOEMETAL_TAG STREQUAL "v${MOEMETAL_VERSION}" OR NOT MOEMETAL_DIRTY EQUAL 0)
+        string(APPEND MOEMETAL_VERSION "-dev")
     endif()
 endif()
-configure_file(moeshift-version.h.in moeshift-version.h @ONLY)
+configure_file(moemetal-version.h.in moemetal-version.h @ONLY)
 
-add_executable(moeshift
+add_executable(moemetal
     server-update.cpp
     server-les.cpp
     server-les-router.cpp
     server-models.cpp
     server-http.cpp
 )
-set_target_properties(moeshift PROPERTIES OUTPUT_NAME moeshift INSTALL_RPATH "@loader_path/../lib")
+set_target_properties(moemetal PROPERTIES OUTPUT_NAME moemetal INSTALL_RPATH "@loader_path/../lib")
 
-target_link_libraries(moeshift PRIVATE
+target_link_libraries(moemetal PRIVATE
     server-context
     llama-common
     cpp-httplib
     ${CMAKE_THREAD_LIBS_INIT}
 )
 
-target_include_directories(moeshift PRIVATE
+target_include_directories(moemetal PRIVATE
     ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/vendor
     ${CMAKE_CURRENT_BINARY_DIR}
 )
 
-target_compile_features(moeshift PRIVATE cxx_std_17)
+target_compile_features(moemetal PRIVATE cxx_std_17)
 
 if (APPLE AND GGML_METAL)
-    target_sources(moeshift PRIVATE gpu-keepalive.mm gpu-keepalive.h)
+    target_sources(moemetal PRIVATE gpu-keepalive.mm gpu-keepalive.h)
     set_source_files_properties(gpu-keepalive.mm PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "-x;objective-c++;-fobjc-arc")
-    target_compile_definitions(moeshift PRIVATE LLAMA_LES_METAL_KEEPALIVE)
-    target_link_libraries(moeshift PRIVATE "-framework Foundation" "-framework Metal")
+    target_compile_definitions(moemetal PRIVATE LLAMA_LES_METAL_KEEPALIVE)
+    target_link_libraries(moemetal PRIVATE "-framework Foundation" "-framework Metal")
 endif()
 
-install(TARGETS moeshift RUNTIME DESTINATION bin COMPONENT moeshift)
-install(FILES ${CMAKE_SOURCE_DIR}/configs/moeshift.json ${CMAKE_SOURCE_DIR}/configs/inkling-2-mini.json
-    DESTINATION share/moeshift COMPONENT moeshift)
+install(TARGETS moemetal RUNTIME DESTINATION bin COMPONENT moemetal)
+install(FILES ${CMAKE_SOURCE_DIR}/configs/moemetal.json ${CMAKE_SOURCE_DIR}/configs/inkling-2-mini.json
+    DESTINATION share/moemetal COMPONENT moemetal)
 install(FILES ${CMAKE_SOURCE_DIR}/tools/moe/experts.py ${CMAKE_SOURCE_DIR}/tools/moe/onboarding.py
-    DESTINATION share/moeshift/tools/moe COMPONENT moeshift)
+    DESTINATION share/moemetal/tools/moe COMPONENT moemetal)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/gguf-py/gguf
-    DESTINATION share/moeshift/gguf-py COMPONENT moeshift
+    DESTINATION share/moemetal/gguf-py COMPONENT moemetal
     FILES_MATCHING PATTERN "*.py" PATTERN "__pycache__" EXCLUDE)
 
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE
-    DESTINATION share/moeshift/licenses COMPONENT moeshift)
+    DESTINATION share/moemetal/licenses COMPONENT moemetal)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/licenses/
-    DESTINATION share/moeshift/licenses COMPONENT moeshift)
+    DESTINATION share/moemetal/licenses COMPONENT moemetal)
 install(FILES ${CMAKE_SOURCE_DIR}/gguf-py/LICENSE
-    DESTINATION share/moeshift/licenses
-    RENAME LICENSE-gguf-py COMPONENT moeshift)
+    DESTINATION share/moemetal/licenses
+    RENAME LICENSE-gguf-py COMPONENT moemetal)
