@@ -32,6 +32,10 @@ Predictions never change which experts run, so the output is the same with or wi
 early reads. A wrong prediction costs one read of about 2.4 MiB and possibly one
 eviction.
 
+Running the next router early is not a new idea. [Slipstream](https://github.com/Schero94/slipstream) does it by
+default for other models, and [boris-timofeenko/moeshift](https://github.com/boris-timofeenko/moeshift) did it for Qwen4 in
+MoEShift.
+
 ## Choosing a value
 
 The SSD is the limit: on this Mac it tops out near 4.5 GB/s for random experts, so
