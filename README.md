@@ -1,4 +1,57 @@
-# MoEShift
+# MoEShift, tuned for Mistral 5 Nano on an M3 Pro
+
+This is a fork of [davide-troiani/moeshift](https://github.com/davide-troiani/moeshift).
+It makes **NemoChonk Nano 95B-A7B** (Mistral 5 Nano Preview, a 37 GiB GGUF) answer
+faster on a MacBook Pro with 18 GB of memory. It produced the same text as upstream in our tests.
+Everything else is upstream MoEShift, and its README follows below.
+
+| Prompt, 128 new tokens | Upstream, default preset | This fork, 18 GB preset | Gain |
+|---|---:|---:|---:|
+| Code, 70 tokens | 11.88 tok/s | **14.12 tok/s** | +19% |
+| Math, 92 tokens | 11.77 tok/s | **14.81 tok/s** | +26% |
+| [Long](benchmarks/long.json), 5,984 tokens | not measured | **13.68 tok/s** | |
+| Peak engine memory, short prompts | **2.5 GiB** | 5.6 GiB | |
+
+One run each on an M3 Pro (11 CPU cores, 14 GPU cores, 18 GB), on battery, IQ3_S,
+temperature 0, context 16,384, prefill limit 2,048. Upstream was only measured on the two
+short prompts, where both engines generated identical text.
+**The fork trades memory for speed:** if you need the memory for other apps, the
+upstream preset is the better choice.
+
+What changed:
+
+- [Router-guided early reads](docs/les/router-prefetch.md): the next layer's router is
+  evaluated early, and its likely experts are read while the GPU works (about +10%).
+- The encoder no longer blocks on a layer that waits for the SSD (about +10%).
+- Expert routers are kept as BF16 when that loses nothing (about +2%).
+- Slots are distributed across layers by how much each one reuses its experts (about +2%).
+- Direct SSD reads with a large protected cache, and less memory wired while loading.
+
+Percentages come from one-variable comparisons on the same Mac and do not add up exactly.
+
+### Use it
+
+You need an Apple Silicon Mac, about 80 GB of free SSD space, Command Line Tools,
+CMake and Python 3.10+. There is no Homebrew package for this fork.
+
+1. [Build from source](docs/build.md).
+2. Download the IQ3_S file from
+   [ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF)
+   and check its license.
+3. Extract the experts with `tools/moe/experts.py`, as shown in the build guide.
+4. Copy [configs/nemochonk-18gb.json](configs/nemochonk-18gb.json), set the two paths and run
+   `build/bin/moeshift --config your-config.json`.
+
+With less than 18 GB, start from [configs/nemochonk.json](configs/nemochonk.json) instead.
+Only this Mac has been tested. Results from other Macs are welcome.
+
+The changes were developed with substantial help from Claude (Anthropic). The idea of
+using the next router for early reads was also explored in
+[boris-timofeenko/moeshift](https://github.com/boris-timofeenko/moeshift) for Qwen4.
+
+---
+
+# Upstream README
 
 **Run LLMs larger than your Mac's memory.**
 
