@@ -261,4 +261,6 @@ if __name__ == '__main__':
     if '--fake-server' in sys.argv:
         fake_server()
     else:
+        # Shells start background jobs with Ctrl-C ignored, and the runner under test would inherit that.
+        signal.signal(signal.SIGINT, signal.default_int_handler)
         unittest.main()
