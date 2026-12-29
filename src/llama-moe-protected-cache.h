@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -51,6 +52,15 @@ struct les_protected_cache {
         for (size_t e = 0; e < frequency.size(); ++e)
             frequency[e] = decay * frequency[e] + (requested[e] ? 1.0f : 0.0f);
         ++steps;
+    }
+    // Writes the bonus for the experts requested most, at most count of them, and zero for the others.
+    // It depends on past requests only, never on which reads finished first, so runs are repeatable.
+    void favor_requested(size_t count, float bonus, float * out) const {
+        std::vector<float> order = frequency;
+        count = std::min(count, order.size() - 1);
+        std::nth_element(order.begin(), order.begin() + count, order.end(), std::greater<float>());
+        const float next = order[count];
+        for (size_t e = 0; e < frequency.size(); ++e) out[e] = frequency[e] > next ? bonus : 0.0f;
     }
     void reconcile(const std::vector<int32_t> & ids) {
         for (size_t i = 0; i < group.size(); ++i) if (ids[i] == -1) group[i] = 0;

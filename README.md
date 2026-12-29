@@ -28,6 +28,19 @@ the text can differ, because prompts are split differently and rounding changes.
 | `LLAMA_MOE_PROTECTED_SLOTS` 77 | 16.5 tok/s | 6.4 GiB |
 | `LLAMA_MOE_PROTECTED_SLOTS` 6, `LLAMA_MOE_F_NOCACHE` removed | 14.2 tok/s | 1.8 GiB |
 
+**Faster still, but the text changes.** `LLAMA_MOE_CACHE_PRIOR` lets an expert that is already in memory replace
+a missing one that scores a little higher. It is off by default. [Measurements and limits](docs/les/cache-prior.md):
+
+| `LLAMA_MOE_CACHE_PRIOR` | Story, 65 slots | Change in log loss, 2,400 tokens of text |
+|---:|---:|---:|
+| 0 (default) | 15.4 tok/s | reference, 2.381 |
+| 0.1 | **20.9 tok/s** (+36%) | +0.006 ± 0.009 |
+| 0.2 | **22.9 tok/s** (+49%) | +0.010 ± 0.011 |
+
+Quality was measured on two short texts only. Tests on exercises are still to come.
+
+To time your own Mac, start the server and run `python3 benchmarks/chat.py --model nemochonk`.
+
 What changed:
 
 - [Chat turns](docs/les/chat-turns.md): each message resumes from the previous one with a single
@@ -35,6 +48,8 @@ What changed:
   exchange read while the person reads the answer.
 - [Router-guided early reads](docs/les/router-prefetch.md): the next layer's router is
   evaluated early, and its likely experts are read while the GPU works.
+- [Optional cache prior](docs/les/cache-prior.md), after
+  [Mixture of Cache-Conditional Experts](https://arxiv.org/abs/2412.00099).
 - The encoder no longer blocks on a layer that waits for the SSD.
 - Direct SSD reads with a large protected cache, spread across layers by how much each one
   reuses its experts, and less memory wired while loading.

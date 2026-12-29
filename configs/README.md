@@ -70,7 +70,8 @@ slots, direct SSD reads and [router-guided early reads](../docs/les/router-prefe
 It reads prompts in batches of up to 6,144 tokens and keeps two checkpoints for
 [chat turns](../docs/les/chat-turns.md). The engine then locks about 8 GB while it answers.
 Each protected slot costs 66 MiB. With less free memory, lower `LLAMA_MOE_PROTECTED_SLOTS`
-first. Below about 30 slots, also remove `LLAMA_MOE_F_NOCACHE` so that macOS can use spare
+first. [LLAMA_MOE_CACHE_PRIOR](../docs/les/cache-prior.md) makes answers faster at the cost of
+exact routing, and is off by default. Below about 30 slots, also remove `LLAMA_MOE_F_NOCACHE` so that macOS can use spare
 memory as a second cache.
 
 ## Manual setup

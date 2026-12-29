@@ -112,6 +112,22 @@ static void test_demand_lrfu() {
     for (float f : cache.frequency) assert(f == 0);
 }
 
+static void test_favor_requested() {
+    les_protected_cache cache;
+    cache.configure(2, 5, 6);
+    std::vector<float> row(6, 9);
+    cache.favor_requested(3, 0.5f, row.data());
+    assert(row == std::vector<float>(6, 0)); // Nothing was requested yet.
+    cache.frequency = {0, 3, 1, 4, 2, 0};
+    cache.favor_requested(3, 0.5f, row.data());
+    assert(row == std::vector<float>({0, 0.5f, 0, 0.5f, 0.5f, 0}));
+    cache.favor_requested(100, 0.5f, row.data());
+    assert(row == std::vector<float>({0, 0.5f, 0.5f, 0.5f, 0.5f, 0}));
+    cache.frequency = {1, 1, 1, 1, 1, 1};
+    cache.favor_requested(3, 0.5f, row.data());
+    assert(row == std::vector<float>(6, 0)); // A tie favors nobody.
+}
+
 int main() {
     assert(les_parse_protected_slots(nullptr, 497) == 24);
     assert(les_parse_protected_slots("0", 497) == 0);
@@ -124,5 +140,6 @@ int main() {
     }
     for (int slots : {1, 23, 32, 36, 49, 52, 64, 65, 77, 81, 93}) test_capacity(slots);
     test_demand_lrfu();
+    test_favor_requested();
     std::cout << "Protected cache invariants passed from 1 to 93 slots; demand LRFU accounting and phase change passed\n";
 }

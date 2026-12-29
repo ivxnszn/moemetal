@@ -190,7 +190,8 @@ class RouterTest(RouterFixture):
     def test_cli_overrides(self):
         self.stop()
         del self.config["models"]["b"]
-        self.config["models"]["a"]["env"].update(LLAMA_MOE_F_NOCACHE=1, LLAMA_MOE_ROUTER_PREFETCH=5)
+        self.config["models"]["a"]["env"].update(LLAMA_MOE_F_NOCACHE=1, LLAMA_MOE_ROUTER_PREFETCH=5,
+                                                      LLAMA_MOE_CACHE_PRIOR=0.1)
         self.config["models"]["a"]["args"]["spec-type"] = "draft-mtp"
         self.path.write_text(json.dumps(self.config))
         self.proc = subprocess.Popen(
@@ -213,6 +214,7 @@ class RouterTest(RouterFixture):
         self.assertEqual(response["env"]["LLAMA_MOE_PROTECTED_SLOTS"], "23")
         self.assertEqual(response["env"]["LLAMA_MOE_F_NOCACHE"], "1")
         self.assertEqual(response["env"]["LLAMA_MOE_ROUTER_PREFETCH"], "5")
+        self.assertEqual(float(response["env"]["LLAMA_MOE_CACHE_PRIOR"]), 0.1)
 
     def test_routing_environment_reuse_failure_recovery_and_cleanup(self):
         self.assertFalse(self.events.exists(), "Models must load lazily")
@@ -424,6 +426,7 @@ class RouterTest(RouterFixture):
         self.stop()
         for category, key, value in (("args", "parallel", 1), ("env", "LLAMA_MOE_F_NOCACHE", 2),
                                      ("env", "LLAMA_MOE_ROUTER_PREFETCH", 17), ("env", "LLAMA_MOE_ROUTER_PREFETCH", "x"),
+                                     ("env", "LLAMA_MOE_CACHE_PRIOR", 1.5), ("env", "LLAMA_MOE_CACHE_PRIOR", "0.1x"),
                                      ("env", "LLAMA_MOE_PROTECTED_POLICY", "demand-lrfu")):
             with self.subTest(key=key):
                 profile = self.config["models"]["a"][category]

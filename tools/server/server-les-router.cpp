@@ -38,8 +38,9 @@ void check_keys(const json & value, const std::set<std::string> & allowed) {
     }
 }
 
-std::string scalar(const json & value) {
-    require(value.is_string() || value.is_number_integer(), "Expected a string or integer");
+std::string scalar(const json & value, bool fraction = false) {
+    require(value.is_string() || value.is_number_integer() || (fraction && value.is_number()),
+        "Expected a string or integer");
     auto result = value.is_string() ? value.get<std::string>() : value.dump();
     require(!result.empty() && result.find('\0') == std::string::npos, "Empty value or embedded NUL");
     return result;
@@ -136,7 +137,7 @@ struct les_worker {
         }
         if (profile.contains("env")) {
             for (const auto & item : profile.at("env").items()) {
-                env[item.key()] = scalar(item.value());
+                env[item.key()] = scalar(item.value(), item.key() == "LLAMA_MOE_CACHE_PRIOR");
             }
         }
         env.emplace("LLAMA_MOE_F_NOCACHE", "0");
@@ -228,7 +229,7 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         "LLAMA_GPU_KEEPALIVE", "LLAMA_MOE_DECODE_WINDOW", "LLAMA_MOE_LOOKAHEAD_PREFETCH",
         "LLAMA_MOE_PREFETCH_READ", "LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH",
         "LLAMA_MOE_F_NOCACHE", "LLAMA_MOE_PREFILL_PIPELINE", "LLAMA_MOE_PROTECTED_SLOTS", "LLAMA_MOE_QUIET",
-        "LLAMA_MOE_ROUTER_PREFETCH"};
+        "LLAMA_MOE_ROUTER_PREFETCH", "LLAMA_MOE_CACHE_PRIOR"};
     for (const auto & entry : models.items()) {
         scalar(entry.key());
         check_keys(entry.value(), {"args", "env"});
@@ -244,6 +245,12 @@ void validate_config(const json & config, const std::filesystem::path & base, st
             const auto count = scalar(env.at("LLAMA_MOE_ROUTER_PREFETCH"));
             require(count.size() <= 2 && !count.empty() && count.find_first_not_of("0123456789") == std::string::npos &&
                 std::stoi(count) <= 16, "LLAMA_MOE_ROUTER_PREFETCH must be an integer in 0..16");
+        }
+        if (env.contains("LLAMA_MOE_CACHE_PRIOR")) {
+            const auto bonus = scalar(env.at("LLAMA_MOE_CACHE_PRIOR"), true);
+            char * end = nullptr;
+            const double value = std::strtod(bonus.c_str(), &end);
+            require(!bonus.empty() && !*end && value >= 0 && value <= 1, "LLAMA_MOE_CACHE_PRIOR must be a number in 0..1");
         }
         resolve_path(base, args.at("model"));
         if (args.contains("mmproj")) resolve_path(base, args.at("mmproj"));
@@ -268,7 +275,7 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         if (args.contains("spec-type")) {
             require(moeshift_valid_spec_type(scalar(args.at("spec-type"))), "spec-type must be none or draft-mtp");
         }
-        for (const auto & value : env.items()) { scalar(value.value()); }
+        for (const auto & item : env.items()) { scalar(item.value(), item.key() == "LLAMA_MOE_CACHE_PRIOR"); }
         if (env.contains("LLAMA_MOE_PROTECTED_SLOTS") && scalar(env.at("LLAMA_MOE_PROTECTED_SLOTS")) != "0") {
             require(env.contains("LLAMA_MOE_DECODE_WINDOW") && scalar(env.at("LLAMA_MOE_DECODE_WINDOW")) == "12" &&
                     env.contains("LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH") && scalar(env.at("LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH")) == "3" &&

@@ -1597,6 +1597,13 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
         selection_probs = ggml_add(ctx0, hparams.router_bias_on_logits ? logits : probs, exp_probs_b);
         cb(selection_probs, "ffn_moe_probs_biased", il);
     }
+    if (moe_slots && moe_decode_phase && n_tokens == 1 && n_outputs > 0) {
+        // While writing an answer, prefer experts already in memory. The weights keep the original scores.
+        if (auto * prior = moe_slots->cache_prior(ctx0, il)) {
+            selection_probs = ggml_add(ctx0, selection_probs, prior);
+            cb(selection_probs, "ffn_moe_probs_cached", il);
+        }
+    }
 
     // llama4 doesn't have exp_probs_b, and sigmoid is only used after top_k
     // see: https://github.com/meta-llama/llama-models/blob/699a02993512fb36936b1b0741e13c06790bcf98/models/llama4/moe.py#L183-L198

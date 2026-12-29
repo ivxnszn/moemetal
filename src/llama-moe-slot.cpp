@@ -2134,6 +2134,34 @@ install_timing start_demand(
     // Runtime views have the original GGUF type and use the file stride.
     // The model tensors remain unmodified. Prompt and decode never overlap.
     std::map<ggml_tensor *, ggml_tensor> pack_views;
+    // One row per layer. The CPU rewrites a row after its router ran, the GPU reads it for the next token.
+    ggml_context_ptr prior_ctx;
+    ggml_backend_buffer_ptr prior_buffer;
+    ggml_tensor * prior = nullptr;
+    float prior_bonus = 0;
+
+    void prepare_prior() {
+        const char * value = std::getenv("LLAMA_MOE_CACHE_PRIOR");
+        prior_bonus = value ? std::strtof(value, nullptr) : 0;
+        if (model.arch != LLM_ARCH_NEMOCHONK || !decode_bytes || !(prior_bonus > 0)) return;
+        prior_ctx.reset(ggml_init({ggml_tensor_overhead(), nullptr, true}));
+        auto * rows = ggml_new_tensor_2d(prior_ctx.get(), GGML_TYPE_F32, n_expert, layers.size());
+        ggml_set_name(rows, "moe_cache_prior");
+        auto * buft = ggml_backend_buffer_get_type(layers[first_moe_layer].bindings.front().tensor->buffer);
+        prior_buffer.reset(ggml_backend_alloc_ctx_tensors_from_buft(prior_ctx.get(), buft));
+        if (!prior_buffer) throw std::runtime_error("failed to allocate the expert cache prior");
+        ggml_backend_buffer_set_usage(prior_buffer.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        ggml_backend_buffer_clear(prior_buffer.get(), 0);
+        prior = rows;
+    }
+
+    void update_prior(int layer, const layer_state & state) {
+        if (!prior) return;
+        const auto & cache = state.protected_cache;
+        cache.favor_requested(state.window_width - cache.recent_limit, prior_bonus,
+            (float *) ((char *) prior->data + layer*prior->nb[1]));
+    }
+
     size_t prompt_bytes = 0;
     size_t decode_bytes = 0;
 
@@ -3006,6 +3034,7 @@ llama_moe_slot_runtime::llama_moe_slot_runtime(const llama_model & model) :
     if ((qwen4_35b || model.arch == LLM_ARCH_NEMOCHONK) && !model.hparams.no_alloc &&
         pimpl->decode_window > 0 && pimpl->shared_bank && std::getenv("LLAMA_LES_DECODE_BANK")) {
         pimpl->prepare_packs();
+        pimpl->prepare_prior();
         pimpl->adaptive_decode = true;
         set_adaptive_phase(false);
     }
@@ -3037,6 +3066,11 @@ int llama_moe_slot_runtime::router_prefetch() const {
         return s ? std::max(0, std::min(std::atoi(s), (int) router_prefetch_width)) : 0;
     }();
     return pimpl->model.arch == LLM_ARCH_NEMOCHONK && pimpl->lookahead.dispatch_reads ? limit : 0;
+}
+
+ggml_tensor * llama_moe_slot_runtime::cache_prior(ggml_context * ctx, int layer) const {
+    auto * prior = pimpl->prior;
+    return prior ? ggml_view_2d(ctx, prior, prior->ne[0], 1, prior->nb[1], layer*prior->nb[1]) : nullptr;
 }
 
 int llama_moe_slot_runtime::next_expert_layer(int layer) const {
@@ -3117,6 +3151,7 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
     }
     pimpl->was_window = false;
     pimpl->adaptive_decode = decode;
+    if (pimpl->prior) ggml_backend_buffer_clear(pimpl->prior_buffer.get(), 0); // The caches are empty.
     if (pimpl->prompt_bytes) pimpl->apply_experts_nocache(!decode || pimpl->direct_decode());
     if (decode) {
         size_t extra_bytes = 0;
@@ -3434,7 +3469,10 @@ void llama_moe_slot_runtime::process(
         }
     }
 
-    if (window_mode && state.protected_cache.enabled()) state.protected_cache.begin_step(requested);
+    if (window_mode && state.protected_cache.enabled()) {
+        state.protected_cache.begin_step(requested);
+        pimpl->update_prior(layer, state);
+    }
     std::vector<llama_moe_slot_runtime::impl::pending_install> pending;
     pending.reserve(std::min(count, (size_t) pimpl->n_expert));
 #if defined(__APPLE__) && defined(GGML_USE_METAL)

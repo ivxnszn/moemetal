@@ -319,6 +319,10 @@ if (TARGET gguf-model-data)
 endif()
 
 if (APPLE)
+    # Not a test: records predictions on a fixed text, see docs/les/cache-prior.md.
+    add_executable(forced-decode EXCLUDE_FROM_ALL forced-decode.cpp)
+    target_link_libraries(forced-decode PRIVATE llama-common)
+
     add_executable(test-ssd-rows test-ssd-rows.cpp ../src/llama-ssd-rows.cpp)
     target_include_directories(test-ssd-rows PRIVATE ../src ../ggml/src)
     target_link_libraries(test-ssd-rows PRIVATE ggml-base)

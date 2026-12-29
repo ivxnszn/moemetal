@@ -17,6 +17,8 @@ public:
     int  lookahead_prefetch_depth() const;
     // How many experts to read ahead for the next expert layer, from what its router would pick now. 0 = off.
     static constexpr int router_prefetch_width = 16;
+    // Bonus added to the selection scores of the experts this layer keeps in memory, or null when off.
+    ggml_tensor * cache_prior(ggml_context * ctx, int layer) const;
     int  router_prefetch() const;
     int  next_expert_layer(int layer) const;
     /// 每层 decode 窗口宽度（slot 数）。0 = 未启用按层窗口。

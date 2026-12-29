@@ -268,6 +268,9 @@ llama_model_nemochonk::graph::graph(const llama_model & model, const llm_graph_p
                     auto * scores = build_lora_mm(model.layers[next].ffn_gate_inp, incoming);
                     if (!hparams.router_bias_on_logits) scores = ggml_sigmoid(ctx0, scores);
                     scores = ggml_add(ctx0, scores, model.layers[next].ffn_exp_probs_b);
+                    if (auto * prior = n_outputs > 0 ? moe_slots->cache_prior(ctx0, next) : nullptr) {
+                        scores = ggml_add(ctx0, scores, prior);
+                    }
                     auto * pred = ggml_cont(ctx0, ggml_argsort_top_k(ctx0, scores, llama_moe_slot_runtime::router_prefetch_width));
                     ggml_build_forward_expand(gf, pred);
                     moe_slots->set_lookahead_pred(pred);
