@@ -592,7 +592,14 @@ static enum ggml_status decode_layers(ggml_metal_t ctx, struct ggml_cgraph * gf,
                     ids[j++] = word & id_mask;
                     continue;
                 }
+                // Late layers also wait for the previous layer's experts. Blocking on the whole command
+                // buffer would hold this layer's reads until its resident work ends, so keep polling.
                 if (ggml_time_us() - start > 3000) {
+                    const MTLCommandBufferStatus status = prev.status;
+                    if (status != MTLCommandBufferStatusCompleted && status != MTLCommandBufferStatusError) {
+                        __asm__ volatile("isb");
+                        continue;
+                    }
                     [prev waitUntilCompleted];
                     if (prev.status != MTLCommandBufferStatusCompleted ||
                             (__atomic_load_n(words + j, __ATOMIC_ACQUIRE) & ~id_mask) != args[1]) {
