@@ -63,6 +63,13 @@ per routed layer. It keeps the three lookahead slots and sets
 `LLAMA_MOE_PREFETCH_READ` to zero, so decode reads experts on demand.
 See [adaptive prefill](../docs/les/adaptive-prefill.md) for memory use.
 
+### Macs with 18 GB or more
+
+[nemochonk-18gb.json](nemochonk-18gb.json) trades memory for speed on IQ3_S: 65 protected
+slots, direct SSD reads and [router-guided early reads](../docs/les/router-prefetch.md).
+The engine then locks about 8 GB while it answers. Each protected slot costs 66 MiB.
+With less free memory, lower `LLAMA_MOE_PROTECTED_SLOTS` first.
+
 ## Manual setup
 
 1. Download the GGUF for your model, keeping all shards together. If you
@@ -217,6 +224,8 @@ The policy scores actual router demand with a 32-step half-life.
 | `env.LLAMA_MOE_LOOKAHEAD_PREFETCH` | `1`; enable predictive expert reads |
 | `env.LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH`, `env.LLAMA_MOE_PREFETCH_READ` | Reserve `3` prefetch slots. NemoChonk uses demand reads (`0`). Other presets read up to `2` experts. [Qwen4-35B-A3B](../docs/les/protected-decode-cache.md#slot-ownership) ranks eight candidates and skips cache hits. |
 | `env.LLAMA_MOE_PREFILL_PIPELINE` | `1`; overlap prefill reads with computation |
+| `env.LLAMA_MOE_F_NOCACHE` | Unset. On NemoChonk, `1` reads missing experts straight from the SSD during decode instead of through the macOS file cache. Use it with a large `LLAMA_MOE_PROTECTED_SLOTS`, which then holds the experts the file cache would have kept. |
+| `env.LLAMA_MOE_ROUTER_PREFETCH` | `0`; experts read ahead on NemoChonk from what the next router would pick, `0` to `16`. [How it works](../docs/les/router-prefetch.md) |
 | `env.LLAMA_GPU_KEEPALIVE` | `1`; keep the GPU active while the worker exists; `0` disables it |
 | `env.LLAMA_MOE_QUIET` | `1` suppress expert diagnostics; `0` enables them. |
 
