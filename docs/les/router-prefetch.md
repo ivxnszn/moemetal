@@ -6,7 +6,6 @@ would otherwise sit idle while the GPU works.
 
 ```json
 {
-  "LLAMA_MOE_F_NOCACHE": 1,
   "LLAMA_MOE_PROTECTED_SLOTS": 65,
   "LLAMA_MOE_ROUTER_PREFETCH": 5
 }
@@ -45,8 +44,10 @@ accuracy is lower and the extra router costs GPU time.
 
 ## Related changes
 
-- **Direct reads.** `LLAMA_MOE_F_NOCACHE=1` reads experts straight into their Metal
-  slots and leaves the macOS file cache alone. Use it with a large protected cache.
+- **Direct reads, no longer in the preset.** `LLAMA_MOE_F_NOCACHE=1` reads experts straight into their Metal
+  slots and leaves the macOS file cache alone. The first versions of the preset used it. With nothing else open, going through the
+  cache is faster, because macOS keeps part of the experts in free memory: 17.3 tokens/s against 16.3 on the story, four
+  runs each. With 2 GiB used by another program, the two are equal within 1%.
 - **Lossless BF16 routers.** The router weights are stored as F32 in the GGUF. When
   the low 16 bits of every value are zero, the loader keeps them as BF16: half the
   memory traffic, same results.

@@ -185,7 +185,7 @@ class OnboardingTest(unittest.TestCase):
         published = json.loads((ROOT / "configs/nemochonk-18gb.json").read_text())["models"][preset.alias]
         self.mock("onboarding.can_resolve", return_value=False)
         for memory, fast, changes in ((18, 0, {}),
-                                      (16, 0, {"LLAMA_MOE_PROTECTED_SLOTS": 6, "LLAMA_MOE_F_NOCACHE": 0}),
+                                      (16, 0, {"LLAMA_MOE_PROTECTED_SLOTS": 6}),
                                       (36, 1, {"LLAMA_MOE_PROTECTED_SLOTS": 77, "LLAMA_MOE_CACHE_PRIOR": 0.1})):
             with self.subTest(memory=memory), patch("onboarding.choose", side_effect=[self.menu, fast]), \
                  patch("builtins.input", return_value=str(model)), \

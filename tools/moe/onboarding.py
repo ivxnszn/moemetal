@@ -79,8 +79,7 @@ PRESETS = (
 def tune_nemochonk(env, memory, fast):
     """Expert slots for the memory of this Mac. All three settings were measured, but on one 18 GB M3 Pro."""
     if memory < 18 << 30:
-        env["LLAMA_MOE_PROTECTED_SLOTS"] = 6
-        env["LLAMA_MOE_F_NOCACHE"] = 0  # The macOS file cache stands in for the missing slots.
+        env["LLAMA_MOE_PROTECTED_SLOTS"] = 6  # The macOS file cache stands in for the missing slots.
     elif memory >= 24 << 30:
         env["LLAMA_MOE_PROTECTED_SLOTS"] = 77
     if fast:

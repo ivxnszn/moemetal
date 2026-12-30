@@ -52,32 +52,37 @@ The model reads a fixed text one token at a time, with exact routing and then wi
 *Loss* is the change in the log loss on the text, with two standard errors. *KL* is how far the
 predictions move. *Same first choice* is how often the most likely next token is the same.
 
-2,400 tokens of technical English ([architecture.md](../architecture.md), after 600 tokens of prompt):
+Three texts, 6,994 tokens in all: technical English ([architecture.md](../architecture.md), 2,400 tokens), French (2,400) and Python
+code (2,194). The French text was written by the model itself, so it is easy to predict. 65 protected slots:
 
-| Prior | ms per token | Loss | KL | Same first choice |
-|---:|---:|---:|---:|---:|
-| 0 | 72.2 | reference, 2.381 | | |
-| 0.1 | 50.7 | +0.006 ± 0.009 | 0.013 | 94.5% |
-| 0.2 | 46.2 | +0.010 ± 0.011 | 0.026 | 91.0% |
-| 0.4 | 43.6 | +0.045 ± 0.024 | 0.076 | 87.5% |
+| Text | Prior | Loss | KL | Same first choice |
+|---|---:|---:|---:|---:|
+| technical English | 0 | reference, 2.381 | | |
+| | 0.05 | +0.001 ± 0.006 | 0.007 | 95.4% |
+| | 0.1 | +0.006 ± 0.009 | 0.013 | 94.5% |
+| | 0.2 | +0.010 ± 0.011 | 0.026 | 91.0% |
+| | 0.3 | +0.022 ± 0.018 | 0.042 | 90.2% |
+| French | 0 | reference, 0.470 | | |
+| | 0.05 | −0.002 ± 0.005 | 0.003 | 98.8% |
+| | 0.1 | −0.003 ± 0.004 | 0.005 | 98.6% |
+| | 0.2 | +0.002 ± 0.006 | 0.011 | 97.7% |
+| | 0.3 | +0.011 ± 0.009 | 0.018 | 97.1% |
+| Python code | 0 | reference, 0.419 | | |
+| | 0.05 | +0.001 ± 0.007 | 0.003 | 98.8% |
+| | 0.1 | −0.002 ± 0.006 | 0.006 | 98.5% |
+| | 0.2 | +0.001 ± 0.009 | 0.008 | 98.5% |
+| | 0.3 | +0.010 ± 0.012 | 0.014 | 97.5% |
+| **All three** | 0.05 | −0.000 ± 0.003 | 0.005 | |
+|  | 0.1 | +0.001 ± 0.004 | 0.008 | |
+|  | 0.2 | +0.005 ± 0.005 | 0.015 | |
+|  | 0.3 | +0.015 ± 0.008 | 0.025 | |
 
-The first 500 tokens of the same text, and 500 tokens of French answers that the model itself wrote:
+Up to 0.2, no text shows a loss above the error of the measurement. At 0.3, two of the three do. Higher values were tried
+earlier on 500 tokens per text: at 1, where memory decides almost everything, the loss rises by 1.9 in English and the model falls apart.
 
-| Prior | English: loss, KL | French: loss, KL |
-|---:|---:|---:|
-| 0.02 | −0.010 ± 0.008, 0.004 | −0.001 ± 0.003, 0.001 |
-| 0.05 | −0.010 ± 0.017, 0.007 | −0.002 ± 0.005, 0.001 |
-| 0.1 | −0.012 ± 0.021, 0.013 | −0.001 ± 0.003, 0.001 |
-| 0.2 | −0.012 ± 0.025, 0.024 | −0.000 ± 0.003, 0.003 |
-| 0.3 | −0.011 ± 0.038, 0.043 | |
-| 0.4 | | +0.002 ± 0.005, 0.005 |
-| 0.5 | +0.041 ± 0.066, 0.128 | |
-| 1 | **+1.917 ± 0.360**, 1.921 | **+0.245 ± 0.169**, 0.267 |
+On 40 easy exercises, exact routing, 0.1 and 0.2 all gave 40 correct answers. This rules out a collapse, not a small loss.
 
-Up to 0.2 the loss on the text does not change by more than the error of the measurement. At 0.4 it does,
-and at 1, where memory decides almost everything, the model falls apart.
-
-With a prior of 0.2 and fewer protected slots, on the first 500 English tokens (exact routing
+With a prior of 0.2 and fewer protected slots, on the first 500 English tokens, in an earlier series (exact routing
 does not depend on the slots, so the reference is the same):
 
 | Protected slots | ms per token | Loss | KL |
@@ -85,12 +90,12 @@ does not depend on the slots, so the reference is the same):
 | 65 | 45.7 | −0.012 ± 0.025 | 0.024 |
 | 40 | 46.3 | −0.017 ± 0.024 | 0.030 |
 | 20 | 52.6 | +0.012 ± 0.028 | 0.036 |
-| 6, `LLAMA_MOE_F_NOCACHE` removed | 55.8 | −0.007 ± 0.017 | 0.019 |
+| 6, through the macOS file cache | 55.8 | −0.007 ± 0.017 | 0.019 |
 
 These are single runs, on a Mac with 18 GB: smaller Macs have not been tested.
 
 These texts are short and few, and a small loss on a text does not guarantee the same answers to
-hard questions. Tests on exercises are not finished. Keep `0` when exactness matters most.
+hard questions. Keep `0` when exactness matters most.
 
 ## Measuring it yourself
 
@@ -101,7 +106,7 @@ cmake --build build --target forced-decode -j 8
 export FORCED_TEXT=docs/architecture.md FORCED_BEGIN=600 FORCED_N=2400
 export LLAMA_MOE_QUIET=1 LLAMA_GPU_KEEPALIVE=0 LLAMA_MOE_DECODE_WINDOW=12 LLAMA_MOE_LOOKAHEAD_PREFETCH=1
 export LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH=3 LLAMA_MOE_PREFETCH_READ=0 LLAMA_MOE_PROTECTED_SLOTS=65
-export LLAMA_MOE_F_NOCACHE=1 LLAMA_MOE_ROUTER_PREFETCH=5
+export LLAMA_MOE_ROUTER_PREFETCH=5
 run() {
   build/bin/forced-decode --model "$MODEL" --moe-experts "$EXPERTS" --ctx-size 16384 \
     --prefill-max-tokens 6144 --moe-prefill-bank 512 --moe-decode-bank 0 --n-gpu-layers 99 \
