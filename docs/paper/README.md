@@ -202,7 +202,7 @@ A prompt of 5,984 tokens, then 128 tokens of text. Medians of 3 runs, all change
 | MoEShift | 12.2 | 10.7–12.7 | 20.5 s | 4.5 GiB |
 | MoEMetal | 13.9 | 11.9–14.2 | 20.1 s | 6.6 GiB |
 
-+14% while writing. Reading the prompt takes the same time. The ranges are wide because macOS was running its media analysis during the last
++14% while writing. Reading the prompt takes the same time. The ranges are wide, probably because macOS was running its media analysis during the last
 launch of each version, just under our limit on the load of other programs. In the same order, the three pairs give +14%, +12% and +12%.
 An earlier series on a quiet Mac, before changes 8 and 9, gave 12.6 (12.5–12.7) and 14.3 (14.2–14.3): +13%. So these two changes do not show here.
 
