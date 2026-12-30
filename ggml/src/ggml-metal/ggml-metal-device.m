@@ -1415,6 +1415,12 @@ struct ggml_metal_buffer {
 
     // pointers to global device
     ggml_metal_device_t dev;
+
+    // matrices also stored by column
+    struct {
+        const void * data;
+        ggml_metal_buffer_t copy;
+    } columns[8];
 };
 
 static void ggml_metal_log_allocated_size(id<MTLDevice> device, size_t size_aligned) {
@@ -1696,7 +1702,53 @@ ggml_metal_buffer_t ggml_metal_buffer_map(ggml_metal_device_t dev, void * ptr, s
     return res;
 }
 
+struct ggml_metal_buffer_id ggml_metal_buffer_get_columns(ggml_metal_buffer_t buf, const struct ggml_tensor * t) {
+    struct ggml_metal_buffer_id res = { nil, 0 };
+    if (!buf->is_shared || t->type != GGML_TYPE_Q8_0 || !ggml_is_contiguous(t) || ggml_nrows(t) != t->ne[1]) {
+        return res;
+    }
+    int i = 0;
+    while (i < 8 && buf->columns[i].data && buf->columns[i].data != t->data) {
+        ++i;
+    }
+    if (i == 8) {
+        return res;
+    }
+    if (!buf->columns[i].data) {
+        buf->columns[i].data = t->data;
+        buf->columns[i].copy = ggml_metal_buffer_init(buf->dev, ggml_nbytes(t), true);
+        if (buf->columns[i].copy) {
+            const size_t n = t->ne[1], blocks = t->ne[0]/32;
+            const uint8_t * src = t->data;
+            uint8_t * weights = buf->columns[i].copy->all_data;
+            uint16_t * scales = (uint16_t *) (weights + 32*blocks*n);
+            // 64 rows at a time: one cache line of every column.
+            dispatch_apply((n + 63)/64, DISPATCH_APPLY_AUTO, ^(size_t part) {
+                for (size_t b = 0; b < blocks; ++b) {
+                    for (size_t r = 64*part; r < MIN(64*part + 64, n); ++r) {
+                        const uint8_t * block = src + (r*blocks + b)*34;
+                        memcpy(scales + b*n + r, block, 2);
+                        for (int j = 0; j < 32; ++j) {
+                            weights[(32*b + j)*n + r] = block[2 + j];
+                        }
+                    }
+                }
+            });
+        }
+    }
+    if (buf->columns[i].copy) {
+        res.metal = buf->columns[i].copy->buffers[0].metal;
+    }
+    return res;
+}
+
 void ggml_metal_buffer_free(ggml_metal_buffer_t buf) {
+    for (int i = 0; i < 8; ++i) {
+        if (buf->columns[i].copy) {
+            ggml_metal_buffer_free(buf->columns[i].copy);
+        }
+    }
+
     ggml_metal_device_rsets_rm(buf->dev, buf->rset);
 
     for (int i = 0; i < buf->n_buffers; i++) {

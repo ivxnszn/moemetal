@@ -11199,6 +11199,50 @@ void kernel_mul_mv_nemo_iq_768_impl(
     }
 }
 
+// Q8_0 matrix stored by column, for an input that is mostly exact zeros (squared ReLU). Weights of a zero input are not read.
+// The partial sums are those of kernel_mul_mv_q8_0_f32, 4 groups of 8 blocks cut in 4, and are added in the same order.
+// Only terms equal to zero are missing, so the result keeps the same bits.
+kernel void kernel_mul_mv_nemo_columns_q8_0_f32(
+        constant int2 & size,           // columns, rows
+        device const char  * weights,   // [column][row]
+        device const half  * scales,    // [column / 32][row]
+        device const float * y,
+        device       float * dst,
+        uint   tgpig[[threadgroup_position_in_grid]],
+        ushort tiisg[[thread_index_in_simdgroup]]) {
+    const int first = 16*tgpig;
+    const short ix = tiisg/4;
+    const short il = tiisg%4;
+    float4x4 part[4];
+    for (short group = 0; group < 4; ++group) {
+        float4x4 sumf(0.0f);
+        for (int ib = 8*group + ix; ib < size.x/32; ib += 32) {
+            const int column = 32*ib + 8*il;
+            float yl[8];
+            uint used = 0;
+            FOR_UNROLL (short i = 0; i < 8; ++i) {
+                yl[i] = y[column + i];
+                used |= uint(yl[i] != 0.0f) << i;
+            }
+            if (!used) continue;
+            float4x4 sumq(0.0f);
+            for (; used; used &= used - 1) {
+                const short i = ctz(used);
+                device const char4 * w = (device const char4 *) (weights + (column + i)*size.y + first);
+                FOR_UNROLL (short j = 0; j < 4; ++j) sumq[j] += float4(w[j])*yl[i];
+            }
+            device const half4 * d = (device const half4 *) (scales + ib*size.y + first);
+            FOR_UNROLL (short j = 0; j < 4; ++j) sumf[j] += sumq[j]*float4(d[j]);
+        }
+        FOR_UNROLL (short j = 0; j < 4; ++j) part[group][j] = simd_sum(sumf[j]);
+    }
+    device float4 * out = (device float4 *) (dst + first);
+    FOR_UNROLL (short j = 0; j < 4; ++j) {
+        const float4 sum = simd_sum(tiisg < 4 ? part[tiisg & 3][j] : float4(0.0f));
+        if (tiisg == 0) out[j] = sum;
+    }
+}
+
 typedef void (kernel_mul_mv_disp_t)(
         ggml_metal_kargs_mul_mv args,
         device const char * src0,

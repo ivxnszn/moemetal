@@ -330,6 +330,10 @@ void   ggml_metal_buffer_clear        (ggml_metal_buffer_t buf, uint8_t value);
 //
 struct ggml_metal_buffer_id ggml_metal_buffer_get_id(ggml_metal_buffer_t buf, const struct ggml_tensor * t);
 
+// A copy of a constant Q8_0 matrix stored by column, made on first use and freed with the buffer.
+// All the weights come first, [column][row], then the scales, [column / 32][row]. The buffer is nil when there is no copy.
+struct ggml_metal_buffer_id ggml_metal_buffer_get_columns(ggml_metal_buffer_t buf, const struct ggml_tensor * t);
+
 #ifdef __cplusplus
 }
 #endif

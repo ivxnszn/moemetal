@@ -1,4 +1,13 @@
-# Expert kernels with no idle lanes
+# Faster kernels for NemoChonk, same bits
+
+Two changes to the Metal code that multiplies weights. Both give exactly the same numbers as before.
+
+| | GPU time per token | Extra memory |
+|---|---:|---:|
+| [Expert kernels with no idle lanes](#expert-kernels-with-no-idle-lanes) | −1.22 ± 0.03 ms | none |
+| [Dense layers skip the zeros](#dense-layers-skip-the-zeros) | −0.51 ± 0.03 ms | 153 MiB |
+
+## Expert kernels with no idle lanes
 
 A Metal SIMD group has 32 lanes. In the llama.cpp kernels for IQ formats, each lane multiplies one chunk of 32 weights,
 then the lanes are added up. A row of 1,024 weights or more keeps every lane busy. The first product of a NemoChonk
@@ -8,7 +17,7 @@ llama.cpp fixed the same problem for rows of 32 to 512 weights ([28086](https://
 [28692](https://github.com/ggml-org/llama.cpp/pull/28692), by masterFoad): several lanes share a chunk and split the rows. That
 needs a number of chunks that divides 32, which 24 does not.
 
-## What changes
+### What changes
 
 `kernel_mul_mv_nemo_iq_768_impl` works on 16 rows at a time, in three steps:
 
@@ -26,7 +35,7 @@ pointer instead of up to five.
 Both cover IQ3_S, IQ3_XXS and IQ2_S, for one token at a time. An M4 Pro keeps the kernels MoEShift chose for it. Other
 Macs use these, but only an M3 Pro was measured.
 
-## Measurements
+### Measurements
 
 M3 Pro, 14 GPU cores, 30 December 2026.
 
@@ -55,26 +64,42 @@ Trimmed means and their standard errors. The rule set before measuring was to ke
 **Same output.** On three texts and 450 tokens, the log loss, the 256 most likely tokens and their probabilities are equal
 byte for byte with the old and new kernels. `test-metal-moe-phases` compares the products bit by bit.
 
+## Dense layers skip the zeros
+
+Between its two products, a NemoChonk layer uses a squared ReLU: every negative value becomes exactly zero. A zero input makes a
+whole column of the second product useless. Share of zeros on 60 tokens of three texts (English documentation, code, French):
+
+| Second product of | Zeros |
+|---|---|
+| Experts | 87%, 87%, 85% |
+| The 4 dense layers | 73%, 72%, 72% |
+| Shared experts | 51%, 53%, 51% |
+
+Using these zeros is a known idea: [ReLU Strikes Back](https://arxiv.org/abs/2310.04564) skips rows and columns, and
+[2:4 activation sparsity](https://arxiv.org/abs/2503.16672) trains models for it. GGUF files store weights by row, so the weights to skip
+are scattered. For the 4 dense layers (12,288 × 3,072, Q8_0), the engine makes a copy **stored by column** when it writes its first token.
+`kernel_mul_mv_nemo_columns_q8_0_f32` then only reads the columns whose input is not zero.
+
+**The bits do not change.** The kernel keeps the partial sums of the original one, and their order. Only terms equal to zero
+are missing. `test-metal-moe-phases` checks this for inputs with no zero, some, and nothing else.
+
+### Measurements
+
+Alone, with real weights and the real positions of the zeros: 289.7 µs → 151.4 µs per layer (−48%). In the model, alternating token by token
+over three launches and 348 comparisons: **−0.51 ± 0.03 ms per token** (trimmed mean, median −0.55), 1.6% of the GPU time.
+
+The copy takes 153 MiB, about as much as 2.3 protected slots. `LLAMA_MOE_SPARSE_FFN=0` turns it off. Prompts still use the original weights.
+
 ## What did not help
 
 | Attempt | Result |
 |---|---|
-| Lookup tables in half precision, signs applied with XOR | 16% to 25% slower |
-| Eight rows per SIMD group for IQ3_XXS with those tables | 54% slower |
+| Lookup tables in half precision, signs applied with XOR, 2 to 8 rows per SIMD group | 11% to 30% slower |
+| The same with 8 rows per SIMD group for IQ3_XXS | 23% to 56% slower |
 | The M4 Pro kernels of MoEShift on this M3 Pro | 0.1 to 0.2 ms less per token at best, not kept |
 
 ## Next
 
-The activation between the two products is a squared ReLU, which gives exact zeros. Share of zeros on 60 tokens of three texts
-(English documentation, code, French):
-
-| Second products | Zeros |
-|---|---|
-| Experts | 87%, 87%, 85% |
-| Dense layers | 73%, 72%, 72% |
-| Shared expert | 51%, 53%, 51% |
-
-Each zero makes a column of the second product useless. Other work uses this kind of sparsity
-([ReLU Strikes Back](https://arxiv.org/abs/2310.04564), [2:4 activation sparsity](https://arxiv.org/abs/2503.16672)). These files
-store weights by row, and a block of 32 inputs is entirely zero only 6% to 8% of the time in experts. Using the zeros
-means storing the weights by column. Not done yet.
+**Experts by column.** On its own, a kernel that reads the second matrix of IQ3_XXS experts by column takes 42% less time (116.7 µs → 68.2 µs for ten
+experts of layer 8, 91% of zeros). It is not in the engine: expert files store weights by row, so each expert would have to be converted after it is
+read from the SSD. The gain, about 1 ms per token at best, could go into that conversion.

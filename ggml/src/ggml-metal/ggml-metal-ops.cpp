@@ -9,6 +9,8 @@
 #include "ggml-metal-device.h"
 
 #include <cassert>
+#include <cstdlib>
+#include <cstring>
 #include <algorithm>
 #include <limits>
 #include <cmath>
@@ -2314,6 +2316,34 @@ int ggml_metal_op_mul_mat(ggml_metal_op_t ctx, int idx, int skip) {
             ggml_metal_encoder_dispatch_threadgroups(ctx->enc, 128, (rows+31)/32, 1, 128, 1, 1);
         }
         return 2;
+    }
+    // A squared ReLU leaves most inputs at zero: read the other columns only.
+    const ggml_tensor * weights = op->src[0];
+    static const bool sparse = [] {
+        const char * value = getenv("LLAMA_MOE_SPARSE_FFN");
+        return !value || strcmp(value, "0") != 0;
+    }();
+    if (sparse && weights->type == GGML_TYPE_Q8_0 && weights->op == GGML_OP_NONE && weights->ne[0] >= 8192 &&
+            weights->ne[1] % 16 == 0 && ggml_nrows(op) == 1 && op->src[1]->op == GGML_OP_CUSTOM &&
+            op->src[1]->op_params[GGML_MOE_PIPELINE_PARAM] == GGML_NEMO_RELU_SQR &&
+            weights->buffer && weights->buffer->usage == GGML_BACKEND_BUFFER_USAGE_WEIGHTS) {
+        const ggml_backend_buffer_t buffer = weights->view_src ? weights->view_src->buffer : weights->buffer;
+        ggml_metal_buffer_id columns = ggml_metal_buffer_get_columns((ggml_metal_buffer_t) buffer->context, weights);
+        if (columns.metal) {
+            const char * name = "kernel_mul_mv_nemo_columns_q8_0_f32";
+            auto pipeline = ggml_metal_library_get_pipeline(ctx->lib, name);
+            if (!pipeline.pipeline) pipeline = ggml_metal_library_compile_pipeline(ctx->lib, name, name, nullptr);
+            int32_t size[2] = { (int32_t) weights->ne[0], (int32_t) weights->ne[1] };
+            ggml_metal_encoder_set_pipeline(ctx->enc, pipeline);
+            ggml_metal_encoder_set_bytes(ctx->enc, size, sizeof(size), 0);
+            ggml_metal_encoder_set_buffer(ctx->enc, columns, 1);
+            columns.offs += weights->ne[0]*weights->ne[1];
+            ggml_metal_encoder_set_buffer(ctx->enc, columns, 2);
+            ggml_metal_encoder_set_buffer(ctx->enc, ggml_metal_get_buffer_id(op->src[1]), 3);
+            ggml_metal_encoder_set_buffer(ctx->enc, ggml_metal_get_buffer_id(op), 4);
+            ggml_metal_encoder_dispatch_threadgroups(ctx->enc, weights->ne[1]/16, 1, 1, 32, 1, 1);
+            return 1;
+        }
     }
     // Batch the verification positions on the third axis. This retains
     // the single-position pipeline, row strides and SIMD reduction order,

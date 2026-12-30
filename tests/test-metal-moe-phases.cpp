@@ -8,6 +8,48 @@
 #include <stdexcept>
 #include <vector>
 
+// The dense projection that skips zero inputs must keep every bit of the ordinary one.
+static void test_nemo_columns(ggml_backend_t backend) {
+    const int k = 12288, m = 3072;
+    auto * constant = ggml_init({ggml_tensor_overhead(), nullptr, true});
+    auto * weights = ggml_new_tensor_2d(constant, GGML_TYPE_Q8_0, k, m);
+    auto weight_buffer = ggml_backend_alloc_ctx_tensors(constant, backend);
+    ggml_backend_buffer_set_usage(weight_buffer, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+    auto * ctx = ggml_init({1024*1024, nullptr, true});
+    auto * hidden = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, k);
+    auto * squared = ggml_custom_inplace(ctx, ggml_dup(ctx, hidden), nullptr, 0, [](ggml_tensor *, int, int, void *) {}, 1, nullptr);
+    squared->op_params[GGML_MOE_PIPELINE_PARAM] = GGML_NEMO_RELU_SQR;
+    auto * same = ggml_cont(ctx, squared);
+    auto * reference = ggml_mul_mat(ctx, weights, same);
+    auto * sparse = ggml_mul_mat(ctx, weights, squared);
+    auto * graph = ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph, reference);
+    ggml_build_forward_expand(graph, sparse);
+    auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
+    std::mt19937 rng(7);
+    std::normal_distribution<float> normal;
+    std::vector<float> w(size_t(k)*m), x(k), want(m), got(m);
+    for (auto & v : w) v = normal(rng);
+    std::vector<uint8_t> quantized(ggml_nbytes(weights));
+    ggml_quantize_chunk(GGML_TYPE_Q8_0, w.data(), quantized.data(), 0, m, k, nullptr);
+    ggml_backend_tensor_set(weights, quantized.data(), 0, quantized.size());
+    // From no zero at all to nothing else. About 73% in the model.
+    for (float mean : {40.0f, 0.0f, -0.6f, -2.5f, -40.0f}) {
+        for (auto & v : x) v = normal(rng) + mean;
+        ggml_backend_tensor_set(hidden, x.data(), 0, ggml_nbytes(hidden));
+        if (ggml_backend_graph_compute(backend, graph) != GGML_STATUS_SUCCESS)
+            throw std::runtime_error("Metal sparse projection failed");
+        ggml_backend_tensor_get(reference, want.data(), 0, ggml_nbytes(reference));
+        ggml_backend_tensor_get(sparse, got.data(), 0, ggml_nbytes(sparse));
+        if (want != got) throw std::runtime_error("skipping zero inputs changed the dense projection");
+        if (mean > -40 && std::abs(got[0]) == 0) throw std::runtime_error("the dense projection returned nothing");
+    }
+    ggml_backend_buffer_free(buffer);
+    ggml_backend_buffer_free(weight_buffer);
+    ggml_free(ctx);
+    ggml_free(constant);
+}
+
 // Feed identical scores, including ties, to the ordinary Metal sort and the
 // single-token router. Reuse the graph to catch stale generations of IDs.
 template<int experts, int used>
@@ -522,6 +564,7 @@ int main() {
     test_decode_router<256, 8>(backend);
     test_decode_router<512, 10>(backend);
     test_nemo_prefill(backend);
+    test_nemo_columns(backend);
     for (int k : {768, 1536, 3072, 4096}) test_qwen4_projection(backend, GGML_TYPE_Q8_0, k, 3072);
     test_qwen4_slot_storage(backend);
     test_qwen4_slots<1>(backend);

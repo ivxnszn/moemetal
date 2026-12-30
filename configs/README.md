@@ -68,13 +68,12 @@ See [adaptive prefill](../docs/les/adaptive-prefill.md) for memory use.
 ### Macs with 18 GB or more
 
 [nemochonk-18gb.json](nemochonk-18gb.json) trades memory for speed on IQ3_S: 65 protected
-slots, direct SSD reads and [router-guided early reads](../docs/les/router-prefetch.md).
+slots and [router-guided early reads](../docs/les/router-prefetch.md).
 It reads prompts in batches of up to 6,144 tokens and keeps two checkpoints for
 [chat turns](../docs/les/chat-turns.md). The engine then locks about 8 GB while it answers.
 Each protected slot costs 66 MiB. With less free memory, lower `LLAMA_MOE_PROTECTED_SLOTS`
 first. [LLAMA_MOE_CACHE_PRIOR](../docs/les/cache-prior.md) makes answers faster at the cost of
-exact routing, and is off by default. Below about 30 slots, also remove `LLAMA_MOE_F_NOCACHE` so that macOS can use spare
-memory as a second cache.
+exact routing, and is off by default. macOS uses the memory that is left as a second cache for the experts.
 
 ## Manual setup
 
@@ -228,8 +227,9 @@ The policy scores actual router demand with a 32-step half-life.
 | `env.LLAMA_MOE_LOOKAHEAD_PREFETCH` | `1`; enable predictive expert reads |
 | `env.LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH`, `env.LLAMA_MOE_PREFETCH_READ` | Reserve `3` prefetch slots. NemoChonk uses demand reads (`0`). Other presets read up to `2` experts. [Qwen4-35B-A3B](../docs/les/protected-decode-cache.md#slot-ownership) ranks eight candidates and skips cache hits. |
 | `env.LLAMA_MOE_PREFILL_PIPELINE` | `1`; overlap prefill reads with computation |
-| `env.LLAMA_MOE_F_NOCACHE` | Unset. On NemoChonk, `1` reads missing experts straight from the SSD during decode instead of through the macOS file cache. Use it with a large `LLAMA_MOE_PROTECTED_SLOTS`, which then holds the experts the file cache would have kept. |
+| `env.LLAMA_MOE_F_NOCACHE` | Unset. On NemoChonk, `1` reads missing experts straight from the SSD during decode instead of through the macOS file cache. [Slower or equal](../docs/les/router-prefetch.md#related-changes) on the Mac tested, so no preset sets it. |
 | `env.LLAMA_MOE_ROUTER_PREFETCH` | `0`; experts read ahead on NemoChonk from what the next router would pick, `0` to `16`. [How it works](../docs/les/router-prefetch.md) |
+| `env.LLAMA_MOE_SPARSE_FFN` | `1`; on NemoChonk, skip the weights that a zero input would multiply in the dense layers, for 153 MiB more memory. `0` disables it. Same bits. [How it works](../docs/les/nemochonk-kernels.md#dense-layers-skip-the-zeros) |
 | `env.LLAMA_GPU_KEEPALIVE` | `1`; keep the GPU active while the worker exists; `0` disables it |
 | `env.LLAMA_MOE_QUIET` | `1` suppress expert diagnostics; `0` enables them. |
 
