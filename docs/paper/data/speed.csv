@@ -155,3 +155,9 @@ final,MoEMetal,6,0,5,0,new,0,6144,16384,story,58,800,3,18.06,3.41,86377,1848.4,8
 "long prompt, file cache",MoEShift,6,0,0,0,original,0,6144,8192,long,5984,128,2,12.71,19.96,53688,4540.0,100,0,5fd651080de0,battery 94%
 "long prompt, file cache",MoEShift,6,0,0,0,original,0,6144,8192,long,5984,128,3,12.51,20.2,53745,4540.0,100,0,5fd651080de0,battery 93%
 "long prompt, file cache",MoEMetal,65,0,5,0,original,0,6144,16384,long,5984,128,3,14.16,20.07,55656,6615.8,85,0,5fd651080de0,battery 92%
+"long prompt, final",MoEShift,6,0,0,0,original,0,6144,8192,long,5984,128,1,12.21,20.46,54279,4594.9,100,0,5fd651080de0,charger
+"long prompt, final",MoEMetal,65,0,5,0,new,1,6144,16384,long,5984,128,1,13.92,20.08,56182,6773.5,85,0,5fd651080de0,charger
+"long prompt, final",MoEMetal,65,0,5,0,new,1,6144,16384,long,5984,128,2,14.22,19.9,56092,6773.4,83,0,5fd651080de0,charger
+"long prompt, final",MoEShift,6,0,0,0,original,0,6144,8192,long,5984,128,2,12.66,19.94,54096,4539.9,100,0,5fd651080de0,charger
+"long prompt, final",MoEShift,6,0,0,0,original,0,6144,8192,long,5984,128,3,10.65,20.78,56561,4597.9,100,0,5fd651080de0,charger
+"long prompt, final",MoEMetal,65,0,5,0,new,1,6144,16384,long,5984,128,3,11.92,20.67,57768,6771.3,81,0,5fd651080de0,charger

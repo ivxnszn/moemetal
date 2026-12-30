@@ -89,12 +89,15 @@ launch. This removes the SSD and the differences between launches.
 
 **Rejected launches.** A launch starts after 30 s of quiet, and is done again if other programs used more than 1.5 CPU cores
 on average while it ran, or if a safety limit on swap or heat stopped it. This rule was set before the final series, and is the same
-for every version. Six launches were done again in the series of section 5.2, none in the others.
+for every version. Six launches were done again in the series of section 5.2 and three in the one of section 5.5, none in the others.
 
 **GPU clock.** macOS lowers the clock of the GPU in some runs. `speed.csv` gives, for each launch, the share of time at the highest clock, and how many
-3-second samples spent more than 30% of their time at the lowest one. In 7 of the 156 launches this number is not zero: the slowest launch with direct reads in section 5.2, and
+3-second samples spent more than 30% of their time at the lowest one. In 7 of the 162 launches this number is not zero: the slowest launch with direct reads in section 5.2, and
 all six launches of the `memory` series with 30 or 46 slots, exact text and direct reads. A GPU that often waits for the SSD is a likely
 reason; we did not prove it. We kept these launches, because no rule set beforehand excluded them. None is in the final series.
+A first try of section 5.5 is not in the data. It ran on a 20 W charger with the battery at 6–8%. The GPU ran at its highest clock for
+only 12–23% of the time after the first launch, and both engines fell to 5.8–7.5 tokens/s. We did it again on a 70 W charger, with a new rule for both engines: a launch is
+rejected if the GPU spends time at its lowest clock. No launch was rejected for this reason.
 
 **Same text.** For changes said to keep the text, the SHA-256 of the answers must be equal.
 
@@ -192,14 +195,16 @@ reading. The work is the same, but nobody waits for it. A client that does not a
 
 ### 5.5 After a long prompt
 
-A prompt of 5,984 tokens, then 128 tokens of text. Medians of 3 runs, before changes 8 and 9:
+A prompt of 5,984 tokens, then 128 tokens of text. Medians of 3 runs, all changes included, on a 70 W charger:
 
 | Engine | Tokens/s | Range | First token | Peak memory |
 |---|---:|---:|---:|---:|
-| MoEShift | 12.6 | 12.5–12.7 | 20.2 s | 4.4 GiB |
-| MoEMetal | 14.3 | 14.2–14.3 | 20.1 s | 6.5 GiB |
+| MoEShift | 12.2 | 10.7–12.7 | 20.5 s | 4.5 GiB |
+| MoEMetal | 13.9 | 11.9–14.2 | 20.1 s | 6.6 GiB |
 
-+13% while writing. Reading the prompt takes the same time.
++14% while writing. Reading the prompt takes the same time. The ranges are wide because macOS was running its media analysis during the last
+launch of each version, just under our limit on the load of other programs. In the same order, the three pairs give +14%, +12% and +12%.
+An earlier series on a quiet Mac, before changes 8 and 9, gave 12.6 (12.5–12.7) and 14.3 (14.2–14.3): +13%. So these two changes do not show here.
 
 ### 5.6 What the cache prior costs
 

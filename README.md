@@ -13,7 +13,7 @@ hard part: streaming experts from the SSD into Metal. The table compares the two
 |---|---:|---:|---:|
 | Writing, 800-token story | 16.4 tok/s | **18.2 tok/s** | +11% |
 | The same, while another program holds 2 GiB * | 14.2 tok/s | **16.4 tok/s** | +16% |
-| Writing 128 tokens after a [5,984-token prompt](benchmarks/long.json) * | 12.6 tok/s | **14.3 tok/s** | +13% |
+| Writing 128 tokens after a [5,984-token prompt](benchmarks/long.json) | 12.2 tok/s | **13.9 tok/s** | +14% |
 | Wait before the 4th message of a chat * | 5.0 s | **0.8 s** ([with read-ahead](docs/les/chat-turns.md)), 3.2 s without | −83% |
 | Peak engine memory, short prompt | **1.7 GiB** | 5.9 GiB | |
 
@@ -36,7 +36,7 @@ Quality was measured on three short texts, and on 40 easy exercises that all set
 ![Tokens per second and memory of each version](docs/paper/final.svg)
 
 [**The report**](docs/paper/README.md) says what each change brings, where the ideas come from, how it was measured and what failed.
-In short: medians of three launches on one M3 Pro (11 CPU cores, 14 GPU cores) on battery, IQ3_S, temperature 0,
+In short: medians of three launches on one M3 Pro (11 CPU cores, 14 GPU cores), on battery except for the long prompt, IQ3_S, temperature 0,
 versions alternating, nothing else open. MoEShift is commit 485b8f2 with its own NemoChonk preset (context 8,192); MoEMetal has a context of 16,384. Two identical builds differ by up to 3%
 from one launch to the next. Rows marked * were measured without one or both of the last kernel changes, which save about 1.7 ms per token together.
 

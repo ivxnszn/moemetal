@@ -242,7 +242,7 @@ def tables():
                       for v in ("MoEShift", "MoEMetal", "MoEMetal, read-ahead")]
             print(f"| {message} | " + " | ".join(f"{median(g, 'first_token_s'):.1f} s" for g in groups)
                   + " | " + ", ".join(f"{median(g, 'tokens_per_s'):.1f}" for g in groups) + " |")
-    for experiment in ("long prompt, own settings", "long prompt, file cache"):
+    for experiment in ("long prompt, own settings", "long prompt, file cache", "long prompt, final"):
         print(f"\n{experiment}\n\n| Engine | Tokens/s | Range | First token | Peak memory |\n|---|---:|---:|---:|---:|")
         data = rows("speed.csv", experiment=experiment)
         for engine in dict.fromkeys(r["engine"] for r in data):
