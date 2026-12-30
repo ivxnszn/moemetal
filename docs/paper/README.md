@@ -91,6 +91,11 @@ launch. This removes the SSD and the differences between launches.
 on average while it ran, or if a safety limit on swap or heat stopped it. This rule was set before the final series, and is the same
 for every version. Six launches were done again in the series of section 5.2, none in the others.
 
+**GPU clock.** macOS lowers the clock of the GPU in some runs. `speed.csv` gives, for each launch, the share of time at the highest clock, and how many
+3-second samples spent more than 30% of their time at the lowest one. In 7 of the 156 launches this number is not zero: the slowest launch with direct reads in section 5.2, and
+all six launches of the `memory` series with 30 or 46 slots, exact text and direct reads. A GPU that often waits for the SSD is a likely
+reason; we did not prove it. We kept these launches, because no rule set beforehand excluded them. None is in the final series.
+
 **Same text.** For changes said to keep the text, the SHA-256 of the answers must be equal.
 
 **Quality of the cache prior.** The model reads a fixed text one token at a time, exactly and then with the prior.
@@ -271,7 +276,7 @@ python3 docs/paper/figures.py         # redraws the figures from the data
 
 | File | One row is |
 |---|---|
-| [data/speed.csv](data/speed.csv) | one launch: settings, speed, wait, bytes read, peak memory, hash of the text |
+| [data/speed.csv](data/speed.csv) | one launch: settings, speed, wait, bytes read, peak memory, GPU clock, hash of the text |
 | [data/chat.csv](data/chat.csv) | one message of one conversation |
 | [data/quality.csv](data/quality.csv) | one reading of a text, compared with exact routing |
 
