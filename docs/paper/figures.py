@@ -192,11 +192,11 @@ def chat():
                "Seconds before the first token. Median of 3 runs, line from lowest to highest.")
     p = Panel(f, (60, 104, 480, 210), (0.8, 4.2), (0, 6), (1, 2, 3, 4), (0, 1, 2, 3, 4, 5, 6), "Message in the conversation", "Seconds")
     for version, color in (("MoEShift", GRAY), ("MoEMetal", BLUE), ("MoEMetal, read-ahead", AQUA)):
-        data = rows("chat.csv", experiment="own settings, file cache", version=version)
+        data = rows("chat.csv", experiment="own settings, final", version=version)
         if not data:
             return
         points = [(m, *spread(r["first_token_s"] for r in data if r["message"] == str(m))) for m in (1, 2, 3, 4)]
-        p.series(points, color, version + ", message {x:g}: {y:.1f} s")
+        p.series(points, color, version + ", message {x:g}: {y:.2f} s")
         f.text(p.px(4) + 14, p.py(points[-1][1]) + 4, f"{points[-1][1]:.1f} s  {version}")
     f.save()
 
@@ -234,13 +234,13 @@ def tables():
         print(f"| {r['text']} | {r['tokens']} | {r['cache_prior']} | {1000/float(r['ms_per_token']):.1f} | "
               + (f"reference, {float(r['loss']):.3f} | | |" if exact else
                  f"{change} | {float(r['kl']):.4f} | {float(r['same_first_choice_percent']):.1f}% |"))
-    for experiment in ("own settings", "own settings, file cache"):
+    for experiment in ("own settings", "own settings, file cache", "own settings, final"):
         print(f"\n{experiment}\n\n| Message | MoEShift | MoEMetal | MoEMetal, read-ahead | Speeds |\n|---|---:|---:|---:|---|")
         chats = rows("chat.csv", experiment=experiment)
         for message in ("1", "2", "3", "4") if chats else ():
             groups = [[r for r in chats if r["version"] == v and r["message"] == message]
                       for v in ("MoEShift", "MoEMetal", "MoEMetal, read-ahead")]
-            print(f"| {message} | " + " | ".join(f"{median(g, 'first_token_s'):.1f} s" for g in groups)
+            print(f"| {message} | " + " | ".join(f"{median(g, 'first_token_s'):.2f} s" for g in groups)
                   + " | " + ", ".join(f"{median(g, 'tokens_per_s'):.1f}" for g in groups) + " |")
     for experiment in ("long prompt, own settings", "long prompt, file cache", "long prompt, final"):
         print(f"\n{experiment}\n\n| Engine | Tokens/s | Range | First token | Peak memory |\n|---|---:|---:|---:|---:|")

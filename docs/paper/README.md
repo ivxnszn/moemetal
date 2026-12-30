@@ -4,10 +4,10 @@
 recomputed from [the data](data) with [figures.py](figures.py); GPU times come from [the notes on the kernels](../les/nemochonk-kernels.md).
 It has not been peer reviewed.*
 
-**Summary.** We start from MoEShift, on an M3 Pro with 18 GB. With nothing else open and the same text to the last character, MoEMetal
+**Summary.** We start from MoEShift, on an M3 Pro with 18 GB. On a quiet Mac and with the same text to the last character, MoEMetal
 writes 18.2 tokens per second instead of 16.4 (+11%), and 16.4 instead of 14.2 (+16%) when another program holds 2 GiB. An optional bonus for experts
 that are already in memory reaches 24.5 (+49%) or 26.4 (+61%), but the text changes; section 5.6 measures by how much. In a chat, the fourth
-answer starts after 3.2 s instead of 5.0, or 0.8 s if the client reads ahead. The ideas are mostly known, and section 2 says where they come
+answer starts after 3.4 s instead of 5.2, or 0.8 s if the client reads ahead. The ideas are mostly known, and section 2 says where they come
 from. What this report adds is two GPU kernels that keep every bit, the cost of each change on one machine, and the attempts that failed.
 
 ## 1. The problem
@@ -82,21 +82,23 @@ the model is removed from the macOS file cache, otherwise a repeated prompt look
 median and the range.
 
 **Memory in use.** What other programs leave free decides how much of the model macOS can cache, so it changes the
-result. Speeds are given with nothing else open. A separate series repeats three versions while a program holds 2 GiB.
+result. Speeds are given on a quiet Mac: no browser and no other large program open, with the limit on their load given below. A separate series
+repeats three versions while a program holds 2 GiB.
 
 **Computation alone.** For the kernels, expert reads are turned off and the two versions alternate at every token of the same
 launch. This removes the SSD and the differences between launches.
 
 **Rejected launches.** A launch starts after 30 s of quiet, and is done again if other programs used more than 1.5 CPU cores
 on average while it ran, or if a safety limit on swap or heat stopped it. This rule was set before the final series, and is the same
-for every version. Six launches were done again in the series of section 5.2 and three in the one of section 5.5, none in the others.
+for every version. For section 5.4 we lowered the limit to one core before the series started, because macOS was analysing photos in the background. Six launches
+were done again in the series of section 5.2, two in the one of section 5.4 (load of 1.32 and 1.01 cores) and three in the one of section 5.5, none in the others.
 
 **GPU clock.** macOS lowers the clock of the GPU in some runs. `speed.csv` gives, for each launch, the share of time at the highest clock, and how many
 3-second samples spent more than 30% of their time at the lowest one. In 7 of the 162 launches this number is not zero: the slowest launch with direct reads in section 5.2, and
 all six launches of the `memory` series with 30 or 46 slots, exact text and direct reads. A GPU that often waits for the SSD is a likely
 reason; we did not prove it. We kept these launches, because no rule set beforehand excluded them. None is in the final series.
-A first try of section 5.5 is not in the data. It ran on a 20 W charger with the battery at 6–8%. The GPU ran at its highest clock for
-only 12–23% of the time after the first launch, and both engines fell to 5.8–7.5 tokens/s. We did it again on a 70 W charger, with a new rule for both engines: a launch is
+A first try of sections 5.4 and 5.5 is not in the data. It ran on a 20 W charger with the battery at 6–8%. The GPU ran at its highest clock for
+only 2–23% of the time after the first minutes, and both engines fell to 5.4–7.5 tokens/s. We did both again on a 70 W charger, with a new rule for both engines: a launch is
 rejected if the GPU spends time at its lowest clock. No launch was rejected for this reason.
 
 **Same text.** For changes said to keep the text, the SHA-256 of the answers must be equal.
@@ -117,9 +119,9 @@ predictions, on the 256 most likely tokens. The error is twice the standard erro
 | 65 slots, cache prior 0.1 | 24.5 | 24.2–24.5 | +49% | 46 GiB | 5.9 GiB | no |
 | 65 slots, cache prior 0.2 | 26.4 | 26.4–26.7 | +61% | 32 GiB | 5.9 GiB | no |
 
-800 tokens of a story, 3 launches each, all changes included, nothing else open, on battery. The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
+800 tokens of a story, 3 launches each, all changes included, on a quiet Mac, on battery. The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
 
-**With exact text and nothing else open, the large cache is not what makes the difference.** 6 and 65 slots are within the noise, probably because macOS keeps in
+**With exact text on a quiet Mac, the large cache is not what makes the difference.** 6 and 65 slots are within the noise, probably because macOS keeps in
 free memory what the engine does not. The large cache pays when other programs use the memory (section 5.3), and with the prior, which only favors
 experts that are protected: in two earlier series, prior 0.1 gave 20.7 tokens/s with 6 slots and 23.4 with 65.
 
@@ -179,19 +181,24 @@ A last series, with all changes included, compares the two sizes of the cache in
 
 ### 5.4 Waiting in a chat
 
-Four messages, answers of up to 150 tokens, seconds before the first token. Medians of 3 runs, before changes 8 and 9:
+Four messages, answers of up to 150 tokens, seconds before the first token. Medians of 3 runs, all changes included, on a 70 W charger:
 
 | Message | MoEShift | MoEMetal | MoEMetal, read-ahead |
 |---|---:|---:|---:|
-| 1 | 3.8 s | 4.0 s | 4.1 s |
-| 2 | 3.6 s | 4.0 s | 1.1 s |
-| 3 | 4.5 s | 3.9 s | 0.9 s |
-| 4 | 5.0 s | 3.2 s | 0.8 s |
+| 1 | 3.80 s | 4.17 s | 4.01 s |
+| 2 | 3.79 s | 4.28 s | 1.14 s |
+| 3 | 4.67 s | 4.09 s | 0.85 s |
+| 4 | 5.15 s | 3.36 s | 0.82 s |
 
 ![Seconds before the first token at each message](chat.svg)
 
 Each answer has to be read again without its reasoning before the next one. With *read-ahead*, the client asks for it while the person is
-reading. The work is the same, but nobody waits for it. A client that does not ask for it gets the middle column.
+reading. The work is the same, but nobody waits for it. A client that does not ask for it gets the middle column,
+which is slower than MoEShift for the first two messages.
+
+The three columns do not write the same answers, because MoEMetal cuts prompts in one place instead of three and the rounding differs. In the same
+program, turning this single cut on or off is enough to change the first answer. Each version repeats its own answers exactly in the 3 runs.
+An earlier series, before changes 8 and 9, gave 5.0, 3.2 and 0.8 s for the fourth message.
 
 ### 5.5 After a long prompt
 
