@@ -111,9 +111,9 @@ predictions, on the 256 most likely tokens. The error is twice the standard erro
 
 800 tokens of a story, 3 launches each, all changes included, nothing else open, on battery. The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
 
-**With exact text, the large cache is not what makes the difference.** 6 and 65 slots are within the noise, because macOS keeps in free memory what the
-engine does not. The large cache pays with the prior, which only favors experts that are protected: in two earlier series,
-prior 0.1 gave 20.7 tokens/s with 6 slots and 23.4 with 65.
+**With exact text and nothing else open, the large cache is not what makes the difference.** 6 and 65 slots are within the noise, probably because macOS keeps in
+free memory what the engine does not. The large cache pays when other programs use the memory (section 5.3), and with the prior, which only favors
+experts that are protected: in two earlier series, prior 0.1 gave 20.7 tokens/s with 6 slots and 23.4 with 65.
 
 ![Tokens per second and memory of each version](final.svg)
 
@@ -158,7 +158,16 @@ A program holds 2 GiB of random data and reads it again every 2 seconds. 3 launc
 | MoEMetal, 65 slots, macOS file cache | 16.4 | 16.4–16.7 | +16% | 110 GiB |
 
 The advantage over MoEShift remains. We had decided beforehand that the macOS cache would become the preset if it was at most 3% slower than
-direct reads here. It is 1% slower, within the noise. MoEMetal with 6 slots, and more than 2 GiB in use, were not measured.
+direct reads here. It is 1% slower, within the noise.
+
+A last series, with all changes included, compares the two sizes of the cache in the same conditions. 3 launches each, same text:
+
+| Version | Tokens/s | Range | Peak memory |
+|---|---:|---:|---:|
+| MoEMetal, 6 slots | 15.6 | 15.5–15.6 | 1.8 GiB |
+| MoEMetal, 65 slots | 16.6 | 16.5–16.6 | 5.9 GiB |
+
+6 slots are 6% slower. We had decided beforehand to consider them for the preset only if they lost at most 3%, so it keeps 65. More than 2 GiB in use was not measured.
 
 ### 5.4 Waiting in a chat
 

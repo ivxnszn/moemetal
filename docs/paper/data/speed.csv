@@ -143,6 +143,12 @@ final,MoEMetal,6,0,5,0,new,0,6144,16384,story,58,800,3,18.06,3.41,86377,1848.4,9
 "final, 2 GiB in use",MoEShift,6,0,0,0,original,0,6144,8192,story,58,800,3,14.43,3.27,105827,1756.9,97b59a1eded3,battery 45%
 "final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,6144,16384,story,58,800,3,16.56,3.41,131284,5729.1,97b59a1eded3,battery 44%
 "final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,6144,16384,story,58,800,3,16.42,3.48,111553,5744.3,97b59a1eded3,battery 43%
+"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,6144,16384,story,58,800,1,16.53,3.43,115181,6054.2,97b59a1eded3,battery 17%
+"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,6144,16384,story,58,800,1,15.52,3.41,114250,1848.5,97b59a1eded3,battery 16%
+"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,6144,16384,story,58,800,2,15.57,3.43,113060,1848.6,97b59a1eded3,battery 15%
+"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,6144,16384,story,58,800,2,16.58,3.41,113915,6051.6,97b59a1eded3,battery 14%
+"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,6144,16384,story,58,800,3,16.62,3.41,113721,6049.0,97b59a1eded3,battery 13%
+"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,6144,16384,story,58,800,3,15.6,3.42,113377,1848.7,97b59a1eded3,battery 12%
 "long prompt, file cache",MoEShift,6,0,0,0,original,0,6144,8192,long,5984,128,1,12.6,20.21,53469,4539.9,5fd651080de0,battery 96%
 "long prompt, file cache",MoEMetal,65,0,5,0,original,0,6144,16384,long,5984,128,1,14.27,20.25,55954,6616.2,5fd651080de0,battery 95%
 "long prompt, file cache",MoEMetal,65,0,5,0,original,0,6144,16384,long,5984,128,2,14.32,19.94,55753,6616.5,5fd651080de0,battery 94%

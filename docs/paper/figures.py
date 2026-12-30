@@ -120,7 +120,7 @@ IN_USE = [  # Measured before the dense layers skipped their zeros.
     (("MoEMetal", 65, 1, 5, 0, NEW, 0), "MoEMetal, 65 slots, direct reads"),
     (("MoEMetal", 65, 0, 5, 0, NEW, 0), "MoEMetal, 65 slots, macOS file cache"),
 ]
-SERIES = [("final", FINAL), ("final, 2 GiB in use", IN_USE)]
+SERIES = [("final", FINAL), ("final, 2 GiB in use", IN_USE), ("cache size, 2 GiB in use", FINAL)]
 COLUMNS = ("engine", "protected_slots", "direct_reads", "early_reads", "cache_prior", "expert_kernels", "sparse_dense_layers")
 
 def step(data, key):

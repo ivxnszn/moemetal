@@ -19,7 +19,8 @@ hard part: streaming experts from the SSD into Metal. The table compares the two
 
 On the story and the long prompt, both engines write **exactly the same text**. In chats it can differ, because prompts are
 split differently and rounding changes. **At the memory of MoEShift, the gain is nearly the same**: with
-`LLAMA_MOE_PROTECTED_SLOTS` 6, MoEMetal writes 18.1 tok/s in 1.8 GiB.
+`LLAMA_MOE_PROTECTED_SLOTS` 6, MoEMetal writes 18.1 tok/s in 1.8 GiB. The preset keeps 65 slots because they are 6% faster when
+another program holds 2 GiB, and because the option below is faster with them.
 
 **Faster still, but the text changes.** `LLAMA_MOE_CACHE_PRIOR` lets an expert that is already in memory replace
 a missing one that scores a little higher. It is off by default. [Measurements and limits](docs/les/cache-prior.md):
