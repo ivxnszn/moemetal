@@ -211,7 +211,8 @@ def speed_table(experiment, steps):
         return
     print(f"\n{experiment}\n\n| Version | Tokens/s | Range | Runs | First token | Read from SSD | Peak memory | Same text |\n"
           "|---|---:|---:|---:|---:|---:|---:|---|")
-    texts = {r["text_sha256"] for r in step(data, steps[0][0])}
+    # Compared with the first version of the series.
+    texts = {r["text_sha256"] for r in next(filter(None, (step(data, key) for key, _ in steps)))}
     for key, label in steps:
         runs = step(data, key)
         if not runs:
