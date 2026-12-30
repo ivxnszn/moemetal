@@ -1,0 +1,46 @@
+series,text,tokens,method,cache_prior,protected_slots,early_reads,ms_per_token,read_MiB_per_token,loss,loss_change,two_standard_errors,kl,same_first_choice_percent
+first,technical English,2400,cache prior,0,65,5,72.22,180.2,2.38092,0.0,0.0,0.0,100.0
+first,technical English,2400,cache prior,0.1,65,5,50.7,82.2,2.38729,0.00636,0.00916,0.01312,94.5
+first,technical English,2400,cache prior,0.2,65,5,46.21,51.0,2.39119,0.01027,0.01078,0.02552,91.0
+first,technical English,2400,cache prior,0.4,65,5,43.59,24.5,2.42578,0.04485,0.02348,0.07613,87.54
+dose,technical English,500,cache prior,0,65,5,73.82,188.3,2.17074,0.0,0.0,0.0,100.0
+dose,technical English,500,cache prior,0.02,65,5,66.58,155.3,2.16101,-0.00973,0.00835,0.00407,97.8
+dose,technical English,500,cache prior,0.05,65,5,59.12,120.7,2.16103,-0.00971,0.01647,0.00647,96.2
+dose,technical English,500,cache prior,0.1,65,5,51.53,89.7,2.15913,-0.01162,0.02142,0.01283,95.4
+dose,technical English,500,cache prior,0.2,65,5,45.69,57.5,2.15923,-0.01151,0.02537,0.02348,92.6
+dose,technical English,500,cache prior,0.3,65,5,46.42,41.2,2.15946,-0.01129,0.03825,0.04293,90.8
+dose,technical English,500,cache prior,0.5,65,5,41.38,22.6,2.21128,0.04053,0.0655,0.12771,84.2
+dose,technical English,500,cache prior,1,65,5,42.57,1.8,4.08768,1.91694,0.35988,1.92047,43.6
+dose,French,500,cache prior,0,65,5,72.26,178.7,0.12296,0.0,0.0,0.0,100.0
+dose,French,500,cache prior,0.02,65,5,64.81,143.5,0.12235,-0.00062,0.00269,0.00051,99.8
+dose,French,500,cache prior,0.05,65,5,56.03,107.5,0.1208,-0.00217,0.00498,0.00116,100.0
+dose,French,500,cache prior,0.1,65,5,48.67,71.9,0.12203,-0.00093,0.00266,0.00105,99.8
+dose,French,500,cache prior,0.2,65,5,43.31,36.1,0.12285,-0.00011,0.00315,0.00262,99.6
+dose,French,500,cache prior,0.4,65,5,40.32,13.7,0.12526,0.0023,0.00497,0.00544,99.0
+dose,French,500,cache prior,1,65,5,40.84,1.7,0.36825,0.24528,0.16918,0.26689,93.4
+slots,technical English,500,cache prior,0.2,40,5,46.29,80.3,2.15386,-0.01688,0.02368,0.03042,91.6
+slots,technical English,500,cache prior,0.2,20,5,52.6,119.6,2.18269,0.01194,0.02777,0.03608,92.4
+slots,technical English,500,cache prior,0.2,6,5,55.75,96.7,2.16417,-0.00657,0.01681,0.01884,93.6
+slots,technical English,500,cache prior,0.2,65,0,45.52,50.1,2.15923,-0.01151,0.02537,0.02348,92.6
+"steered routing, battery",technical English,500,cache prior,0.2,65,5,42.81,,2.15923,-0.01151,0.02537,0.02348,92.6
+"steered routing, battery",technical English,500,favor 2 predicted,0.2,65,5,41.55,,2.15764,-0.01311,0.02499,0.0234,92.8
+"steered routing, battery",technical English,500,adaptive strength,0.2,65,5,44.12,,2.16632,-0.00442,0.02099,0.01988,93.4
+"steered routing, battery",technical English,500,"adaptive strength, favor 2 predicted",0.2,65,5,43.89,,2.16648,-0.00427,0.02117,0.0198,93.2
+"steered routing, battery",technical English,500,"adaptive strength, favor 4 predicted",0.2,65,5,45.17,,2.1675,-0.00324,0.02101,0.01971,93.0
+"steered routing, battery",technical English,500,cache prior,0.4,65,5,38.5,,2.19042,0.01967,0.05413,0.08331,89.2
+"steered routing, battery",technical English,500,"adaptive strength, favor 2 predicted",0.4,65,5,42.08,,2.1891,0.01835,0.03176,0.05016,89.4
+final,technical English,2400,cache prior,0,65,5,72.3,,2.38092,0.0,0.0,0.0,100.0
+final,technical English,2400,cache prior,0.05,65,5,52.96,,2.38205,0.00113,0.00598,0.00721,95.42
+final,technical English,2400,cache prior,0.1,65,5,46.12,,2.38729,0.00636,0.00916,0.01312,94.5
+final,technical English,2400,cache prior,0.2,65,5,41.02,,2.39119,0.01027,0.01078,0.02552,91.0
+final,technical English,2400,cache prior,0.3,65,5,39.38,,2.40335,0.02243,0.01809,0.04239,90.17
+final,French,2400,cache prior,0,65,5,68.69,,0.47033,0.0,0.0,0.0,100.0
+final,French,2400,cache prior,0.05,65,5,55.12,,0.46804,-0.00229,0.00481,0.0033,98.75
+final,French,2400,cache prior,0.1,65,5,48.67,,0.4676,-0.00274,0.00417,0.00457,98.62
+final,French,2400,cache prior,0.2,65,5,43.79,,0.47235,0.00202,0.00643,0.01065,97.71
+final,French,2400,cache prior,0.3,65,5,41.79,,0.48114,0.01081,0.00939,0.01831,97.12
+final,Python code,2194,cache prior,0,65,5,63.85,,0.41867,0.0,0.0,0.0,100.0
+final,Python code,2194,cache prior,0.05,65,5,48.4,,0.41917,0.0005,0.00717,0.00336,98.77
+final,Python code,2194,cache prior,0.1,65,5,42.44,,0.41642,-0.00225,0.0063,0.00578,98.45
+final,Python code,2194,cache prior,0.2,65,5,38.44,,0.41991,0.00125,0.00868,0.00842,98.5
+final,Python code,2194,cache prior,0.3,65,5,37.3,,0.4287,0.01003,0.01227,0.01435,97.45

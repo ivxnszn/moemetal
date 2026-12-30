@@ -1,0 +1,9 @@
+{
+  "story": "Raconte une nouvelle d'environ 600 mots sur une gardienne de phare en Bretagne qui découvre que la lumière attire autre chose que des bateaux. Style sobre, au passé simple, avec une fin ouverte.",
+  "chat": [
+    "Compare optimistic and pessimistic concurrency control for a ticket-booking service with 50,000 concurrent users. Cover failure modes, database isolation levels, retries, and give a recommendation with SQL examples.",
+    "Merci. Donne-moi un exemple concret, en deux phrases.",
+    "Et quel est le principal inconvénient ?",
+    "Résume notre échange en une phrase."
+  ]
+}

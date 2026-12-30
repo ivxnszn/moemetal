@@ -76,7 +76,7 @@ whole column of the second product useless. Share of zeros on 60 tokens of three
 | Shared experts | 51%, 53%, 51% |
 
 Using these zeros is a known idea: [ReLU Strikes Back](https://arxiv.org/abs/2310.04564) skips rows and columns, and
-[2:4 activation sparsity](https://arxiv.org/abs/2503.16672) trains models for it. GGUF files store weights by row, so the weights to skip
+[2:4 activation sparsity](https://arxiv.org/abs/2503.16672) uses the zeros of squared ReLU on H100 GPUs. GGUF files store weights by row, so the weights to skip
 are scattered. For the 4 dense layers (12,288 × 3,072, Q8_0), the engine makes a copy **stored by column** when it writes its first token.
 `kernel_mul_mv_nemo_columns_q8_0_f32` then only reads the columns whose input is not zero.
 

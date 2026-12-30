@@ -34,7 +34,7 @@ NVFP4 kernels adapt the upstream implementation for the bundled ggml backend.
 [Inkling 2 model](https://github.com/ggml-org/llama.cpp/pull/32217) ·
 [Looped layers](https://github.com/ggml-org/llama.cpp/pull/32694) ·
 [NVFP4 on Metal](https://github.com/ggml-org/llama.cpp/pull/20060)
-Tested quantizations and measurements are listed in the [README](../README.md#tests-and-benchmarks);
+Tested quantizations and measurements are listed in the [MoEShift README](https://github.com/davide-troiani/moeshift#tests-and-benchmarks);
 other models using these architecture names have not been validated.
 
 ## 1. Foundations and design boundaries

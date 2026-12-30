@@ -11,43 +11,36 @@ hard part: streaming experts from the SSD into Metal. The table compares the two
 
 | M3 Pro, 18 GB | MoEShift | MoEMetal, 18 GB preset | Change |
 |---|---:|---:|---:|
-| Wait before the 4th message of a chat | 5.7 s | **0.8 s** ([with read-ahead](docs/les/chat-turns.md)), 4.2 s without | −86% |
-| Writing, 800-token story | 13.5 tok/s | **15.6 tok/s** | +15% |
-| Writing, in the same chat | 11.1–12.2 tok/s | **13.9–14.5 tok/s** | +18% to +29% |
-| Writing, after a [5,984-token prompt](benchmarks/long.json) | 11.3 tok/s | **13.3 tok/s** | +17% |
-| Peak engine memory, short prompt | **1.8 GiB** | 5.7 GiB | |
+| Writing, 800-token story | 16.4 tok/s | **18.2 tok/s** | +11% |
+| The same, while another program holds 2 GiB * | 14.2 tok/s | **16.4 tok/s** | +16% |
+| Writing 128 tokens after a [5,984-token prompt](benchmarks/long.json) * | 12.6 tok/s | **14.3 tok/s** | +13% |
+| Wait before the 4th message of a chat * | 5.0 s | **0.8 s** ([with read-ahead](docs/les/chat-turns.md)), 3.2 s without | −83% |
+| Peak engine memory, short prompt | **1.7 GiB** | 5.9 GiB | |
 
-Medians of three runs on an M3 Pro (11 CPU cores, 14 GPU cores), plugged in, IQ3_S, temperature 0,
-context 16,384. MoEShift is commit 485b8f2 with the expert settings of its NemoChonk preset (6 protected
-slots, keepalive on) and prompt batches of 2,048 tokens, not the 6,144 of that preset, so the time to
-read long prompts is not compared here. The macOS file cache was emptied of the model before every run, otherwise a
-repeated prompt looks faster than it is. Two identical builds differ by up to 3% from one launch
-to the next. On the story and the long prompt, both engines generated identical text. In chats
-the text can differ, because prompts are split differently and rounding changes.
-
-**Correction, 30 December 2026.** The writing speeds above were measured while other programs used part of the memory. On the same
-Mac with those programs closed, MoEShift gets faster, because macOS then keeps part of the model in free memory:
-15.7 tok/s on the story (14.1–16.7, five runs), against 16.1 (15.4–16.1) for this preset, which reads around that cache.
-**With exact text, this preset is then hardly faster than MoEShift.** The cache prior below keeps its advantage: 22.7 tok/s at 0.1
-and 25.0 at 0.2. A preset that uses the macOS cache is being measured.
-
-**MoEMetal trades memory for speed.** Two other settings of the same preset, on the story:
-
-| | Speed | Peak engine memory |
-|---|---:|---:|
-| `LLAMA_MOE_PROTECTED_SLOTS` 77 | 16.5 tok/s | 6.4 GiB |
-| `LLAMA_MOE_PROTECTED_SLOTS` 6, `LLAMA_MOE_F_NOCACHE` removed | 14.2 tok/s | 1.8 GiB |
+On the story and the long prompt, both engines write **exactly the same text**. In chats it can differ, because prompts are
+split differently and rounding changes. **At the memory of MoEShift, the gain is nearly the same**: with
+`LLAMA_MOE_PROTECTED_SLOTS` 6, MoEMetal writes 18.1 tok/s in 1.8 GiB.
 
 **Faster still, but the text changes.** `LLAMA_MOE_CACHE_PRIOR` lets an expert that is already in memory replace
 a missing one that scores a little higher. It is off by default. [Measurements and limits](docs/les/cache-prior.md):
 
-| `LLAMA_MOE_CACHE_PRIOR` | Story, 65 slots | Change in log loss, 2,400 tokens of text |
+| `LLAMA_MOE_CACHE_PRIOR` | Story, 65 slots | Change in log loss, 6,994 tokens of 3 texts |
 |---:|---:|---:|
-| 0 (default) | 15.4 tok/s | reference, 2.381 |
-| 0.1 | **20.9 tok/s** (+36%) | +0.006 ± 0.009 |
-| 0.2 | **22.9 tok/s** (+49%) | +0.010 ± 0.011 |
+| 0 (default) | 18.2 tok/s | reference |
+| 0.1 | **24.5 tok/s** (+49% over MoEShift) | +0.001 ± 0.004 |
+| 0.2 | **26.4 tok/s** (+61%) | +0.005 ± 0.005 |
 
-Quality was measured on a few short texts, and on 40 easy exercises that all settings solved, exact or not.
+Quality was measured on three short texts, and on 40 easy exercises that all settings solved, exact or not.
+
+![Tokens per second and memory of each version](docs/paper/final.svg)
+
+[**The report**](docs/paper/README.md) says what each change brings, where the ideas come from, how it was measured and what failed.
+In short: medians of three launches on one M3 Pro (11 CPU cores, 14 GPU cores) on battery, IQ3_S, temperature 0,
+versions alternating, nothing else open. MoEShift is commit 485b8f2 with its own NemoChonk preset (context 8,192); MoEMetal has a context of 16,384. Two identical builds differ by up to 3%
+from one launch to the next. Rows marked * were measured without one or both of the last kernel changes, which save about 1.7 ms per token together.
+
+**Correction, 30 December 2026.** Earlier versions of this page gave 13.5 and 15.6 tok/s for the story. Other programs were using part of the
+memory during those runs. The figures above replace them.
 
 To time your own Mac, start the server and run `python3 benchmarks/chat.py --model nemochonk`.
 
@@ -61,7 +54,8 @@ What changed from MoEShift:
 - [Optional cache prior](docs/les/cache-prior.md), after
   [Mixture of Cache-Conditional Experts](https://arxiv.org/abs/2412.00099). Other Mac engines, such as
   [Slipstream](https://github.com/Schero94/slipstream), have a similar mode.
-- [Expert kernels with no idle lanes](docs/les/nemochonk-kernels.md): same bits, 1.2 ms less GPU time per token on an M3 Pro.
+- [Two faster kernels](docs/les/nemochonk-kernels.md), same bits: expert products with no idle lanes, and dense layers that
+  skip zero inputs. 1.2 and 0.5 ms less GPU time per token on an M3 Pro.
 - The encoder no longer blocks on a layer that waits for the SSD.
 - A large protected cache, spread across layers by how much each one
   reuses its experts, and less memory wired while loading.

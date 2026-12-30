@@ -1,0 +1,339 @@
+- Multiples de 6 ou de 10 : \(166+100-33=233\).
+- Parmi eux, ceux divisibles par 4 : \(83+50-16=117\) (multiples de 12 ou de 20, avec 16 multiples de 60 comptés deux fois).
+
+Ainsi, \(233-117=116\).
+
+RÉPONSE: 116
+
+RÉPONSE: AD
+
+Seule la configuration où A et D disent vrai est cohérente : B et C mentent, donc exactement deux personnes mentent, ce qui rend la déclaration de D vraie.
+
+RÉPONSE: AD
+
+Initialement : `pile = []`, `total = 0`.
+
+- **i = 0, x = 5** : aucune valeur à dépiler.  
+  `pile = [(0, 5)]`, `total = 0`.
+
+- **i = 1, x = 2** : `5 < 2` est faux, donc aucune dépilation.  
+  `pile = [(0, 5), (1, 2)]`, `total = 0`.
+
+- **i = 2, x = 4** : `2 < 4`, on dépile `(1, 2)`.  
+  `total += (2 - 1) × 2 = 2`.  
+  Ensuite, `5 < 4` est faux.  
+  `pile = [(0, 5), (2, 4)]`, `total = 2`.
+
+- **i = 3, x = 7** : `4 < 7`, on dépile `(2, 4)`.  
+  `total += (3 - 2) × 4 = 4`, donc `total = 6`.  
+  Puis `5 < 7`, on dépile `(0, 5)`.  
+  `total += (3 - 0) × 5 = 15`, donc `total = 21`.  
+  `pile = [(3, 7)]`.
+
+- **i = 4, x = 1** : `7 < 1` est faux, donc aucune dépilation.  
+  `pile = [(3, 7), (4, 1)]`, `total = 21`.
+
+- **i = 5, x = 3** : `1 < 3`, on dépile `(4, 1)`.  
+  `total += (5 - 4) × 1 = 1`, donc `total = 22`.  
+  Ensuite, `7 < 3` est faux.  
+  `pile = [(3, 7), (5, 3)]`.
+
+- **i = 6, x = 6** : `3 < 6`, on dépile `(5, 3)`.  
+  `total += (6 - 5) × 3 = 3`, donc `total = 25`.  
+  Ensuite, `7 < 6` est faux.  
+  `pile = [(3, 7), (6, 6)]`.
+
+- **i = 7, x = 2** : `6 < 2` est faux, donc aucune dépilation.  
+  `pile = [(3, 7), (6, 6), (7, 2)]`, `total = 25`.
+
+- **i = 8, x = 8** :
+  - `2 < 8`, on dépile `(7, 2)` : `total += (8 - 7) × 2 = 2`, donc `total = 27`.
+  - `6 < 8`, on dépile `(6, 6)` : `total += (8 - 6) × 6 = 12`, donc `total = 39`.
+  - `7 < 8`, on dépile `(3, 7)` : `total += (8 - 3) × 7 = 35`, donc `total = 74`.  
+  `pile = [(8, 8)]`.
+
+- **i = 9, x = 4** : `8 < 4` est faux, donc aucune dépilation.  
+  `pile = [(8, 8), (9, 4)]`, `total = 74`.
+
+La fonction renvoie donc `total = 74` et `len(pile) = 2`.
+
+RÉPONSE: (74, 2)
+
+Initialement : `pile = []`, `total = 0`.
+
+- **i = 0, x = 5** : aucune valeur à dépiler.  
+  `pile = [(0, 5)]`, `total = 0`.
+
+- **i = 1, x = 2** : `5 < 2` est faux, donc aucune dépilation.  
+  `pile = [(0, 5), (1, 2)]`, `total = 0`.
+
+- **i = 2, x = 4** : `2 < 4`, on dépile `(1, 2)`.  
+  `total += (2 - 1) × 2 = 2`.  
+  Ensuite, `5 < 4` est faux.  
+  `pile = [(0, 5), (2, 4)]`, `total = 2`.
+
+- **i = 3, x = 7** : `4 < 7`, on dépile `(2, 4)`.  
+  `total += (3 - 2) × 4 = 4`, donc `total = 6`.  
+  Puis `5 < 7`, on dépile `(0, 5)`.  
+  `total += (3 - 0) × 5 = 15`, donc `total = 21`.  
+  `pile = [(3, 7)]`.
+
+- **i = 4, x = 1** : `7 < 1` est faux, donc aucune dépilation.  
+  `pile = [(3, 7), (4, 1)]`, `total = 21`.
+
+- **i = 5, x = 3** : `1 < 3`, on dépile `(4, 1)`.  
+  `total += (5 - 4) × 1 = 1`, donc `total = 22`.  
+  Ensuite, `7 < 3` est faux.  
+  `pile = [(3, 7), (5, 3)]`.
+
+- **i = 6, x = 6** : `3 < 6`, on dépile `(5, 3)`.  
+  `total += (6 - 5) × 3 = 3`, donc `total = 25`.  
+  Ensuite, `7 < 6` est faux.  
+  `pile = [(3, 7), (6, 6)]`.
+
+- **i = 7, x = 2** : `6 < 2` est faux, donc aucune dépilation.  
+  `pile = [(3, 7), (6, 6), (7, 2)]`, `total = 25`.
+
+- **i = 8, x = 8** :
+  - `2 < 8`, on dépile `(7, 2)` : `total += (8 - 7) × 2 = 2`, donc `total = 27`.
+  - `6 < 8`, on dépile `(6, 6)` : `total += (8 - 6) × 6 = 12`, donc `total = 39`.
+  - `7 < 8`, on dépile `(3, 7)` : `total += (8 - 3) × 7 = 35`, donc `total = 74`.  
+  `pile = [(8, 8)]`.
+
+- **i = 9, x = 4** : `8 < 4` est faux, donc aucune dépilation.  
+  `pile = [(8, 8), (9, 4)]`, `total = 74`.
+
+La fonction renvoie donc `total = 74` et `len(pile) = 2`.
+
+RÉPONSE: (74, 2)
+
+- **Lyon** : 1 240 × 18 € = **22 320 €**
+- **Nantes** : 860 × 25 € = **21 500 €**
+- **Lille** : 1 150 unités après rectificatif × 14 € = **16 100 €**
+- **Dijon** : 430 × 40 € = **17 200 €**
+- **Brest** : prix relevé à 27 € (22 € + 5 €), donc 975 × 27 € = **26 325 €**
+- **Nice** : la hausse est abandonnée, donc 690 × 35 € = **24 150 €**
+
+Valeur totale : 22 320 + 21 500 + 16 100 + 17 200 + 26 325 + 24 150 = **127 595 €**.
+
+RÉPONSE: 127595
+
+A et B sont de types opposés, car A affirme que B ment.
+
+- Si A dit vrai, alors B ment. Les seules valeurs compatibles avec les affirmations de B, C et D donnent **A et D** comme personnes qui disent vrai.
+- Si A ment, alors B dit vrai. Cela impose que C mente et que D mente, mais alors D dirait vrai en affirmant qu’au moins deux personnes mentent : contradiction.
+
+RÉPONSE: AD
+
+- Multiples de 6 ou de 10 : \(166+100-33=233\).
+- Parmi eux, ceux divisibles par 4 : \(83+50-16=117\).
+
+Donc \(233-117=116\).
+
+RÉPONSE: 116
+
+- Multiples de 6 ou de 10 : \(166+100-33=233\).
+- Parmi eux, ceux divisibles par 4 : \(83+50-16=117\).
+
+Donc \(233-117=116\).
+
+RÉPONSE: 116
+
+500 jours = 71 semaines + 3 jours. Un mercredi + 3 jours donne un samedi.
+
+La date correspondante est le **samedi 30 août 2028**.
+
+RÉPONSE: samedi
+
+500 jours plus tard, on est un samedi, le 30 août 2028.
+
+RÉPONSE: samedi
+
+RÉPONSE: 14
+
+RÉPONSE: 14
+
+RÉPONSE: 162
+
+RÉPONSE: 162
+
+Avec A et B côte à côte, on obtient \(2 \times 5! = 240\) dispositions. Parmi celles-ci, \(2^2 \times 4! = 96\) ont aussi C et D côte à côte, ce qui laisse \(240-96=144\) dispositions.
+
+Si E est sur la première chaise, il reste \(2 \times 4! - 2^2 \times 3! = 48-24=24\) dispositions à exclure.
+
+Ainsi, le nombre de dispositions possibles est \(144-24=120\).
+
+RÉPONSE: 120
+
+En traitant A et B comme un bloc, il y a \(2 \times 5! = 240\) dispositions où ils sont côte à côte.
+
+Parmi celles-ci, celles où C et D sont aussi côte à côte sont au nombre de \(2 \times 2 \times 4! = 96\). Il reste donc \(240 - 96 = 144\) dispositions.
+
+Si E est sur la première chaise, il reste \(48 - 24 = 24\) dispositions avec A et B côte à côte, mais C et D séparés. On les exclut.
+
+Ainsi, le nombre de dispositions possibles est \(144 - 24 = 120\).
+
+RÉPONSE: 120
+
+Calcul des termes successifs :
+- u₁ = 22
+- u₂ = 18
+- u₃ = 7
+- u₄ = 25
+- u₅ = 30
+- u₆ = 46
+- u₇ = 45
+- u₈ = 43
+- u₉ = 38
+- u₁₀ = 24
+- u₁₁ = 33
+- u₁₂ = reste de (3 × 33 + 12) = 111 par 50, soit 11
+
+RÉPONSE: 11
+
+En traitant A et B comme un bloc, il y a \(2\cdot 5!=240\) dispositions où ils sont côte à côte.
+
+Parmi celles-ci, celles où C et D sont aussi côte à côte sont au nombre de \(2\cdot2\cdot4!=96\). Il reste donc \(240-96=144\) dispositions.
+
+Si E est sur la première chaise, il reste \(48-24=24\) dispositions avec A et B côte à côte mais C et D séparés. On en retire donc \(24\).
+
+Ainsi, le nombre de dispositions possibles est \(144-24=120\).
+
+RÉPONSE: 120
+
+RÉPONSE: 162
+
+RÉPONSE: 24
+
+RÉPONSE: 11
+
+RÉPONSE: 24
+
+- Train aller-retour : 58 × 2 × 6 = 696 €
+- Hôtel : 94 × 3 chambres × 3 nuits = 846 €
+- Repas : 31 × 6 × 4 = 744 €
+
+Total : 696 + 846 + 744 = 2 286 €
+
+RÉPONSE: 2286 €
+
+- Train aller-retour : 58 × 2 × 4 = 464 €
+- Hôtel : 94 × 2 chambres × 4 nuits = 752 €
+- Repas : 31 × 4 × 5 = 620 €
+
+Total : 464 + 752 + 620 = 1 836 €
+
+RÉPONSE: 1836 €
+
+- Train : 4 × (58 + 58 × 0,75) = 406 €
+- Hôtel : 94 × 2 chambres × 4 nuits = 752 €
+- Repas : 31 × 4 × 5 = 620 €
+
+Total : 1 778 €. Le budget de 2 100 € est respecté, avec 322 € restants.
+
+RÉPONSE: 1778 € — budget respecté
+
+RÉPONSE: samedi
+
+RÉPONSE: 11
+
+RÉPONSE: 14
+
+RÉPONSE: 24
+
+RÉPONSE: 162
+
+Avec AB formant un bloc, il y a \(2\cdot 5!=240\) dispositions. Celles où CD sont aussi côte à côte sont au nombre de \(2\cdot2\cdot4!=96\), soit \(240-96=144\).
+
+Si E est sur la première chaise, il reste \(2\cdot4!-2\cdot2\cdot3!=48-24=24\) dispositions à exclure. Ainsi, \(144-24=120\).
+
+RÉPONSE: 120
+
+- Multiples de 6 ou de 10 : \(166+100-33=233\).
+- Parmi eux, ceux divisibles par 4 : \(83+50-16=117\) (multiples de 12 ou de 20, avec 16 multiples de 60 comptés deux fois).
+
+Ainsi, \(233-117=116\).
+
+RÉPONSE: 116
+
+Initialement : `pile = []`, `total = 0`.
+
+- **i = 0, x = 5** : aucune valeur à dépiler.  
+  `pile = [(0, 5)]`, `total = 0`.
+
+- **i = 1, x = 2** : `5 < 2` est faux, donc aucune dépilation.  
+  `pile = [(0, 5), (1, 2)]`, `total = 0`.
+
+- **i = 2, x = 4** : `2 < 4`, on dépile `(1, 2)` et on ajoute `(2 - 1) × 2 = 2`.  
+  Puis `5 < 4` est faux.  
+  `pile = [(0, 5), (2, 4)]`, `total = 2`.
+
+- **i = 3, x = 7** : on dépile `(2, 4)` et on ajoute `(3 - 2) × 4 = 4`.  
+  Puis on dépile `(0, 5)` et on ajoute `(3 - 0) × 5 = 15`.  
+  `pile = [(3, 7)]`, `total = 2 + 4 + 15 = 21`.
+
+- **i = 4, x = 1** : `7 < 1` est faux, donc aucune dépilation.  
+  `pile = [(3, 7), (4, 1)]`, `total = 21`.
+
+- **i = 5, x = 3** : on dépile `(4, 1)` et on ajoute `(5 - 4) × 1 = 1`.  
+  Puis `7 < 3` est faux.  
+  `pile = [(3, 7), (5, 3)]`, `total = 22`.
+
+- **i = 6, x = 6** : on dépile `(5, 3)` et on ajoute `(6 - 5) × 3 = 3`.  
+  Puis `7 < 6` est faux.  
+  `pile = [(3, 7), (6, 6)]`, `total = 25`.
+
+- **i = 7, x = 2** : `6 < 2` est faux, donc aucune dépilation.  
+  `pile = [(3, 7), (6, 6), (7, 2)]`, `total = 25`.
+
+- **i = 8, x = 8** : on dépile successivement :
+  - `(7, 2)` : ajout de `(8 - 7) × 2 = 2` ;
+  - `(6, 6)` : ajout de `(8 - 6) × 6 = 12` ;
+  - `(3, 7)` : ajout de `(8 - 3) × 7 = 35`.  
+  `pile = [(8, 8)]`, `total = 25 + 2 + 12 + 35 = 74`.
+
+- **i = 9, x = 4** : `8 < 4` est faux, donc aucune dépilation.  
+  `pile = [(8, 8), (9, 4)]`, `total = 74`.
+
+La fonction renvoie donc `total = 74` et `len(pile) = 2`.
+
+RÉPONSE: (74, 2)
+
+Seule la configuration où A et D disent vrai est cohérente : B et C mentent, donc exactement deux personnes mentent, ce qui rend la déclaration de D vraie.
+
+RÉPONSE: AD
+
+- **Lyon** : 1 240 × 18 € = **22 320 €**
+- **Nantes** : 860 × 25 € = **21 500 €**
+- **Lille** : 1 150 unités après rectificatif × 14 € = **16 100 €**
+- **Dijon** : 430 × 40 € = **17 200 €**
+- **Brest** : prix relevé à 27 € (22 € + 5 €), donc 975 × 27 € = **26 325 €**
+- **Nice** : la hausse est abandonnée, donc 690 × 35 € = **24 150 €**
+
+Valeur totale : 22 320 + 21 500 + 16 100 + 17 200 + 26 325 + 24 150 = **127 595 €**.
+
+RÉPONSE: 127595
+
+- Train aller-retour : 58 × 2 × 6 = 696 €
+- Hôtel : 94 × 3 chambres × 3 nuits = 846 €
+- Repas : 31 × 6 × 4 = 744 €
+
+Total : 696 + 846 + 744 = 2 286 €
+
+RÉPONSE: 2286 €
+
+- Train aller-retour : 58 × 2 × 4 = 464 €
+- Hôtel : 94 × 2 chambres × 4 nuits = 752 €
+- Repas : 31 × 4 × 5 = 620 €
+
+Total : 464 + 752 + 620 = 1 836 €
+
+RÉPONSE: 1836 €
+
+- Train : 4 × (58 + 58 × 0,75) = 406 €
+- Hôtel : 94 × 2 chambres × 4 nuits = 752 €
+- Repas : 31 × 4 × 5 = 620 €
+
+Total : 1 778 €. Le budget de 2 100 € est respecté, avec 322 € restants.
+
+RÉPONSE: 1778 € — budget respecté

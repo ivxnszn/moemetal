@@ -20,6 +20,9 @@ a Mac with more memory or a faster SSD.
 | Prior set per layer from a measured sensitivity (the first four and last eight expert layers tolerate it 2 to 3 times better) | KL −0.0004 ± 0.0005 on the same tokens: not shown to help |
 | Correct the early prediction by the mean error of each expert, an idea close to [Speculating Experts](https://arxiv.org/abs/2603.19289) | 6.4 of 10 experts right instead of 6.2 and 6.3, on two texts not used for tuning: almost nothing |
 | Read ahead the experts whose calibrated probability is high, instead of always the first five | Replay of the same two texts: about 2 more useful reads per token (1.7 and 2.4) out of 63 to 69 missing experts, at about equal reads. Not built: going from four to six experts read ahead gave about 8 more useful reads and no visible speed gain |
+| Rank all 262,144 words roughly with a smaller matrix, then compute only the best candidates exactly, as in [SVD-softmax](https://proceedings.neurips.cc/paper/2017/hash/4e2a6330465c8ffcaa696a5a16639176-Abstract.html) | Replay of 400 tokens per text, matrix fitted on the other texts. With 512 dimensions and 2,048 candidates: 1 best word lost on the documentation text, 0 on the French one. The text would no longer be guaranteed |
+| Keep only the 40 best words before the sampling chain, at a temperature above 0 | Same word 400 times out of 400, but 0.09 ms per token saved. Not worth the code |
+| Store experts by column to skip zero inputs | 42% faster on its own, but experts are stored by row in their files. [Details](nemochonk-kernels.md#next) |
 | Draft several tokens at once | Not built: this GGUF has no draft layers. A replay of recorded routes needs 1.7 times as many experts for two tokens, and twice the reads |
 
 ## Measuring small gains

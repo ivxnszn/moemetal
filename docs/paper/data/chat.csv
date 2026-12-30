@@ -1,0 +1,109 @@
+experiment,version,message,run,prompt_tokens,generated_tokens,first_token_s,tokens_per_s,read_MiB
+MoEShift with 2048-token batches,MoEShift,1,1,54,150,3.9,11.1,40339
+MoEShift with 2048-token batches,MoEShift,2,1,177,113,4.32,11.37,33588
+MoEShift with 2048-token batches,MoEShift,3,1,258,118,5.03,13.04,33064
+MoEShift with 2048-token batches,MoEShift,4,1,344,87,5.53,12.43,29834
+MoEShift with 2048-token batches,MoEMetal,1,1,54,150,4.09,14.06,42171
+MoEShift with 2048-token batches,MoEMetal,2,1,177,141,5.13,13.96,43699
+MoEShift with 2048-token batches,MoEMetal,3,1,286,106,4.97,14.25,35279
+MoEShift with 2048-token batches,MoEMetal,4,1,360,87,4.17,14.3,29445
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",1,1,54,150,4.2,14.14,42167
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",2,1,177,121,1.12,14.1,26457
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",3,1,266,100,0.89,14.48,21276
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",4,1,334,85,0.82,14.55,18270
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",1,2,54,150,4.23,13.86,42172
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",2,2,177,121,1.13,14.17,26460
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",3,2,266,100,0.9,14.47,21261
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",4,2,334,85,0.82,14.4,18263
+MoEShift with 2048-token batches,MoEMetal,1,2,54,150,4.26,13.61,42172
+MoEShift with 2048-token batches,MoEMetal,2,2,177,141,5.1,14.04,43697
+MoEShift with 2048-token batches,MoEMetal,3,2,286,106,4.99,14.21,35273
+MoEShift with 2048-token batches,MoEMetal,4,2,360,87,4.15,13.93,29448
+MoEShift with 2048-token batches,MoEShift,1,2,54,150,3.87,11.45,39953
+MoEShift with 2048-token batches,MoEShift,2,2,177,113,4.43,10.6,35610
+MoEShift with 2048-token batches,MoEShift,3,2,258,118,5.3,12.21,34240
+MoEShift with 2048-token batches,MoEShift,4,2,344,87,5.73,12.1,30724
+MoEShift with 2048-token batches,MoEShift,1,3,54,150,3.81,10.79,42620
+MoEShift with 2048-token batches,MoEShift,2,3,177,113,4.42,10.97,36428
+MoEShift with 2048-token batches,MoEShift,3,3,258,118,5.52,11.04,38818
+MoEShift with 2048-token batches,MoEShift,4,3,344,87,6.05,10.86,35976
+MoEShift with 2048-token batches,MoEMetal,1,3,54,150,4.25,13.95,42176
+MoEShift with 2048-token batches,MoEMetal,2,3,177,141,5.22,13.65,43694
+MoEShift with 2048-token batches,MoEMetal,3,3,286,106,4.89,14.52,35274
+MoEShift with 2048-token batches,MoEMetal,4,3,360,87,4.11,14.35,29447
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",1,3,54,150,4.25,13.7,42170
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",2,3,177,121,1.12,13.69,26456
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",3,3,266,100,0.94,14.15,21269
+MoEShift with 2048-token batches,"MoEMetal, read-ahead",4,3,334,85,0.86,14.11,18268
+own settings,MoEShift,1,1,54,150,3.76,12.56,36544
+own settings,MoEShift,2,1,177,113,3.74,13.32,27863
+own settings,MoEShift,3,1,258,118,4.72,14.73,27770
+own settings,MoEShift,4,1,344,87,5.07,14.5,25521
+own settings,MoEMetal,1,1,54,150,4.09,14.2,42176
+own settings,MoEMetal,2,1,177,141,5.05,14.26,43689
+own settings,MoEMetal,3,1,286,106,4.83,14.63,35270
+own settings,MoEMetal,4,1,360,87,4.06,14.56,29445
+own settings,"MoEMetal, read-ahead",1,1,54,150,4.1,14.23,42170
+own settings,"MoEMetal, read-ahead",2,1,177,121,1.11,14.07,26458
+own settings,"MoEMetal, read-ahead",3,1,266,100,0.92,14.31,21266
+own settings,"MoEMetal, read-ahead",4,1,334,85,0.82,14.67,18260
+own settings,"MoEMetal, read-ahead",1,2,54,150,4.05,13.71,42168
+own settings,"MoEMetal, read-ahead",2,2,177,121,1.13,13.94,26457
+own settings,"MoEMetal, read-ahead",3,2,266,100,0.88,14.62,21266
+own settings,"MoEMetal, read-ahead",4,2,334,85,0.82,14.57,18260
+own settings,MoEMetal,1,2,54,150,4.15,13.82,42167
+own settings,MoEMetal,2,2,177,141,5.18,13.89,43696
+own settings,MoEMetal,3,2,286,106,4.82,14.68,35272
+own settings,MoEMetal,4,2,360,87,4.14,14.12,29449
+own settings,MoEShift,1,2,54,150,3.8,12.62,36366
+own settings,MoEShift,2,2,177,113,3.73,13.13,27982
+own settings,MoEShift,3,2,258,118,4.57,15.05,27488
+own settings,MoEShift,4,2,344,87,5.09,14.41,25581
+own settings,MoEShift,1,3,54,150,3.78,12.85,36277
+own settings,MoEShift,2,3,177,113,3.69,13.14,28326
+own settings,MoEShift,3,3,258,118,4.62,14.77,27809
+own settings,MoEShift,4,3,344,87,5.09,14.22,26026
+own settings,MoEMetal,1,3,54,150,4.08,14.18,42168
+own settings,MoEMetal,2,3,177,141,5.16,13.91,43697
+own settings,MoEMetal,3,3,286,106,4.83,14.67,35267
+own settings,MoEMetal,4,3,360,87,4.02,14.56,29445
+own settings,"MoEMetal, read-ahead",1,3,54,150,4.15,13.88,42168
+own settings,"MoEMetal, read-ahead",2,3,177,121,1.13,13.95,26450
+own settings,"MoEMetal, read-ahead",3,3,266,100,0.88,14.3,21259
+own settings,"MoEMetal, read-ahead",4,3,334,85,0.82,14.57,18265
+"own settings, file cache",MoEShift,1,1,54,150,3.88,12.6,35162
+"own settings, file cache",MoEShift,2,1,177,113,3.61,13.61,26123
+"own settings, file cache",MoEShift,3,1,258,118,4.43,15.13,25841
+"own settings, file cache",MoEShift,4,1,344,87,4.94,14.57,24130
+"own settings, file cache",MoEMetal,1,1,54,150,4.04,15.36,35762
+"own settings, file cache",MoEMetal,2,1,177,141,4.02,15.52,33091
+"own settings, file cache",MoEMetal,3,1,286,106,3.87,15.46,26864
+"own settings, file cache",MoEMetal,4,1,360,87,3.2,15.95,21779
+"own settings, file cache","MoEMetal, read-ahead",1,1,54,150,4.15,15.12,35783
+"own settings, file cache","MoEMetal, read-ahead",2,1,177,121,1.12,15.4,20671
+"own settings, file cache","MoEMetal, read-ahead",3,1,266,100,0.86,15.88,16079
+"own settings, file cache","MoEMetal, read-ahead",4,1,334,85,0.82,16.31,14034
+"own settings, file cache","MoEMetal, read-ahead",1,2,54,150,4.11,15.15,35527
+"own settings, file cache","MoEMetal, read-ahead",2,2,177,121,1.11,15.51,20409
+"own settings, file cache","MoEMetal, read-ahead",3,2,266,100,0.86,15.64,16124
+"own settings, file cache","MoEMetal, read-ahead",4,2,334,85,0.82,15.64,14255
+"own settings, file cache",MoEMetal,1,2,54,150,4.05,15.2,35577
+"own settings, file cache",MoEMetal,2,2,177,141,4.04,15.56,33142
+"own settings, file cache",MoEMetal,3,2,286,106,3.91,15.84,26814
+"own settings, file cache",MoEMetal,4,2,360,87,3.18,15.67,21660
+"own settings, file cache",MoEShift,1,2,54,150,3.78,13.39,34027
+"own settings, file cache",MoEShift,2,2,177,113,3.58,13.49,26379
+"own settings, file cache",MoEShift,3,2,258,118,4.48,15.08,25880
+"own settings, file cache",MoEShift,4,2,344,87,5.08,14.31,24570
+"own settings, file cache",MoEShift,1,3,54,150,3.79,12.77,34557
+"own settings, file cache",MoEShift,2,3,177,113,3.67,13.36,26707
+"own settings, file cache",MoEShift,3,3,258,118,4.48,14.86,26141
+"own settings, file cache",MoEShift,4,3,344,87,4.96,14.54,24326
+"own settings, file cache",MoEMetal,1,3,54,150,4.06,15.21,35579
+"own settings, file cache",MoEMetal,2,3,177,141,4.0,15.61,32701
+"own settings, file cache",MoEMetal,3,3,286,106,3.83,15.86,26463
+"own settings, file cache",MoEMetal,4,3,360,87,3.2,15.75,21887
+"own settings, file cache","MoEMetal, read-ahead",1,3,54,150,3.87,15.19,35697
+"own settings, file cache","MoEMetal, read-ahead",2,3,177,121,1.11,15.22,20531
+"own settings, file cache","MoEMetal, read-ahead",3,3,266,100,0.84,16.08,16362
+"own settings, file cache","MoEMetal, read-ahead",4,3,334,85,0.8,15.95,14368

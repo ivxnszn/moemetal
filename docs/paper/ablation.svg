@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 392" width="760" height="392" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="One change at a time, before the last two. Tokens per second on an 800-token story. Median of 5 runs, line from lowest to highest.">
+<rect width="760" height="392" fill="#ffffff"/>
+<text x="24.0" y="32.0" fill="#191919" font-size="17" text-anchor="start" font-weight="600">One change at a time, before the last two</text>
+<text x="24.0" y="53.0" fill="#666666" font-size="13" text-anchor="start" font-weight="400">Tokens per second on an 800-token story. Median of 5 runs, line from lowest to highest.</text>
+<rect x="24.0" y="72.0" width="12" height="12" rx="3" fill="#8c8c8c"/>
+<text x="42.0" y="82.0" fill="#191919" font-size="13" text-anchor="start" font-weight="400">MoEShift</text>
+<rect x="120.8" y="72.0" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="138.8" y="82.0" fill="#191919" font-size="13" text-anchor="start" font-weight="400">MoEMetal, same text</text>
+<rect x="295.7" y="72.0" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="313.7" y="82.0" fill="#191919" font-size="13" text-anchor="start" font-weight="400">MoEMetal, text changes</text>
+<text x="238.0" y="119.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">MoEShift, its own settings</text>
+<path d="M250.0 104.0h270.6q4 0 4 4v14.0q0 4 -4 4h-270.6z" fill="#8c8c8c"><title>MoEShift, its own settings: 15.69, 16.69, 14.11, 15.49, 16.06</title></path>
+<line x1="496.9" y1="115.0" x2="542.1" y2="115.0" stroke="#191919" stroke-width="1.5"/>
+<text x="552.1" y="119.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">15.7</text>
+<text x="238.0" y="159.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">MoEShift, 65 protected slots</text>
+<path d="M250.0 144.0h255.5q4 0 4 4v14.0q0 4 -4 4h-255.5z" fill="#8c8c8c"><title>MoEShift, 65 protected slots: 13.23, 15.79, 14.05, 14.83, 14.87</title></path>
+<line x1="481.5" y1="155.0" x2="526.3" y2="155.0" stroke="#191919" stroke-width="1.5"/>
+<text x="536.3" y="159.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">14.8</text>
+<text x="238.0" y="199.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">MoEMetal, same settings</text>
+<path d="M250.0 184.0h278.6q4 0 4 4v14.0q0 4 -4 4h-278.6z" fill="#257de0"><title>MoEMetal, same settings: 14.84, 16.66, 16.57, 16.15, 15.77</title></path>
+<line x1="509.7" y1="195.0" x2="541.5" y2="195.0" stroke="#191919" stroke-width="1.5"/>
+<text x="551.5" y="199.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">16.1</text>
+<text x="238.0" y="239.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">+ direct SSD reads</text>
+<path d="M250.0 224.0h252.9q4 0 4 4v14.0q0 4 -4 4h-252.9z" fill="#257de0"><title>+ direct SSD reads: 14.05, 11.5, 14.68, 14.68, 14.85</title></path>
+<line x1="451.2" y1="235.0" x2="509.9" y2="235.0" stroke="#191919" stroke-width="1.5"/>
+<text x="519.9" y="239.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">14.7</text>
+<text x="238.0" y="279.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">+ early reads</text>
+<path d="M250.0 264.0h277.6q4 0 4 4v14.0q0 4 -4 4h-277.6z" fill="#257de0"><title>+ early reads: 15.76, 15.4, 16.15, 16.09, 16.12</title></path>
+<line x1="519.5" y1="275.0" x2="532.6" y2="275.0" stroke="#191919" stroke-width="1.5"/>
+<text x="542.6" y="279.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">16.1</text>
+<text x="238.0" y="319.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">+ cache prior 0.1</text>
+<path d="M250.0 304.0h393.4q4 0 4 4v14.0q0 4 -4 4h-393.4z" fill="#f47230"><title>+ cache prior 0.1: 21.61, 21.29, 22.84, 22.71, 22.84</title></path>
+<line x1="622.6" y1="315.0" x2="649.7" y2="315.0" stroke="#191919" stroke-width="1.5"/>
+<text x="659.7" y="319.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">22.7</text>
+<text x="238.0" y="359.0" fill="#191919" font-size="13" text-anchor="end" font-weight="400">cache prior 0.2 instead</text>
+<path d="M250.0 344.0h433.5q4 0 4 4v14.0q0 4 -4 4h-433.5z" fill="#f47230"><title>cache prior 0.2 instead: 23.42, 23.44, 25.16, 25.0, 25.11</title></path>
+<line x1="659.9" y1="355.0" x2="690.3" y2="355.0" stroke="#191919" stroke-width="1.5"/>
+<text x="700.3" y="359.0" fill="#191919" font-size="13" text-anchor="start" font-weight="600">25.0</text>
+<line x1="250.0" y1="98.0" x2="250.0" y2="372.0" stroke="#666666" stroke-width="1.0"/>
+</svg>

@@ -125,7 +125,7 @@ Select Qwen4-35B-A3B GSQ-RCO IQ3_XXS in the wizard or follow the
 [manual setup](#manual-setup). Allow 70 GB on the SSD for both GGUF files and
 the extracted experts.
 
-The [Qwen4 benchmarks](../README.md#tests-and-benchmarks) used this model with
+The [Qwen4 benchmarks](https://github.com/davide-troiani/moeshift#tests-and-benchmarks) used this model with
 `args.threads` set to `10`, `env.LLAMA_MOE_PROTECTED_SLOTS` set to `14` and
 `env.LLAMA_MOE_QUIET` set to `0` for diagnostics.
 

@@ -25,7 +25,7 @@ They can also load directly from GGUF, which may require much more memory.
 
 Qwen3.6-35B-A3B (`qwen35moe`) is available through manual configuration.
 
-See the [model benchmarks](../README.md#tests-and-benchmarks) for measured
+See the [model benchmarks](https://github.com/davide-troiani/moeshift#tests-and-benchmarks) for measured
 speed and memory use. Other models sharing these identifiers are not covered
 by those measurements.
 

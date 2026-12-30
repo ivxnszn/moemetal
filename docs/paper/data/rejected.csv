@@ -1,0 +1,11 @@
+idea,text,tokens,kl_change,two_standard_errors
+favor as many experts as slots,en,2200,-0.00043,0.00025
+favor as many experts as slots,fr,2200,-5e-05,0.00059
+favor as many experts as slots,both,4400,-0.00024,0.00032
+prior set per layer,en,2200,-0.00026,0.00038
+prior set per layer,fr,2200,-0.00052,0.00092
+prior set per layer,both,4400,-0.00039,0.0005
+omit instead of replace,code,700,0.00122,0.0009
+omit instead of replace,doc,700,0.00472,0.00204
+omit instead of replace,both,1400,0.00297,0.0012
+replacement at half weight,doc,700,-0.00043,0.00091
