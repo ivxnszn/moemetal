@@ -1200,22 +1200,29 @@ ggml_metal_pipeline_with_params ggml_metal_library_get_pipeline_mul_mv_id(ggml_m
             }
     };
 
+    const int64_t k = op->src[0]->ne[0], m = op->src[0]->ne[1];
+    const bool nemo = (k == 768 && m == 4096) || (k == 4096 && m == 768);
     if ((tsrc0 == GGML_TYPE_IQ3_S || tsrc0 == GGML_TYPE_IQ2_S || tsrc0 == GGML_TYPE_IQ3_XXS) &&
             op->op_params[GGML_MOE_PHASE_PARAM] && op->src[2]->ne[1] == 1 &&
-            op->src[2]->op_params[GGML_MOE_PIPELINE_PARAM] == GGML_MOE_PIPELINE &&
-            ggml_metal_device_get_props(ggml_metal_library_get_device(lib))->device_id == GGML_METAL_DEVICE_M4_PRO &&
-            ((op->src[0]->ne[0] == 2048 && op->src[0]->ne[1] == 512) ||
-             (op->src[0]->ne[0] == 512 && op->src[0]->ne[1] == 2048) ||
-             (op->src[0]->ne[0] == 768 && op->src[0]->ne[1] == 4096) ||
-             (op->src[0]->ne[0] == 4096 && op->src[0]->ne[1] == 768))) {
-        const bool halves = tsrc0 == GGML_TYPE_IQ3_S && op->src[0]->ne[0] == 512;
-        nr0 = halves ? 16 : 8;
-        if (tsrc0 == GGML_TYPE_IQ3_S && !halves) nsg = 1;
-        suffix = halves ? "_down8" : "_wide";
-        if (tsrc0 == GGML_TYPE_IQ3_XXS && (op->src[0]->ne[0] == 768 || op->src[0]->ne[0] == 4096)) {
-            suffix = "_nemo";
-            nr0 = 4;
-            nsg = 1;
+            op->src[2]->op_params[GGML_MOE_PIPELINE_PARAM] == GGML_MOE_PIPELINE) {
+        if (ggml_metal_device_get_props(ggml_metal_library_get_device(lib))->device_id == GGML_METAL_DEVICE_M4_PRO) {
+            if (nemo || (k == 2048 && m == 512) || (k == 512 && m == 2048)) {
+                const bool halves = tsrc0 == GGML_TYPE_IQ3_S && k == 512;
+                nr0 = halves ? 16 : 8;
+                if (tsrc0 == GGML_TYPE_IQ3_S && !halves) nsg = 1;
+                suffix = halves ? "_down8" : "_wide";
+                if (tsrc0 == GGML_TYPE_IQ3_XXS && nemo) {
+                    suffix = "_nemo";
+                    nr0 = 4;
+                    nsg = 1;
+                    smem = 0;
+                }
+            }
+        } else if (nemo) {
+            // Measured on an M3 Pro. The M4 Pro keeps the kernels that were measured on it.
+            suffix = k == 768 ? "_768" : "_row";
+            nr0 = k == 768 ? 16 : 4;
+            nsg = k == 768 ? 1 : 2;
             smem = 0;
         }
     }

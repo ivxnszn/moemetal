@@ -13,6 +13,13 @@ a Mac with more memory or a faster SSD.
 | Metal IO instead of `pread` | Same speed or slower |
 | Run the two routers of a layer side by side on the GPU, without false barriers between adjacent buffers | −0.3 ± 0.5 ms per token over 7 alternated launches each, with experts in memory: not shown to help |
 | Cache prior with an adaptive strength, or extended to predicted experts, after [Prefetch-Steered Routing](https://arxiv.org/abs/2610.34721) | No gain at equal speed. At 0.2: 44.1 ms and KL 0.020 against 42.8 ms and 0.024 with a fixed prior. At 0.4: 42.1 ms and 0.050 against 38.5 ms and 0.083 (one run each) |
+| Another eviction rule for the protected cache, same text | Replay of 2,394 recorded tokens: 63.9 reads per token now, 63.0 with the best of 24 other rules, 37.0 for an ideal cache that knows the future |
+| Drop a missing expert instead of replacing it, with a prior of 0.1 | Worse text: KL +0.0030 ± 0.0012 over 1,400 tokens. Halving the weight of the replacement changes nothing measurable |
+| Read the replaced expert in the background for the next token, with a prior of 0.2 | KL 0.0167 instead of 0.0218, but 60 ms per token instead of 44 (one launch each): these reads delay the urgent ones |
+| Prior of 0.1 on as many experts as the layer has slots, instead of as many as it has protected slots | KL −0.0002 ± 0.0003 over 4,400 tokens of two texts: not shown to help |
+| Prior set per layer from a measured sensitivity (the first four and last eight expert layers tolerate it 2 to 3 times better) | KL −0.0004 ± 0.0005 on the same tokens: not shown to help |
+| Correct the early prediction by the mean error of each expert, an idea close to [Speculating Experts](https://arxiv.org/abs/2603.19289) | 6.4 of 10 experts right instead of 6.2 and 6.3, on two texts not used for tuning: almost nothing |
+| Read ahead the experts whose calibrated probability is high, instead of always the first five | Replay of the same two texts: about 2 more useful reads per token (1.7 and 2.4) out of 63 to 69 missing experts, at about equal reads. Not built: going from four to six experts read ahead gave about 8 more useful reads and no visible speed gain |
 | Draft several tokens at once | Not built: this GGUF has no draft layers. A replay of recorded routes needs 1.7 times as many experts for two tokens, and twice the reads |
 
 ## Measuring small gains

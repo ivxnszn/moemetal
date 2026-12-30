@@ -1,0 +1,80 @@
+# Expert kernels with no idle lanes
+
+A Metal SIMD group has 32 lanes. In the llama.cpp kernels for IQ formats, each lane multiplies one chunk of 32 weights,
+then the lanes are added up. A row of 1,024 weights or more keeps every lane busy. The first product of a NemoChonk
+expert has rows of **768** weights, so 24 chunks: 8 lanes out of 32 did nothing.
+
+llama.cpp fixed the same problem for rows of 32 to 512 weights ([28086](https://github.com/ggml-org/llama.cpp/pull/28086) and
+[28692](https://github.com/ggml-org/llama.cpp/pull/28692), by masterFoad): several lanes share a chunk and split the rows. That
+needs a number of chunks that divides 32, which 24 does not.
+
+## What changes
+
+`kernel_mul_mv_nemo_iq_768_impl` works on 16 rows at a time, in three steps:
+
+| Lanes | Work |
+|---|---|
+| 0 to 23 | One chunk each, on rows 0–3, then 4–7, then 8–11 |
+| 24 to 31 | Three chunks each, on rows 12–15: 8 × 3 = 24 chunks |
+
+Every lane now has work at every step. **The result keeps the same bits.** The parts of rows 12 to 15 go back to the lane of their
+chunk (`simd_shuffle`) before the final sum, so the additions happen in the same order as before.
+
+`kernel_mul_mv_nemo_iq_impl`, for the second product (4,096 weights per row), keeps the usual layout and only moves one row
+pointer instead of up to five.
+
+Both cover IQ3_S, IQ3_XXS and IQ2_S, for one token at a time. An M4 Pro keeps the kernels MoEShift chose for it. Other
+Macs use these, but only an M3 Pro was measured.
+
+## Measurements
+
+M3 Pro, 14 GPU cores, 30 December 2026.
+
+**In the model.** The two versions alternate token by token inside one launch, over three launches and 168 comparisons. Expert
+reads are turned off (`LLAMA_MOE_SKIP_READ=1`), so the text means nothing but the computation is the same, without the noise of
+the SSD:
+
+| Kernels | Change per token |
+|---|---:|
+| 768-weight rows | −0.93 ± 0.04 ms |
+| 4,096-weight rows | −0.06 ± 0.03 ms |
+| Both | **−1.22 ± 0.03 ms**, 3.5% of the GPU time |
+
+Trimmed means and their standard errors. The rule set before measuring was to keep the change above 0.3 ms.
+
+**Alone.** Ten experts per product, real weights, time given by the GPU, median of 12 passes over 60 products:
+
+| Product | Format | Before | After | Change |
+|---|---|---:|---:|---:|
+| First, 768 × 4,096 | IQ3_S | 177.4 µs | 136.0 µs | −23% |
+| First, 768 × 4,096 | IQ3_XXS | 164.4 µs | 121.9 µs | −26% |
+| Second, 4,096 × 768 | IQ3_S | 133.6 µs | 130.4 µs | −2% |
+| Second, 4,096 × 768 | IQ3_XXS | 125.1 µs | 115.3 µs | −8% |
+| Second, 4,096 × 768 | IQ2_S | 121.5 µs | 113.4 µs | −7% |
+
+**Same output.** On three texts and 450 tokens, the log loss, the 256 most likely tokens and their probabilities are equal
+byte for byte with the old and new kernels. `test-metal-moe-phases` compares the products bit by bit.
+
+## What did not help
+
+| Attempt | Result |
+|---|---|
+| Lookup tables in half precision, signs applied with XOR | 16% to 25% slower |
+| Eight rows per SIMD group for IQ3_XXS with those tables | 54% slower |
+| The M4 Pro kernels of MoEShift on this M3 Pro | 0.1 to 0.2 ms less per token at best, not kept |
+
+## Next
+
+The activation between the two products is a squared ReLU, which gives exact zeros. Share of zeros on 60 tokens of three texts
+(English documentation, code, French):
+
+| Second products | Zeros |
+|---|---|
+| Experts | 87%, 87%, 85% |
+| Dense layers | 73%, 72%, 72% |
+| Shared expert | 51%, 53%, 51% |
+
+Each zero makes a column of the second product useless. Other work uses this kind of sparsity
+([ReLU Strikes Back](https://arxiv.org/abs/2310.04564), [2:4 activation sparsity](https://arxiv.org/abs/2503.16672)). These files
+store weights by row, and a block of 32 inputs is entirely zero only 6% to 8% of the time in experts. Using the zeros
+means storing the weights by column. Not done yet.

@@ -11050,6 +11050,155 @@ template [[host_name("kernel_mul_mm_id_iq4_xs_f16")]]  kernel mul_mm_id kernel_m
 // matrix-vector multiplication
 //
 
+// One 32-weight chunk of one row: same arithmetic, in the same order, as the kernels above,
+// with a single row pointer instead of one per field.
+template<typename block_t>
+float nemo_iq_chunk(device const uchar * p, int b, thread const float * yl);
+
+template<>
+float nemo_iq_chunk<block_iq3_s>(device const uchar * p, int b, thread const float * yl) {
+    device const block_iq3_s * x = (device const block_iq3_s *) p;
+    device const uint8_t * qs    = x->qs + 8*b;
+    device const uint8_t * qh    = x->qh + b;
+    device const uint8_t * signs = x->signs + 4*b;
+    const float d = float(x->d) * (1 + 2*((x->scales[b/2] >> 4*(b%2)) & 0xf));
+
+    float2 sum = {0};
+    for (short l = 0; l < 4; ++l) {
+        constant uint8_t * grid1 = (constant uint8_t *)(iq3s_grid + qs[2*l+0] + ((qh[0] << (8-2*l)) & 256));
+        constant uint8_t * grid2 = (constant uint8_t *)(iq3s_grid + qs[2*l+1] + ((qh[0] << (7-2*l)) & 256));
+        for (short j = 0; j < 4; ++j) {
+            sum[0] += yl[8*l + j + 0] * grid1[j] * select(1, -1, signs[l] & kmask_iq2xs[j+0]);
+            sum[1] += yl[8*l + j + 4] * grid2[j] * select(1, -1, signs[l] & kmask_iq2xs[j+4]);
+        }
+    }
+    return d * (sum[0] + sum[1]);
+}
+
+template<>
+float nemo_iq_chunk<block_iq3_xxs>(device const uchar * p, int b, thread const float * yl) {
+    device const block_iq3_xxs * x = (device const block_iq3_xxs *) p;
+    device const uint8_t  * q3  = x->qs + 8*b;
+    device const uint16_t * gas = (device const uint16_t *)(x->qs + QK_K/4) + 2*b;
+    const uint32_t aux32 = gas[0] | (gas[1] << 16);
+    const float d = float(x->d) * (0.5f + (aux32 >> 28));
+
+    float2 sum = {0};
+    for (short l = 0; l < 4; ++l) {
+        constant uint8_t * grid1 = (constant uint8_t *)(iq3xxs_grid + q3[2*l+0]);
+        constant uint8_t * grid2 = (constant uint8_t *)(iq3xxs_grid + q3[2*l+1]);
+        const uint8_t signs = ksigns_iq2xs[(aux32 >> 7*l) & 127];
+        for (short j = 0; j < 4; ++j) {
+            sum[0] += yl[8*l + j + 0] * grid1[j] * (signs & kmask_iq2xs[j+0] ? -1.f : 1.f);
+            sum[1] += yl[8*l + j + 4] * grid2[j] * (signs & kmask_iq2xs[j+4] ? -1.f : 1.f);
+        }
+    }
+    return d * (sum[0] + sum[1]);
+}
+
+template<>
+float nemo_iq_chunk<block_iq2_s>(device const uchar * p, int b, thread const float * yl) {
+    device const block_iq2_s * x = (device const block_iq2_s *) p;
+    device const uint8_t * qs    = x->qs + 4*b;
+    device const uint8_t * signs = qs + QK_K/8;
+    const uint8_t qh = x->qh[b], sc = x->scales[b];
+    const float db = x->d;
+    const float d1 = db * (0.5f + (sc & 0xf));
+    const float d2 = db * (0.5f + (sc >>  4));
+
+    float2 sum = {0};
+    for (short l = 0; l < 2; ++l) {
+        constant uint8_t * grid1 = (constant uint8_t *)(iq2s_grid + (qs[l+0] | ((qh << (8-2*l)) & 0x300)));
+        constant uint8_t * grid2 = (constant uint8_t *)(iq2s_grid + (qs[l+2] | ((qh << (4-2*l)) & 0x300)));
+        for (short j = 0; j < 8; ++j) {
+            sum[0] += yl[8*l + j +  0] * grid1[j] * select(1, -1, signs[l+0] & kmask_iq2xs[j]);
+            sum[1] += yl[8*l + j + 16] * grid2[j] * select(1, -1, signs[l+2] & kmask_iq2xs[j]);
+        }
+    }
+    return d1 * sum[0] + d2 * sum[1];
+}
+
+template<typename block_t> constexpr constant float nemo_iq_scale = 1.0f;
+template<> constexpr constant float nemo_iq_scale<block_iq3_xxs> = 0.5f;
+template<> constexpr constant float nemo_iq_scale<block_iq2_s>   = 0.25f;
+
+// Any row whose length is a multiple of 1024 weights: every lane has work.
+template<typename block_t, int nr0, typename args_t = ggml_metal_kargs_mul_mv>
+void kernel_mul_mv_nemo_iq_impl(
+        args_t args,
+        device const char * src0,
+        device const char * src1,
+        device       char * dst,
+        threadgroup  char * shmem,
+        uint3  tgpig,
+        ushort tiisg,
+        ushort sgitg) {
+    const int  first = (tgpig.x*FC_mul_mv_nsg + sgitg)*nr0;
+    const uint nb01  = args.nb01;
+    device const uchar * x = (device const uchar *) src0 + first*nb01;
+    device const float * y = (device const float *) src1 + 32*tiisg;
+
+    float yl[32];
+    float sumf[nr0] = {0.f};
+    for (int c = tiisg; c < args.ne00/32; c += 32) {
+        for (short i = 0; i < 32; ++i) yl[i] = y[i];
+        device const uchar * p = x + (c/8)*sizeof(block_t);
+        for (short row = 0; row < nr0; ++row) {
+            sumf[row] += nemo_iq_chunk<block_t>(p, c%8, yl);
+            p += nb01;
+        }
+        y += 32*32;
+    }
+
+    device float * out = (device float *) dst + first;
+    for (int row = 0; row < nr0; ++row) {
+        const float sum = simd_sum(sumf[row]);
+        if (tiisg == 0) out[row] = sum * nemo_iq_scale<block_t>;
+    }
+}
+
+// Rows of 768 weights hold 24 chunks for 32 lanes, so one lane in four would stay idle.
+// Lanes 0-23 take rows 0-11, four per step; lanes 24-31 take the 24 chunks of rows 12-15, three each.
+// Those parts go back to the lane of their chunk before simd_sum: the order of the additions, and so
+// every bit of the result, is that of the plain kernel.
+template<typename block_t, typename args_t = ggml_metal_kargs_mul_mv>
+void kernel_mul_mv_nemo_iq_768_impl(
+        args_t args,
+        device const char * src0,
+        device const char * src1,
+        device       char * dst,
+        threadgroup  char * shmem,
+        uint3  tgpig,
+        ushort tiisg,
+        ushort sgitg) {
+    const int  first = (tgpig.x*FC_mul_mv_nsg + sgitg)*16;
+    const uint nb01  = args.nb01;
+    device const uchar * x = (device const uchar *) src0 + first*nb01;
+    device const float * y = (device const float *) src1;
+    device float * out = (device float *) dst + first;
+
+    const bool extra = tiisg >= 24;
+    float yl[32];
+    float last[4] = {0.f};
+    for (short t = 0; t < 3; ++t) {
+        const int c = extra ? (tiisg - 24)*3 + t : tiisg;
+        for (short i = 0; i < 32; ++i) yl[i] = y[c*32 + i];
+        device const uchar * p = x + (c/8)*sizeof(block_t) + (extra ? 12 : 4*t)*nb01;
+        for (short row = 0; row < 4; ++row) {
+            const float v = nemo_iq_chunk<block_t>(p, c%8, yl);
+            const float sum = simd_sum(extra ? 0.f : v);
+            if (tiisg == 0) out[4*t + row] = sum * nemo_iq_scale<block_t>;
+            const float moved = simd_shuffle(v, ushort(min(24 + tiisg/3, 31)));
+            if (!extra && tiisg%3 == t) last[row] = moved;
+            p += nb01;
+        }
+    }
+    for (short row = 0; row < 4; ++row) {
+        const float sum = simd_sum(last[row]);
+        if (tiisg == 0) out[12 + row] = sum * nemo_iq_scale<block_t>;
+    }
+}
+
 typedef void (kernel_mul_mv_disp_t)(
         ggml_metal_kargs_mul_mv args,
         device const char * src0,
@@ -11219,6 +11368,12 @@ template [[host_name("kernel_mul_mv_id_iq2_xxs_f32")]] kernel kernel_mul_mv_id_t
 template [[host_name("kernel_mul_mv_id_iq2_xs_f32")]]  kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_iq2_xs_f32_impl <N_R0_IQ2_XS>>>;
 template [[host_name("kernel_mul_mv_id_iq3_xxs_f32")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_iq3_xxs_f32_impl<N_R0_IQ3_XXS>>>;
 template [[host_name("kernel_mul_mv_id_iq3_xxs_f32_nemo")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_iq3_xxs_f32_impl<4, ggml_metal_kargs_mul_mv, true>>>;
+template [[host_name("kernel_mul_mv_id_iq3_s_f32_row")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_nemo_iq_impl<block_iq3_s, 4>>>;
+template [[host_name("kernel_mul_mv_id_iq3_s_f32_768")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_nemo_iq_768_impl<block_iq3_s>>>;
+template [[host_name("kernel_mul_mv_id_iq3_xxs_f32_row")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_nemo_iq_impl<block_iq3_xxs, 4>>>;
+template [[host_name("kernel_mul_mv_id_iq3_xxs_f32_768")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_nemo_iq_768_impl<block_iq3_xxs>>>;
+template [[host_name("kernel_mul_mv_id_iq2_s_f32_row")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_nemo_iq_impl<block_iq2_s, 4>>>;
+template [[host_name("kernel_mul_mv_id_iq2_s_f32_768")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_nemo_iq_768_impl<block_iq2_s>>>;
 template [[host_name("kernel_mul_mv_id_iq3_s_f32_down8")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_iq3_s_f32_impl<8, ggml_metal_kargs_mul_mv, true, true>>>;
 template [[host_name("kernel_mul_mv_id_iq3_s_f32_wide")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_iq3_s_f32_impl<8, ggml_metal_kargs_mul_mv, true>>>;
 template [[host_name("kernel_mul_mv_id_iq3_xxs_f32_wide")]] kernel kernel_mul_mv_id_t kernel_mul_mv_id<mmv_fn<kernel_mul_mv_iq3_xxs_f32_impl<8>>>;
