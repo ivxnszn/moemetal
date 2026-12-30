@@ -4,8 +4,8 @@ Two changes to the Metal code that multiplies weights. Both give exactly the sam
 
 | | GPU time per token | Extra memory |
 |---|---:|---:|
-| [Expert kernels with no idle lanes](#expert-kernels-with-no-idle-lanes) | −1.22 ± 0.03 ms | none |
-| [Dense layers skip the zeros](#dense-layers-skip-the-zeros) | −0.51 ± 0.03 ms | 153 MiB |
+| [Expert kernels with no idle lanes](#expert-kernels-with-no-idle-lanes) | −1.22 ± 0.11 ms | none |
+| [Dense layers skip the zeros](#dense-layers-skip-the-zeros) | −0.51 ± 0.09 ms | 153 MiB |
 
 ## Expert kernels with no idle lanes
 
@@ -45,11 +45,15 @@ the SSD:
 
 | Kernels | Change per token |
 |---|---:|
-| 768-weight rows | −0.93 ± 0.04 ms |
-| 4,096-weight rows | −0.06 ± 0.03 ms |
-| Both | **−1.22 ± 0.03 ms**, 3.5% of the GPU time |
+| 768-weight rows | −0.93 ± 0.14 ms |
+| 4,096-weight rows | −0.06 ± 0.09 ms |
+| Both | **−1.22 ± 0.11 ms**, 3.5% of the GPU time |
 
-Trimmed means and their standard errors. The rule set before measuring was to keep the change above 0.3 ms.
+Trimmed means, plus or minus two standard errors, found by resampling groups of 10 comparisons. The rule set before measuring was to keep the
+change above 0.3 ms. The gain of the 4,096-weight rows does not show in the model on its own; the table below shows it for the kernel alone.
+
+*Correction, 30 December 2026: this page first gave errors of 0.03 to 0.04 ms. They were one standard error, from a formula that is wrong for a
+trimmed mean. The gains themselves have not changed.*
 
 **Alone.** Ten experts per product, real weights, time given by the GPU, median of 12 passes over 60 products:
 
@@ -86,7 +90,7 @@ are missing. `test-metal-moe-phases` checks this for inputs with no zero, some, 
 ### Measurements
 
 Alone, with real weights and the real positions of the zeros: 289.7 µs → 151.4 µs per layer (−48%). In the model, alternating token by token
-over three launches and 348 comparisons: **−0.51 ± 0.03 ms per token** (trimmed mean, median −0.55), 1.6% of the GPU time.
+over three launches and 348 comparisons: **−0.51 ± 0.09 ms per token** (trimmed mean, two standard errors, median −0.55), 1.6% of the GPU time.
 
 The copy takes 153 MiB, about as much as 2.3 protected slots. `LLAMA_MOE_SPARSE_FFN=0` turns it off. Prompts still use the original weights.
 

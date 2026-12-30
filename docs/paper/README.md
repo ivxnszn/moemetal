@@ -154,7 +154,7 @@ Three things to read in it:
 - **The cache prior brings the most**, because it halves the bytes read, or better. It is also the only change that touches the text.
 
 Changes 8 and 9 are too small to show between launches, which differ by up to 3%. Measured token by token inside one launch, change 8
-saves 1.22 ± 0.03 ms per token (3.5% of the GPU time) and change 9 saves 0.51 ± 0.03 ms (1.6%). For each, 450 tokens of three texts
+saves 1.22 ± 0.11 ms per token (3.5% of the GPU time) and change 9 saves 0.51 ± 0.09 ms (1.6%), with two standard errors. For each, 450 tokens of three texts
 gave the same 256 best words and the same probabilities, byte for byte ([details](../les/nemochonk-kernels.md)).
 
 ### 5.3 When other programs use the memory
@@ -250,6 +250,8 @@ one at a time; lower is better.
 | Read the SSD directly, without the macOS file cache | No double copy in memory | Slower on a quiet Mac: 16.3 tokens/s against 17.3 through the cache, 4 launches each. macOS uses free memory as a second cache |
 | Lookup tables in half precision and signs applied with XOR in the expert kernels | Less work per weight | 11% to 56% slower, depending on the variant |
 | Rank the 262,144 words roughly with a smaller matrix, then compute only the best candidates exactly (as in [SVD-softmax](https://proceedings.neurips.cc/paper/2017/hash/4e2a6330465c8ffcaa696a5a16639176-Abstract.html), Shim et al., 2017) | Less work in the output layer, 3.3 ms per token | Does not keep the text: with 512 dimensions and 2,048 candidates, 1 word out of 400 was lost on the documentation text (0 on the French one). A safety margin that catches the losses would accept only 39% of the tokens of that text |
+| Guess the experts of the first expert layer from the word alone, before the GPU starts, by remembering which experts the same word used last time | 1 to 1.5 ms less per token | −0.8 ± 1.1 ms over 792 comparisons on two texts, below the rule set beforehand (more than two standard errors). The first expert layer waits about 1 ms less, but the whole token does not show it |
+| Compress the expert files without loss | Fewer bytes to read | Not built: the entropy of each byte of the blocks, over 6 layers, is 96.6% of its size, so 3.4% fewer bytes at best, before the cost of decoding |
 | Fewer exchanges between CPU and GPU | Less waiting | 0.13 ms less per token at best, out of 36 |
 | Run the two routers of a layer side by side on the GPU | Shorter GPU time | −0.3 ± 0.5 ms per token over 7 launches each: not shown to help |
 
