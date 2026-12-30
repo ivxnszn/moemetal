@@ -25,6 +25,12 @@ repeated prompt looks faster than it is. Two identical builds differ by up to 3%
 to the next. On the story and the long prompt, both engines generated identical text. In chats
 the text can differ, because prompts are split differently and rounding changes.
 
+**Correction, 30 December 2026.** The writing speeds above were measured while other programs used part of the memory. On the same
+Mac with those programs closed, MoEShift gets faster, because macOS then keeps part of the model in free memory:
+15.7 tok/s on the story (14.1–16.7, five runs), against 16.1 (15.4–16.1) for this preset, which reads around that cache.
+**With exact text, this preset is then hardly faster than MoEShift.** The cache prior below keeps its advantage: 22.7 tok/s at 0.1
+and 25.0 at 0.2. A preset that uses the macOS cache is being measured.
+
 **MoEMetal trades memory for speed.** Two other settings of the same preset, on the story:
 
 | | Speed | Peak engine memory |
@@ -41,7 +47,7 @@ a missing one that scores a little higher. It is off by default. [Measurements a
 | 0.1 | **20.9 tok/s** (+36%) | +0.006 ± 0.009 |
 | 0.2 | **22.9 tok/s** (+49%) | +0.010 ± 0.011 |
 
-Quality was measured on two short texts only. Tests on exercises are still to come.
+Quality was measured on a few short texts, and on 40 easy exercises that all settings solved, exact or not.
 
 To time your own Mac, start the server and run `python3 benchmarks/chat.py --model nemochonk`.
 
