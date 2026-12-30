@@ -23,11 +23,17 @@ a Mac with more memory or a faster SSD.
 | Rank all 262,144 words roughly with a smaller matrix, then compute only the best candidates exactly, as in [SVD-softmax](https://proceedings.neurips.cc/paper/2017/hash/4e2a6330465c8ffcaa696a5a16639176-Abstract.html) | Replay of 400 tokens per text, matrix fitted on the other texts. With 512 dimensions and 2,048 candidates: 1 best word lost on the documentation text, 0 on the French one. The text would no longer be guaranteed |
 | Keep only the 40 best words before the sampling chain, at a temperature above 0 | Same word 400 times out of 400, but 0.09 ms per token saved. Not worth the code |
 | Guess the experts of the first expert layer from the word, before the GPU starts: its last experts, or its embedding passed through the router for a new word | −0.8 ± 1.1 ms per token with 3 reads and −0.4 ± 1.1 with 5, over 792 comparisons each on two texts (two standard errors). About 2 of the 3 reads were useful and the layer waited 1.0 ms less, but the gain on the whole token was not above the noise |
+| Read each expert in 16 parts instead of 4 with a hint to macOS, when several are missing | 10% to 12% faster for 2 to 4 experts read on their own, but **+6.2 ± 0.7 ms per token** in the engine, over 2,076 tokens of three texts. A gain on isolated reads says little about the engine |
+| Treat urgent reads and early reads differently | Nothing better than now, over 970 tokens of two texts: urgent reads in 16 parts +5.2 ± 1.6 ms per token, early reads in 16 parts +2.3 ± 1.6, early reads at a low disk priority +3.0 ± 2.1, early reads in one part +1.1 ± 2.1 |
 | Lossless compression of the expert files | Not built. Order-0 entropy of each byte position of the blocks, 24 experts in each of 6 layers: 96.6% of the size on average, 92.8% in the best matrix |
 | Store experts by column to skip zero inputs | 42% faster on its own, but experts are stored by row in their files. [Details](nemochonk-kernels.md#next) |
 | Draft several tokens at once | Not built: this GGUF has no draft layers. A replay of recorded routes needs 1.7 times as many experts for two tokens, and twice the reads |
 
 ## Measuring small gains
+
+What works best here: replay the same text once per version, and rotate the versions at every token. Each token is then measured in every
+version with the same experts to read, and each version runs in every launch, so both effects cancel out. The two read tests above were done this way.
+Their errors are twice the standard error between groups of consecutive tokens. macOS was analysing photos in the background during part of these runs.
 
 Comparing the tokens of two launches pairwise gives a narrow interval that means little: two
 launches of the same binary differed by 2 ms per token (3%), with an apparent error of 0.2 ms.
