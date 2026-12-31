@@ -2,7 +2,7 @@
 
 *Technical report of the MoEMetal project, 30 December 2026. Every number here was measured on one Mac. Speeds and quality can be
 recomputed from [the data](data) with [figures.py](figures.py); GPU times come from [the notes on the kernels](../les/nemochonk-kernels.md).
-It has not been peer reviewed.*
+It has not been peer reviewed. Corrected on 31 December: the versions with 6 slots ran without change 9, which the text did not say.*
 
 **Summary.** We start from MoEShift, on an M3 Pro with 18 GB. On a quiet Mac and with the same text to the last character, MoEMetal
 writes 18.2 tokens per second instead of 16.4 (+11%), and 16.4 instead of 14.2 (+16%) when another program holds 2 GiB. An optional bonus for experts
@@ -114,12 +114,12 @@ predictions, on the 256 most likely tokens. The error is twice the standard erro
 | Version | Tokens/s | Range | Change | Read from SSD | Peak memory | Same text |
 |---|---:|---:|---:|---:|---:|---|
 | MoEShift, its own settings | 16.4 | 15.9–16.6 | | 81 GiB | 1.7 GiB | yes |
-| MoEMetal, 6 slots | 18.1 | 17.9–18.1 | +10% | 84 GiB | 1.8 GiB | yes |
+| MoEMetal, 6 slots, no change 9 | 18.1 | 17.9–18.1 | +10% | 84 GiB | 1.8 GiB | yes |
 | **MoEMetal, 65 slots (preset)** | **18.2** | 17.7–18.3 | **+11%** | 95 GiB | 5.9 GiB | yes |
 | 65 slots, cache prior 0.1 | 24.5 | 24.2–24.5 | +49% | 46 GiB | 5.9 GiB | no |
 | 65 slots, cache prior 0.2 | 26.4 | 26.4–26.7 | +61% | 32 GiB | 5.9 GiB | no |
 
-800 tokens of a story, 3 launches each, all changes included, on a quiet Mac, on battery. The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
+800 tokens of a story, 3 launches each, all changes included except change 9 with 6 slots, on a quiet Mac, on battery. The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
 
 **With exact text on a quiet Mac, the large cache is not what makes the difference.** 6 and 65 slots are within the noise, probably because macOS keeps in
 free memory what the engine does not. The large cache pays when other programs use the memory (section 5.3), and with the prior, which only favors
@@ -170,14 +170,14 @@ A program holds 2 GiB of random data and reads it again every 2 seconds. 3 launc
 The advantage over MoEShift remains. We had decided beforehand that the macOS cache would become the preset if it was at most 3% slower than
 direct reads here. It is 1% slower, within the noise.
 
-A last series, with all changes included, compares the two sizes of the cache in the same conditions. 3 launches each, same text:
+A last series compares our two presets in the same conditions: 65 slots with all changes, and 6 slots without change 9, as on smaller Macs. 3 launches each, same text:
 
 | Version | Tokens/s | Range | Peak memory |
 |---|---:|---:|---:|
-| MoEMetal, 6 slots | 15.6 | 15.5–15.6 | 1.8 GiB |
+| MoEMetal, 6 slots, no change 9 | 15.6 | 15.5–15.6 | 1.8 GiB |
 | MoEMetal, 65 slots | 16.6 | 16.5–16.6 | 5.9 GiB |
 
-6 slots are 6% slower. We had decided beforehand to consider them for the preset only if they lost at most 3%, so it keeps 65. More than 2 GiB in use was not measured.
+6 slots are 6% slower. Change 9 explains about 1% of it, from its 0.5 ms per token. We had decided beforehand to consider them for the preset only if they lost at most 3%, so it keeps 65. More than 2 GiB in use was not measured.
 
 ### 5.4 Waiting in a chat
 
