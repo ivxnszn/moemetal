@@ -2569,8 +2569,9 @@ install_timing start_demand(
         std::map<std::string, int> files; // Those of fd_for() can bypass the file cache during prompts.
         std::vector<int32_t> experts;     // Those most tokens are expected to choose come first.
         std::vector<uint8_t> brought;     // Which of them were not in the file cache before.
-        std::vector<uint8_t *> spent;     // Those of the layer before, already copied, to drop from the file cache.
+        std::vector<iovec> spent;         // Those of the layer before, already copied, to drop from the file cache.
         uint8_t * source = nullptr;       // Mapping of the experts of the target layer.
+        size_t stride = 0;                // Their size, which changes from layer to layer.
         std::atomic<size_t> next{0}, dropped{0};
         std::atomic<bool> stop{false};
         uint64_t steps = 0;               // Value of n_decode_step at the last prompt.
@@ -2582,15 +2583,14 @@ install_timing start_demand(
         dispatch_group_wait(ahead.readers, DISPATCH_TIME_FOREVER);
     }
 
-    void start_ahead(const layer_state & target, const std::vector<int32_t> & predicted, int n_rows) {
+    void start_ahead(const layer_state & target, const std::vector<int32_t> & predicted) {
         stop_ahead();
         // In a chat, the file cache still holds many experts of the last answer that the next layers need, and new pages would push them out.
         // So the pages read ahead for the layer that has just copied its experts leave their place to those of the next layer.
-        // From 300 tokens on, this no longer saves time, and the next answer starts with fewer experts in memory.
         const size_t base = target.pack_base, stride = target.pack_stride, page = getpagesize();
         ahead.spent.clear();
-        for (size_t i = 0; ahead.chat && n_rows <= 256 && ahead.source && i < ahead.brought.size(); ++i) {
-            if (ahead.brought[i]) ahead.spent.push_back(ahead.source + ahead.experts[i]*stride);
+        for (size_t i = 0; ahead.chat && ahead.source && i < ahead.brought.size(); ++i) {
+            if (ahead.brought[i]) ahead.spent.push_back({ahead.source + ahead.experts[i]*ahead.stride, ahead.stride});
         }
         ahead.brought.clear();
         ahead.dropped = 0;
@@ -2605,12 +2605,13 @@ install_timing start_demand(
         if (fd < 0) return;
         const bool mapped = target.source && target.dec_pack_base == base && target.dec_pack_stride == stride && base % page == 0 && stride % page == 0;
         ahead.source = mapped ? target.source + base : nullptr;
+        ahead.stride = stride;
         ahead.brought.assign(ahead.experts.size(), 0);
         ahead.next = 0;
         ahead.stop = false;
         for (int i = 0; i < 4; ++i) {
             dispatch_group_async(ahead.readers, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-                for (size_t k; (k = ahead.dropped++) < ahead.spent.size();) msync(ahead.spent[k], stride, MS_INVALIDATE);
+                for (size_t k; (k = ahead.dropped++) < ahead.spent.size();) msync(ahead.spent[k].iov_base, ahead.spent[k].iov_len, MS_INVALIDATE);
                 std::vector<uint8_t> unused(stride);
                 std::vector<char> present(stride/page);
                 while (!ahead.stop) {
@@ -3349,7 +3350,7 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
     pimpl->adaptive_decode = decode;
 #ifdef __APPLE__
     if (!decode) {
-        pimpl->ahead.chat  = pimpl->n_decode_step - pimpl->ahead.steps >= 32; // Fewer tokens leave too few experts behind.
+        pimpl->ahead.chat  = pimpl->n_decode_step - pimpl->ahead.steps >= 32; // Counts the tokens of short messages too. Fewer leave too few experts behind.
         pimpl->ahead.steps = pimpl->n_decode_step;
         pimpl->ahead.brought.clear();
     }
@@ -3713,8 +3714,9 @@ void llama_moe_slot_runtime::process(
         }
 
         int32_t slot = -1;
-        // Same slots as when whole layers are read: above 2,048 tokens, their order can decide which experts the CPU computes.
-        if (state.prompt_pack && !window_mode && pimpl->n_slots == pimpl->n_expert) slot = expert;
+        // From 2,048 tokens on, same slots as when whole layers are read: their order can decide which experts the CPU computes.
+        // A shorter prompt fills the first slots instead: using them all takes up to 1.3 GiB more.
+        if (state.prompt_pack && !window_mode && n_rows >= 2048 && pimpl->n_slots == pimpl->n_expert) slot = expert;
         if (window_mode && state.protected_cache.enabled()) {
             slot = state.protected_cache.miss(state.slot_to_expert, state.slot_age, requested, keep, router_prefetch() > 0);
             if (slot < 0 && state.spill && n_rows > 1) {
@@ -3874,7 +3876,7 @@ void llama_moe_slot_runtime::process(
     if (!window_mode && lookahead_pred && next >= 0 && pimpl->prompt_ahead(n_rows)) {
         std::vector<int32_t> predicted;
         pimpl->read_i32_ids(lookahead_pred, predicted);
-        pimpl->start_ahead(pimpl->layers[next], predicted, (int) n_rows);
+        pimpl->start_ahead(pimpl->layers[next], predicted);
     }
     if (window_mode && state.decode_pack && pimpl->demand_next_layer >= 0) {
         pimpl->queue_predictions(pimpl->demand_next_layer, pimpl->demand_next);
