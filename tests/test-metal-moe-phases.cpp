@@ -331,10 +331,17 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
     std::vector<int> held(slots);
     for (int round = 0; round < 12; ++round) {
         // Every slot at first, then three at a time, as when experts are evicted.
+        std::vector<int> changed;
+        std::vector<void *> lent;
         for (int k = 0; k < (round ? 3 : slots); ++k) {
             const int slot = round ? (5*round + k) % slots : k;
             held[slot] = (seed = seed*1664525u + 1013904223u) % experts;
-            les_lend_set(lender, slot, pages + held[slot]*stride);
+            changed.push_back(slot);
+            lent.push_back(pages + held[slot]*stride);
+        }
+        std::vector<void *> replaced(changed.size());
+        les_lend_set(lender, changed.data(), lent.data(), (int) changed.size(), replaced.data());
+        for (const int slot : changed) {
             if (!les_lend_holds(lender, slot, pages + held[slot]*stride) ||
                 les_lend_holds(lender, slot, pages + (held[slot] + 1)*stride)) throw std::runtime_error("lent slot mixed up");
             ggml_backend_tensor_set(copied, file.data() + held[slot]*stride, slot*stride, stride);
@@ -360,6 +367,7 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
                 if (none != (phase == GGML_MOE_PHASE_MISSING && !pending)) throw std::runtime_error("lent expert test compares nothing");
             }
         }
+        les_lend_retire(lender, replaced.data(), (int) replaced.size());
     }
     les_lend_clear(lender);
     if (les_lend_holds(lender, 0, pages + held[0]*stride)) throw std::runtime_error("a cleared slot still holds an expert");

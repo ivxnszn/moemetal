@@ -1,6 +1,8 @@
 #include "bridge.h"
 #include "ggml-metal-device.h"
 #import <Metal/Metal.h>
+#include <atomic>
+#include <memory>
 #include <mutex>
 #include <unordered_map>
 #include <map>
@@ -66,6 +68,7 @@ struct lender {
     id set = nil; // MTLResidencySet
     size_t stride = 0;
     std::vector<id<MTLBuffer>> lent;
+    std::unique_ptr<std::atomic<const void *>[]> held; // Read without the mutex, which is kept while an expert comes from the SSD.
     std::mutex mutex;
 };
 static std::mutex lenders_mutex;
@@ -88,6 +91,7 @@ void * les_lend_create(void * base, size_t stride, int slots) {
         l->set = set;
         l->stride = stride;
         l->lent.assign(slots, nil);
+        l->held.reset(new std::atomic<const void *>[slots]());
         std::lock_guard<std::mutex> lock(lenders_mutex);
         lenders[(const char *) base] = l;
         return l;
@@ -95,30 +99,42 @@ void * les_lend_create(void * base, size_t stride, int slots) {
     return nullptr;
 }
 
-void les_lend_set(void * handle, int slot, void * expert) {
+void les_lend_set(void * handle, const int * slots, void * const * experts, int n, void ** replaced) {
     if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
         auto * l = static_cast<lender *>(handle);
-        id<MTLBuffer> buffer = [l->table.device newBufferWithBytesNoCopy:expert length:l->stride
-            options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked deallocator:nil];
-        if (!buffer) abort();
+        std::vector<id<MTLBuffer>> buffers(n);
+        for (int i = 0; i < n; ++i) {
+            buffers[i] = [l->table.device newBufferWithBytesNoCopy:experts[i] length:l->stride
+                options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked deallocator:nil];
+            if (!buffers[i]) abort();
+        }
         std::lock_guard<std::mutex> lock(l->mutex);
         id<MTLResidencySet> set = l->set;
-        id<MTLBuffer> old = l->lent[slot];
-        if (old) [set removeAllocation:old];
-        [set addAllocation:buffer];
+        for (auto buffer : buffers) [set addAllocation:buffer];
         [set commit];
         [set requestResidency];
-        ((uint64_t *) l->table.contents)[slot] = buffer.gpuAddress;
-        l->lent[slot] = buffer;
-        [old release];
+        for (int i = 0; i < n; ++i) {
+            ((uint64_t *) l->table.contents)[slots[i]] = buffers[i].gpuAddress;
+            replaced[i] = l->lent[slots[i]];
+            l->lent[slots[i]] = buffers[i];
+            l->held[slots[i]].store(experts[i], std::memory_order_release);
+        }
+    }
+}
+
+void les_lend_retire(void * handle, void * const * replaced, int n) {
+    if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
+        auto * l = static_cast<lender *>(handle);
+        std::lock_guard<std::mutex> lock(l->mutex);
+        id<MTLResidencySet> set = l->set;
+        for (int i = 0; i < n; ++i) if (replaced[i]) [set removeAllocation:(id<MTLBuffer>) replaced[i]];
+        [set commit];
+        for (int i = 0; i < n; ++i) [(id<MTLBuffer>) replaced[i] release];
     }
 }
 
 int les_lend_holds(void * handle, int slot, const void * expert) {
-    auto * l = static_cast<lender *>(handle);
-    std::lock_guard<std::mutex> lock(l->mutex);
-    id<MTLBuffer> buffer = l->lent[slot];
-    return buffer && buffer.contents == expert;
+    return static_cast<lender *>(handle)->held[slot].load(std::memory_order_acquire) == expert;
 }
 
 void les_lend_clear(void * handle) {
@@ -128,6 +144,7 @@ void les_lend_clear(void * handle) {
         [(id<MTLResidencySet>) l->set removeAllAllocations];
         [(id<MTLResidencySet>) l->set commit];
         for (auto & buffer : l->lent) { [buffer release]; buffer = nil; }
+        for (size_t i = 0; i < l->lent.size(); ++i) l->held[i].store(nullptr, std::memory_order_release);
         memset(l->table.contents, 0, l->table.length);
     }
 }
