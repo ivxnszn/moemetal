@@ -229,7 +229,8 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         "LLAMA_GPU_KEEPALIVE", "LLAMA_MOE_DECODE_WINDOW", "LLAMA_MOE_LOOKAHEAD_PREFETCH",
         "LLAMA_MOE_PREFETCH_READ", "LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH",
         "LLAMA_MOE_F_NOCACHE", "LLAMA_MOE_PREFILL_PIPELINE", "LLAMA_MOE_PROTECTED_SLOTS", "LLAMA_MOE_QUIET",
-        "LLAMA_MOE_ROUTER_PREFETCH", "LLAMA_MOE_CACHE_PRIOR", "LLAMA_MOE_SPARSE_FFN", "LLAMA_MOE_LEND"};
+        "LLAMA_MOE_ROUTER_PREFETCH", "LLAMA_MOE_CACHE_PRIOR", "LLAMA_MOE_SPARSE_FFN", "LLAMA_MOE_LEND",
+        "LLAMA_MOE_PROMPT_AHEAD"};
     for (const auto & entry : models.items()) {
         scalar(entry.key());
         check_keys(entry.value(), {"args", "env"});
@@ -246,6 +247,11 @@ void validate_config(const json & config, const std::filesystem::path & base, st
             const auto count = scalar(env.at("LLAMA_MOE_ROUTER_PREFETCH"));
             require(count.size() <= 2 && !count.empty() && count.find_first_not_of("0123456789") == std::string::npos &&
                 std::stoi(count) <= 16, "LLAMA_MOE_ROUTER_PREFETCH must be an integer in 0..16");
+        }
+        if (env.contains("LLAMA_MOE_PROMPT_AHEAD")) {
+            const auto count = scalar(env.at("LLAMA_MOE_PROMPT_AHEAD"));
+            require(count.size() <= 5 && !count.empty() && count.find_first_not_of("0123456789") == std::string::npos,
+                "LLAMA_MOE_PROMPT_AHEAD must be a number of tokens in 0..99999");
         }
         if (env.contains("LLAMA_MOE_CACHE_PRIOR")) {
             const auto bonus = scalar(env.at("LLAMA_MOE_CACHE_PRIOR"), true);

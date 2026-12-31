@@ -66,6 +66,8 @@ public:
     /// 下次 process() / llama_decode 会自动再包。页内容作废，必须清 LRU。
     void park_expert_memory();
     void ensure_unparked();
+    // Batches of this size read the likely experts of the next layer while the GPU computes, so their graph must predict them.
+    bool prompt_ahead(int n_tokens) const;
     // Stops the engine if the GPU read an expert that was not in memory. Call it once the GPU is done, before using its results.
     void check_lent() const;
     void start_prefill(int n_tokens);
