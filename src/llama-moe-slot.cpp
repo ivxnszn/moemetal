@@ -1098,6 +1098,12 @@ install_timing start_demand(
                     read_expert_directv(layers[(size_t) layer], expert, slot);
                 }
             });
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        const char * prompt_ahead = std::getenv("LLAMA_MOE_PROMPT_AHEAD");
+        if (model.arch == LLM_ARCH_NEMOCHONK && n_enabled > 0 && n_pack_ok == n_enabled) {
+            prompt_ahead_max = prompt_ahead ? std::atoi(prompt_ahead) : direct_decode() ? 0 : 2048;
+        }
+#endif
         resolve_decode_window();
         if (std::getenv("LLAMA_MOE_MATMUL_SPLIT")) {
             throw std::runtime_error("LLAMA_MOE_MATMUL_SPLIT was removed; use the Metal resident/missing pipeline");
@@ -1636,6 +1642,11 @@ install_timing start_demand(
     }
 
     ~impl() {
+#ifdef __APPLE__
+        stop_ahead();
+        for (const auto & file : ahead.files) if (file.second >= 0) close(file.second);
+        dispatch_release(ahead.readers);
+#endif
         join_demand();
 #ifdef GGML_USE_METAL
 #ifdef __APPLE__
@@ -2262,7 +2273,7 @@ install_timing start_demand(
     void prepare_packs() {
         const bool nemo = model.arch == LLM_ARCH_NEMOCHONK;
         if (n_slots != n_expert || model.hparams.n_expert_used != (nemo ? 10 : 8) || prewarm_enabled ||
-            !prefill_pipeline_enabled(1024, true) || decode_aliases || !std::getenv("LLAMA_LES_DECODE_BANK") ||
+            !prefill_pipeline_enabled(INT_MAX, true) || decode_aliases || !std::getenv("LLAMA_LES_DECODE_BANK") ||
             std::stoul(std::getenv("LLAMA_LES_DECODE_BANK")) != 0) return;
         auto buffers = expert_buffers();
         if (buffers.size() != 1) return;
@@ -2399,10 +2410,18 @@ install_timing start_demand(
         }
     }
 
+    // Largest batch of a prompt that reads its likely experts ahead (LLAMA_MOE_PROMPT_AHEAD, 0 to turn it off).
+    // Larger ones choose nearly all the experts: reading whole layers is as fast on an M3 Pro at 2,560 tokens, and faster at 3,000.
+    int prompt_ahead_max = 0;
+
+    bool prompt_ahead(int n_rows) const {
+        return n_rows > 1 && n_rows <= prompt_ahead_max && lookahead.enabled;
+    }
+
     bool prefill_pipeline_enabled(int n_rows, bool packing = false) const {
 #if defined(__APPLE__) && TARGET_OS_OSX
         const int min_rows = model.arch == LLM_ARCH_INKLING2_LOOP ? 512 : 1024;
-        if (!llm_arch_supports_les(model.arch) || n_rows < min_rows) {
+        if (!llm_arch_supports_les(model.arch) || n_rows < min_rows || prompt_ahead(n_rows)) {
             return false;
         }
         const char * value = std::getenv("LLAMA_MOE_PREFILL_PIPELINE");
@@ -2540,6 +2559,49 @@ install_timing start_demand(
         t.wall_ns = now_ns() - start;
         return t;
     }
+
+#ifdef __APPLE__
+    // While the GPU computes a layer of a prompt, the SSD would wait. The likely experts of the next layer are read into the macOS file
+    // cache instead. That layer then reads all its experts as usual, so a wrong guess costs time, never a wrong result.
+    // The first tokens of the answer also find many of their experts there. The idea comes from boris-timofeenko/moeshift.
+    struct {
+        dispatch_group_t readers = dispatch_group_create();
+        std::map<std::string, int> files; // Those of fd_for() can bypass the file cache during prompts.
+        std::vector<int32_t> experts;     // Those most tokens are expected to choose come first.
+        std::atomic<size_t> next{0};
+        std::atomic<bool> stop{false};
+    } ahead;
+
+    void stop_ahead() {
+        ahead.stop = true;
+        dispatch_group_wait(ahead.readers, DISPATCH_TIME_FOREVER);
+    }
+
+    void start_ahead(const layer_state & target, const std::vector<int32_t> & predicted) {
+        stop_ahead();
+        std::vector<int> votes(n_expert, 0);
+        for (const int32_t e : predicted) if (e >= 0 && e < n_expert) ++votes[e];
+        ahead.experts.clear();
+        for (int32_t e = 0; e < n_expert; ++e) if (votes[e]) ahead.experts.push_back(e);
+        std::stable_sort(ahead.experts.begin(), ahead.experts.end(), [&](int32_t a, int32_t b) { return votes[a] > votes[b]; });
+        const auto file = ahead.files.try_emplace(target.pack_path, -1).first;
+        if (file->second < 0) file->second = open(target.pack_path.c_str(), O_RDONLY | O_CLOEXEC);
+        const int fd = file->second;
+        if (fd < 0) return;
+        ahead.next = 0;
+        ahead.stop = false;
+        const size_t base = target.pack_base, stride = target.pack_stride;
+        for (int i = 0; i < 4; ++i) {
+            dispatch_group_async(ahead.readers, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                std::vector<uint8_t> unused(stride);
+                while (!ahead.stop) {
+                    const size_t k = ahead.next++;
+                    if (k >= ahead.experts.size() || pread(fd, unused.data(), stride, base + ahead.experts[k]*stride) < 0) break;
+                }
+            });
+        }
+    }
+#endif
 
     install_timing install_pending(layer_state & state, const std::vector<pending_install> & pending,
                                    bool window_mode) {
@@ -3034,6 +3096,9 @@ install_timing start_demand(
     }
 
     void park_expert_memory() {
+#ifdef __APPLE__
+        stop_ahead();
+#endif
         join_demand();
         stop_prefill_read();
         resize_prompt(false);
@@ -3117,6 +3182,10 @@ void llama_moe_slot_runtime::map_custom_lookahead(
     const int64_t t0 = now_ns();
     data->runtime->process(data->layer, a, dst, b);
     data->runtime->add_process_ns(now_ns() - t0);
+}
+
+bool llama_moe_slot_runtime::prompt_ahead(int n_tokens) const {
+    return pimpl->prompt_ahead(n_tokens);
 }
 
 void llama_moe_slot_runtime::check_lent() const {
@@ -3212,6 +3281,9 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
     if (!adaptive_phase_change(decode)) return;
     if (!llm_arch_supports_les(pimpl->model.arch) || pimpl->decode_window <= 0)
         throw std::runtime_error("adaptive LES requires a supported MoE with decode windows");
+#ifdef __APPLE__
+    pimpl->stop_ahead();
+#endif
     pimpl->join_demand();
     pimpl->lookahead.drain();
     pimpl->stop_prefill_read();
@@ -3283,6 +3355,9 @@ void llama_moe_slot_runtime::ensure_unparked() {
 }
 
 void llama_moe_slot_runtime::start_prefill(int n_tokens) {
+#ifdef __APPLE__
+    pimpl->stop_ahead();
+#endif
     if (pimpl->model.arch != LLM_ARCH_NEMOCHONK || !pimpl->prompt_bytes ||
         !pimpl->prefill_pipeline_enabled(n_tokens)) return;
     pimpl->stop_prefill_read();
@@ -3607,6 +3682,8 @@ void llama_moe_slot_runtime::process(
         }
 
         int32_t slot = -1;
+        // Same slots as when whole layers are read: above 2,048 tokens, their order can decide which experts the CPU computes.
+        if (state.prompt_pack && !window_mode && pimpl->n_slots == pimpl->n_expert) slot = expert;
         if (window_mode && state.protected_cache.enabled()) {
             slot = state.protected_cache.miss(state.slot_to_expert, state.slot_age, requested, keep, router_prefetch() > 0);
             if (slot < 0 && state.spill && n_rows > 1) {
@@ -3749,6 +3826,7 @@ void llama_moe_slot_runtime::process(
         pimpl->plan_early(pimpl->layers[next], pred, router_prefetch(), early);
     }
     demand = demand || !joined.empty();
+    if (!window_mode) pimpl->ahead.stop = true; // The router has chosen: the SSD is for its experts now.
 #endif
     const llama_moe_slot_runtime::impl::install_timing timing =
         demand
@@ -3762,6 +3840,11 @@ void llama_moe_slot_runtime::process(
             : pimpl->install_pending(state, pending, window_mode);
 #if defined(__APPLE__) && defined(GGML_USE_METAL)
     if (!demand) pimpl->launch_early(std::move(early));
+    if (!window_mode && lookahead_pred && next >= 0 && pimpl->prompt_ahead(n_rows)) {
+        std::vector<int32_t> predicted;
+        pimpl->read_i32_ids(lookahead_pred, predicted);
+        pimpl->start_ahead(pimpl->layers[next], predicted);
+    }
     if (window_mode && state.decode_pack && pimpl->demand_next_layer >= 0) {
         pimpl->queue_predictions(pimpl->demand_next_layer, pimpl->demand_next);
     }

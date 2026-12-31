@@ -1547,7 +1547,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
         //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
     }
 
-    // Overlap the first packed read with Nano's three initial dense layers.
+    // For large batches, overlap the first packed read with Nano's three initial dense layers.
     if (moe_slots && model.arch == LLM_ARCH_NEMOCHONK && ubatch.n_tokens > 1) {
         ggml_backend_sched_synchronize(sched.get());
         moe_slots->start_prefill(ubatch.n_tokens);

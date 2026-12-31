@@ -236,7 +236,8 @@ llama_model_nemochonk::graph::graph(const llama_model & model, const llm_graph_p
         const bool early_route = shortcut && moe_slots && moe_decode_phase && n_tokens == 1;
         if (early_route) ggml_build_forward_expand(gf, shortcut);
         // What the router of the next expert layer would see if nothing changed until then.
-        const int next = early_route && moe_slots->router_prefetch() ? moe_slots->next_expert_layer(il) : -1;
+        const bool guess = shortcut && moe_slots && (early_route ? moe_slots->router_prefetch() > 0 : !moe_decode_phase && moe_slots->prompt_ahead(n_tokens));
+        const int next = guess ? moe_slots->next_expert_layer(il) : -1;
         ggml_tensor * incoming = nullptr;
         if (next >= 0) {
             incoming = read(model.layers[next].hc_moe_read, model.layers[next].ffn_pre_exp_norm, next);
@@ -268,7 +269,7 @@ llama_model_nemochonk::graph::graph(const llama_model & model, const llm_graph_p
                     auto * scores = build_lora_mm(model.layers[next].ffn_gate_inp, incoming);
                     if (!hparams.router_bias_on_logits) scores = ggml_sigmoid(ctx0, scores);
                     scores = ggml_add(ctx0, scores, model.layers[next].ffn_exp_probs_b);
-                    if (auto * prior = n_outputs > 0 ? moe_slots->cache_prior(ctx0, next) : nullptr) {
+                    if (auto * prior = early_route && n_outputs > 0 ? moe_slots->cache_prior(ctx0, next) : nullptr) {
                         scores = ggml_add(ctx0, scores, prior);
                     }
                     auto * pred = ggml_cont(ctx0, ggml_argsort_top_k(ctx0, scores, llama_moe_slot_runtime::router_prefetch_width));
