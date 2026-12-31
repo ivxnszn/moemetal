@@ -2638,7 +2638,7 @@ int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu
     GGML_ASSERT(ne13 == 1);
 
     size_t inside = 0;
-    void * lent = les_lend_lookup(op->src[0]->data, &inside);
+    void * lent = les_lend_lookup(op->src[0]->data, ne02, &inside);
     ggml_metal_buffer_id bid_src0 = lent ? ggml_metal_buffer_id{lent, 0} : ggml_metal_get_buffer_id(op->src[0]);
     ggml_metal_buffer_id bid_src1 = ggml_metal_get_buffer_id(op->src[1]);
     ggml_metal_buffer_id bid_src2 = ctx->qwen4 && op->op_params[GGML_MOE_PHASE_PARAM]

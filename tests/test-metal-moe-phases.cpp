@@ -296,6 +296,10 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
     ggml_backend_buffer_clear(bank.get(), 0);
     void * lender = les_lend_create(empty->data, stride, slots);
     if (!lender) return; // Before macOS 15.
+    size_t inside = 0;
+    const auto * second = (const uint8_t *) empty->data + up_bytes;
+    if (!les_lend_lookup(second, slots, &inside) || inside != up_bytes || les_lend_lookup(second, 512, &inside) ||
+        les_lend_lookup((const uint8_t *) empty->data + stride, slots, &inside)) throw std::runtime_error("lent tensor not recognized");
 
     ggml_context_ptr ctx(ggml_init({1024*1024, nullptr, true}));
     auto * ids = ggml_new_tensor_2d(ctx.get(), GGML_TYPE_I32, used, 1);

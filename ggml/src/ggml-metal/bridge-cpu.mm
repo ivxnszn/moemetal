@@ -150,12 +150,12 @@ void les_lend_destroy(void * handle) {
     delete l;
 }
 
-void * les_lend_lookup(const void * data, size_t * offset) {
+void * les_lend_lookup(const void * data, int slots, size_t * offset) {
     std::lock_guard<std::mutex> lock(lenders_mutex);
     auto it = lenders.upper_bound((const char *) data);
     if (it == lenders.begin()) return nullptr;
     --it;
     // The tensors of a layer start inside its first slot.
     *offset = (const char *) data - it->first;
-    return *offset < it->second->stride ? it->second->table : nullptr;
+    return *offset < it->second->stride && slots == (int) it->second->lent.size() ? it->second->table : nullptr;
 }

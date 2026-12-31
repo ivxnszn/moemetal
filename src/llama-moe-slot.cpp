@@ -2280,7 +2280,7 @@ install_timing start_demand(
 #ifdef GGML_USE_METAL
                     const char * lend = std::getenv("LLAMA_MOE_LEND");
                     const size_t page = getpagesize();
-                    if (nemo && lend && std::atoi(lend) && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
+                    if (nemo && lend && std::atoi(lend) && st.window_width < n_expert && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
                         st.lender = les_lend_create(st.decode_pack, st.dec_pack_stride, st.window_width);
                         lent_layers += st.lender != nullptr;
                     }
@@ -3531,7 +3531,9 @@ void llama_moe_slot_runtime::process(
                     state.slot_to_expert, state.slot_age, requested, keep);
             slots[pos] = state.expert_to_slot[expert];   // 已驻留，无需读取
 #if defined(__APPLE__) && defined(GGML_USE_METAL)
-            if (window_mode && state.lender && !les_lend_holds(state.lender, slots[pos],
+            const bool reading = std::any_of(pending.begin(), pending.end(),
+                [&](const impl::pending_install & p) { return p.expert == expert; });
+            if (window_mode && state.lender && !reading && !les_lend_holds(state.lender, slots[pos],
                     state.source + state.dec_pack_base + size_t(expert)*state.dec_pack_stride))
                 GGML_ABORT("layer %d: slot %d does not hold expert %d", layer, slots[pos], expert);
 #endif
