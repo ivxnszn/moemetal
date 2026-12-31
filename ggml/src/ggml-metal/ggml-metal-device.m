@@ -1734,6 +1734,13 @@ struct ggml_metal_buffer_id ggml_metal_buffer_get_columns(ggml_metal_buffer_t bu
                     }
                 }
             });
+            // Only prompts still read the original. Outside the residency sets, its pages can leave memory, and Metal
+            // brings them back for the work that binds it. A buffer that holds other tensors stays as it is.
+            if (buf->rset && buf->all_size < 2*ggml_nbytes(t)) {
+                ggml_metal_device_rsets_rm(buf->dev, buf->rset);
+                ggml_metal_buffer_rset_free(buf);
+                buf->rset = nil;
+            }
         }
     }
     if (buf->columns[i].copy) {
