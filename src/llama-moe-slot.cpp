@@ -532,28 +532,10 @@ struct llama_moe_slot_runtime::impl {
             if (source) munmap(source, source_size);
         }
 
-        bool resident(size_t offset, size_t bytes) const {
-            static const size_t page = getpagesize();
-            char status[513];
-            const size_t count = (bytes + page - 1)/page;
-            return count <= sizeof(status) && mincore(source + offset, bytes, status) == 0 &&
-                std::all_of(status, status + count, [](char p) { return p & MINCORE_INCORE; });
-        }
-
-        // Brings the pages of an expert into the file cache, then hands these same pages to the GPU.
+        // Hands the pages of an expert to the GPU. Residency brings in the missing ones, faster once the read is announced.
         void lend(int fd, int slot, size_t offset, size_t bytes) const {
-            if (!resident(offset, bytes)) {
-                struct radvisory hint = { (off_t) offset, (int) bytes };
-                fcntl(fd, F_RDADVISE, &hint);
-                static const size_t page = getpagesize();
-                auto touch = [&](size_t i) {
-                    const volatile uint8_t * p = source + offset;
-                    for (size_t at = i*bytes/4/page*page; at < (i+1)*bytes/4; at += page) (void) p[at];
-                };
-                dispatch_apply_f(4, DISPATCH_APPLY_AUTO, &touch, [](void * ctx, size_t i) {
-                    (*static_cast<decltype(touch) *>(ctx))(i);
-                });
-            }
+            struct radvisory hint = { (off_t) offset, (int) bytes };
+            fcntl(fd, F_RDADVISE, &hint);
 #ifdef GGML_USE_METAL
             les_lend_set(lender, slot, source + offset);
 #else
