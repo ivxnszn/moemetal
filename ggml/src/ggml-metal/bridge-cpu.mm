@@ -79,6 +79,10 @@ void * les_lend_create(void * base, size_t stride, int slots) {
         ggml_metal_device_t dev = ggml_metal_device_get(0);
         id<MTLDevice> device = (id<MTLDevice>) ggml_metal_device_get_obj(dev);
         if (!device || slots <= 0) return nullptr;
+        {
+            std::lock_guard<std::mutex> lock(lenders_mutex);
+            if (lenders.size() >= 32) return nullptr; // The most residency sets that a queue takes.
+        }
         MTLResidencySetDescriptor * desc = [[MTLResidencySetDescriptor alloc] init];
         desc.initialCapacity = slots;
         id<MTLResidencySet> set = [device newResidencySetWithDescriptor:desc error:nil];

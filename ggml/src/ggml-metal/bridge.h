@@ -10,7 +10,7 @@ __attribute__((visibility("default"))) void les_io_register(void * ticket, void 
 __attribute__((visibility("default"))) uint64_t les_io_begin(void * ticket);
 __attribute__((visibility("default"))) void les_io_signal(void * ticket, uint64_t value);
 // Slots whose experts stay in the pages of their file. Each expert gets its own Metal buffer, without a copy.
-// The caller makes sure that the GPU is done with a slot before it changes.
+// The caller makes sure that the GPU is done with a slot before it changes. Null before macOS 15, or past 32 lenders.
 __attribute__((visibility("default"))) void * les_lend_create(void * base, size_t stride, int slots);
 __attribute__((visibility("default"))) void les_lend_destroy(void * lender);
 // Returns once the experts are in memory, with the buffers they replace. Give those back to les_lend_retire after telling the GPU

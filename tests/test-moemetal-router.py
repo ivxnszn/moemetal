@@ -424,7 +424,7 @@ class RouterTest(RouterFixture):
 
     def test_reject_removed_configuration(self):
         self.stop()
-        for category, key, value in (("args", "parallel", 1), ("env", "LLAMA_MOE_F_NOCACHE", 2),
+        for category, key, value in (("args", "parallel", 1), ("env", "LLAMA_MOE_F_NOCACHE", 2), ("env", "LLAMA_MOE_LEND", 2),
                                      ("env", "LLAMA_MOE_ROUTER_PREFETCH", 17), ("env", "LLAMA_MOE_ROUTER_PREFETCH", "x"),
                                      ("env", "LLAMA_MOE_CACHE_PRIOR", 1.5), ("env", "LLAMA_MOE_CACHE_PRIOR", "0.1x"),
                                      ("env", "LLAMA_MOE_PROTECTED_POLICY", "demand-lrfu")):

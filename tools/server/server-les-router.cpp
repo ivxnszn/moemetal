@@ -229,7 +229,7 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         "LLAMA_GPU_KEEPALIVE", "LLAMA_MOE_DECODE_WINDOW", "LLAMA_MOE_LOOKAHEAD_PREFETCH",
         "LLAMA_MOE_PREFETCH_READ", "LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH",
         "LLAMA_MOE_F_NOCACHE", "LLAMA_MOE_PREFILL_PIPELINE", "LLAMA_MOE_PROTECTED_SLOTS", "LLAMA_MOE_QUIET",
-        "LLAMA_MOE_ROUTER_PREFETCH", "LLAMA_MOE_CACHE_PRIOR", "LLAMA_MOE_SPARSE_FFN"};
+        "LLAMA_MOE_ROUTER_PREFETCH", "LLAMA_MOE_CACHE_PRIOR", "LLAMA_MOE_SPARSE_FFN", "LLAMA_MOE_LEND"};
     for (const auto & entry : models.items()) {
         scalar(entry.key());
         check_keys(entry.value(), {"args", "env"});
@@ -237,9 +237,10 @@ void validate_config(const json & config, const std::filesystem::path & base, st
         const auto env = entry.value().value("env", json::object());
         check_keys(args, moemetal_model_options);
         check_keys(env, allowed_env);
-        if (env.contains("LLAMA_MOE_F_NOCACHE")) {
-            const auto mode = scalar(env.at("LLAMA_MOE_F_NOCACHE"));
-            require(mode == "0" || mode == "1", "LLAMA_MOE_F_NOCACHE must be 0 or 1");
+        for (const std::string key : {"LLAMA_MOE_F_NOCACHE", "LLAMA_MOE_LEND"}) {
+            if (!env.contains(key)) continue;
+            const auto mode = scalar(env.at(key));
+            require(mode == "0" || mode == "1", key + " must be 0 or 1");
         }
         if (env.contains("LLAMA_MOE_ROUTER_PREFETCH")) {
             const auto count = scalar(env.at("LLAMA_MOE_ROUTER_PREFETCH"));

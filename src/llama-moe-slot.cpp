@@ -2314,9 +2314,10 @@ install_timing start_demand(
                     st.source = (uint8_t *) mapping;
                     st.source_size = size;
 #ifdef GGML_USE_METAL
+                    // On unless LLAMA_MOE_LEND=0, or when experts are to be read past the file cache.
                     const char * lend = std::getenv("LLAMA_MOE_LEND");
                     const size_t page = getpagesize();
-                    if (nemo && lend && std::atoi(lend) && st.window_width < n_expert && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
+                    if (nemo && (!lend || std::atoi(lend)) && !direct_decode() && st.window_width < n_expert && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
                         st.lender = les_lend_create(st.decode_pack, st.dec_pack_stride, st.window_width);
                         lent_layers += st.lender != nullptr;
                     }
@@ -2346,8 +2347,16 @@ install_timing start_demand(
             }
             decode_bytes += overflow;
         }
-        // Slots that borrow the pages of the files need no memory of their own.
-        if (lent_layers && lent_layers != n_enabled) throw std::runtime_error("LLAMA_MOE_LEND needs page-aligned experts in every layer");
+        // Slots that borrow the pages of the files need no memory of their own, but the layers share one block: all of them or none.
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        if (lent_layers != n_enabled) {
+            for (auto & st : layers) {
+                les_lend_destroy(st.lender);
+                st.lender = nullptr;
+            }
+            lent_layers = 0;
+        }
+#endif
         moe_log("packed streaming: prompt=%zu decode=%zu lent layers=%d", prompt_bytes, decode_bytes, lent_layers);
     }
 
