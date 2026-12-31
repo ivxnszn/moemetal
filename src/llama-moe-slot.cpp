@@ -1903,11 +1903,11 @@ install_timing start_demand(
         return false;
     }
 
-    // The GPU compares each lent expert with the file. A mismatch shows at the next token at the latest: better no answer than a wrong one.
+    // The GPU compares the start of each lent expert with the file. Better no answer than a wrong one.
     static void check_lent(const layer_state & state) {
 #if defined(__APPLE__) && defined(GGML_USE_METAL)
         if (state.lender && les_lend_missing(state.lender))
-            GGML_ABORT("the GPU read an expert that was not in memory: the last token may be wrong. LLAMA_MOE_LEND=0 copies experts instead");
+            GGML_ABORT("the GPU read an expert that was not in memory. LLAMA_MOE_LEND=0 copies experts instead");
 #else
         GGML_UNUSED(state);
 #endif
@@ -3119,6 +3119,10 @@ void llama_moe_slot_runtime::map_custom_lookahead(
     data->runtime->add_process_ns(now_ns() - t0);
 }
 
+void llama_moe_slot_runtime::check_lent() const {
+    for (const auto & state : pimpl->layers) impl::check_lent(state);
+}
+
 llama_moe_slot_runtime::llama_moe_slot_runtime(const llama_model & model) :
     pimpl(std::make_unique<impl>(model)) {
     for (auto & item : pimpl->userdata) {
@@ -3396,8 +3400,6 @@ void llama_moe_slot_runtime::process(
     }
 
     std::lock_guard<std::mutex> lock(state.mutex);
-
-    if (window_mode) impl::check_lent(state);
 
     // 阶段切换：prefill 用的是整块 bank / prefill 共享视图，与每层窗口在物理上可能
     // 落在同一块内存，所以**进入窗口阶段时**必须把每层的映射整表清空。

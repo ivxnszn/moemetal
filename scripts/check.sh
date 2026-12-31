@@ -19,7 +19,7 @@ NATIVE="test-les-protected-cache test-les-active-ranges test-metal-moe-phases te
     -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=ON > /dev/null
 "$CMAKE" --build build --target moemetal forced-decode $NATIVE -j "$(sysctl -n hw.ncpu)"
 
-"$CTEST" --test-dir build -R "^($(echo $NATIVE | tr ' ' '|'))\$" --output-on-failure
+"$CTEST" --test-dir build -R "^($(echo $NATIVE | tr ' ' '|')|test-metal-lent-experts)\$" --output-on-failure
 .venv/bin/python tests/test-moemetal-onboarding.py
 .venv/bin/python tests/test-moemetal-router.py build/bin/moemetal
 .venv/bin/python tests/test-benchmarks.py

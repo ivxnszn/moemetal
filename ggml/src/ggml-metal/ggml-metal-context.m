@@ -639,9 +639,9 @@ static enum ggml_status decode_layers(ggml_metal_t ctx, struct ggml_cgraph * gf,
                 if (epoch == next) les_io_signal(ticket, les_io_begin(ticket));
             }
             prev = late ? late : encode_range(ctx, gf, split, end, false);
+            // Look up again: the first map of a model creates the tickets.
             size_t inside;
-            lending = late && les_lend_lookup(data, gf->nodes[split]->src[0]->ne[2], &inside) ? ticket : NULL;
-            lent_at = epoch + 1;
+            lending = split < end && les_lend_lookup(data, gf->nodes[split]->src[0]->ne[2], &inside) ? les_io_lookup(data, &lent_at) : NULL;
             map = end;
         }
         if (lending) les_io_wait(lending, lent_at);
@@ -1595,6 +1595,8 @@ void ggml_metal_set_n_cb(ggml_metal_t ctx, int n_cb) {
                 uint64_t value = 0;
                 void * ticket = les_io_lookup(op->src[0]->data, &value);
                 if (ticket && ticket != previous) {
+                    size_t inside;
+                    if (les_lend_lookup(op->src[0]->data, op->src[0]->ne[2], &inside)) les_io_wait(ticket, value); // As in decode_layers.
                     les_io_encode_wait(ticket, value, cmd_buf);
                     previous = ticket;
                 }

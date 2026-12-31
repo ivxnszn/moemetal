@@ -75,7 +75,12 @@ void les_io_encode_wait(void * handle, uint64_t value, void * command_buffer) {
 
 void les_io_wait(void * handle, uint64_t value) {
     ticket * t = static_cast<ticket *>(handle);
-    while (t->event.signaledValue < value) __asm__ volatile("isb");
+    // Most reads take less than 3 ms, and waking up a thread takes a good part of one.
+    for (const int64_t start = ggml_time_us(); ggml_time_us() - start < 3000;) {
+        if (t->event.signaledValue >= value) return;
+        for (int i = 0; i < 16; ++i) __asm__ volatile("isb");
+    }
+    if (![t->event waitUntilSignaledValue:value timeoutMS:60000]) GGML_ABORT("an expert was not read from the SSD within a minute");
 }
 
 struct lender {
