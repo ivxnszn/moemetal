@@ -143,3 +143,39 @@ own settings,"MoEMetal, read-ahead",4,3,334,85,0.82,14.57,18265
 "own settings, final","MoEMetal, read-ahead",2,3,177,121,1.09,15.5,21534
 "own settings, final","MoEMetal, read-ahead",3,3,266,100,0.85,16.02,17233
 "own settings, final","MoEMetal, read-ahead",4,3,334,85,0.79,15.98,14967
+"own settings, lent experts",MoEShift,1,1,54,150,3.79,12.48,36494
+"own settings, lent experts",MoEShift,2,1,177,113,3.72,13.01,28117
+"own settings, lent experts",MoEShift,3,1,258,118,4.64,14.3,28046
+"own settings, lent experts",MoEShift,4,1,344,87,5.16,13.63,26127
+"own settings, lent experts",MoEMetal,1,1,54,150,3.81,16.68,33735
+"own settings, lent experts",MoEMetal,2,1,177,141,3.64,16.75,29849
+"own settings, lent experts",MoEMetal,3,1,286,106,3.37,17.27,23834
+"own settings, lent experts",MoEMetal,4,1,360,87,2.63,17.35,19000
+"own settings, lent experts","MoEMetal, read-ahead",1,1,54,150,3.82,16.82,33245
+"own settings, lent experts","MoEMetal, read-ahead",2,1,177,121,0.93,17.35,17784
+"own settings, lent experts","MoEMetal, read-ahead",3,1,266,100,0.66,17.81,14326
+"own settings, lent experts","MoEMetal, read-ahead",4,1,334,85,0.64,16.93,12747
+"own settings, lent experts","MoEMetal, read-ahead",1,2,54,150,3.79,16.85,33324
+"own settings, lent experts","MoEMetal, read-ahead",2,2,177,121,0.93,17.19,17994
+"own settings, lent experts","MoEMetal, read-ahead",3,2,266,100,0.66,17.66,14422
+"own settings, lent experts","MoEMetal, read-ahead",4,2,334,85,0.62,17.31,12829
+"own settings, lent experts",MoEMetal,1,2,54,150,3.8,16.69,33130
+"own settings, lent experts",MoEMetal,2,2,177,141,3.48,17.22,29263
+"own settings, lent experts",MoEMetal,3,2,286,106,3.29,17.55,23156
+"own settings, lent experts",MoEMetal,4,2,360,87,2.56,17.38,18423
+"own settings, lent experts",MoEShift,1,2,54,150,3.89,12.31,36315
+"own settings, lent experts",MoEShift,2,2,177,113,3.72,12.9,28130
+"own settings, lent experts",MoEShift,3,2,258,118,4.64,14.5,27967
+"own settings, lent experts",MoEShift,4,2,344,87,5.15,13.69,25984
+"own settings, lent experts",MoEShift,1,3,54,150,3.78,12.63,36236
+"own settings, lent experts",MoEShift,2,3,177,113,3.75,12.91,28001
+"own settings, lent experts",MoEShift,3,3,258,118,4.64,14.48,27754
+"own settings, lent experts",MoEShift,4,3,344,87,5.13,13.58,26157
+"own settings, lent experts",MoEMetal,1,3,54,150,3.79,16.89,33057
+"own settings, lent experts",MoEMetal,2,3,177,141,3.44,17.11,29134
+"own settings, lent experts",MoEMetal,3,3,286,106,3.27,17.67,23205
+"own settings, lent experts",MoEMetal,4,3,360,87,2.53,17.47,18463
+"own settings, lent experts","MoEMetal, read-ahead",1,3,54,150,3.81,16.93,33027
+"own settings, lent experts","MoEMetal, read-ahead",2,3,177,121,0.91,17.58,17612
+"own settings, lent experts","MoEMetal, read-ahead",3,3,266,100,0.66,17.76,14216
+"own settings, lent experts","MoEMetal, read-ahead",4,3,334,85,0.63,17.25,12735
