@@ -804,6 +804,90 @@ static void test_nemo_prefill(ggml_backend_t backend) {
     }
 }
 
+// Where the CPU takes a part of the products of a prompt, every bit must stay the one of the GPU, which computes shorter batches
+// alone. Dense products of the same input are shared as one. Experts overlap in memory here, to have 512 of them in a small buffer.
+struct prompt_product { int k; std::vector<int> outputs; int width; };
+
+static void test_shared_prompt(ggml_backend_t backend, ggml_type type, const std::vector<prompt_product> & products, int tokens) {
+    ggml_context_ptr ctx(ggml_init({4*1024*1024, nullptr, true}));
+    auto * graph = ggml_new_graph(ctx.get());
+    struct part { ggml_tensor * x, * routes; std::vector<ggml_tensor *> y; int first; };
+    struct whole { std::vector<ggml_tensor *> weights; std::vector<part> parts; };
+    std::vector<whole> cases;
+    int shared = 0;
+    for (const auto & p : products) {
+        const bool routed = p.width > 0;
+        whole c;
+        for (int n : p.outputs) {
+            auto * w = ggml_new_tensor_3d(ctx.get(), type, p.k, n, routed ? 512 : 1);
+            if (routed) w->nb[2] = 8*w->nb[1];
+            c.weights.push_back(w);
+            ++shared;
+        }
+        auto add = [&](int first, int count) {
+            part b = {nullptr, ggml_new_tensor_2d(ctx.get(), GGML_TYPE_I32, 10, count), {}, first};
+            b.x = routed ? ggml_new_tensor_3d(ctx.get(), GGML_TYPE_F32, p.k, p.width, count) : ggml_new_tensor_2d(ctx.get(), GGML_TYPE_F32, p.k, count);
+            for (auto * w : c.weights) {
+                auto * y = routed ? ggml_mul_mat_id(ctx.get(), w, b.x, b.routes) : ggml_mul_mat(ctx.get(), w, b.x);
+                y->op_params[GGML_MOE_PIPELINE_PARAM] = GGML_QWEN4_TILES;
+                ggml_build_forward_expand(graph, y);
+                b.y.push_back(y);
+            }
+            c.parts.push_back(b);
+        };
+        add(0, tokens);
+        for (int i = 0; i < tokens; i += 800) add(i, std::min(800, tokens - i));
+        cases.push_back(c);
+    }
+    ggml_backend_buffer_ptr buffer(ggml_backend_alloc_ctx_tensors(ctx.get(), backend));
+    if (!buffer) throw std::runtime_error("shared prompt allocation failed");
+    std::vector<int32_t> ids(10*tokens); // One expert for all the tokens, some for many, most for a few.
+    for (int i = 0; i < 10*tokens; ++i) ids[i] = i%10 == 0 ? 511 : i%10 < 4 ? (i*7)%23 : (i*37)%511;
+    uint32_t seed = 42;
+    for (const auto & c : cases) {
+        for (auto * w : c.weights) {
+            std::vector<uint8_t> bytes(ggml_nbytes(w));
+            for (auto & b : bytes) b = (seed = seed*1664525u + 1013904223u) >> 24;
+            for (size_t i = 0; i < bytes.size(); i += ggml_type_size(type)) {
+                if (type == GGML_TYPE_MXFP4) {
+                    bytes[i] = 120 + bytes[i]%8;
+                } else { // Down to the scales that lose bits once divided by 16.
+                    bytes[i+1] %= 0x20;
+                    if (type == GGML_TYPE_Q4_K) bytes[i+3] %= 0x20;
+                }
+            }
+            ggml_backend_tensor_set(w, bytes.data(), 0, bytes.size());
+        }
+        for (const auto & p : c.parts) {
+            std::vector<float> x(ggml_nelements(p.x));
+            const size_t begin = x.size()/p.routes->ne[1]*p.first;
+            for (size_t i = 0; i < x.size(); ++i) x[i] = std::sin((begin + i)%100003*0.33f);
+            ggml_backend_tensor_set(p.x, x.data(), 0, ggml_nbytes(p.x));
+            ggml_backend_tensor_set(p.routes, ids.data() + 10*p.first, 0, ggml_nbytes(p.routes));
+            for (auto * y : p.y) ggml_backend_tensor_memset(y, 0xff, 0, ggml_nbytes(y));
+        }
+    }
+    const int before = les_shared_products();
+    if (ggml_backend_graph_compute(backend, graph) != GGML_STATUS_SUCCESS) throw std::runtime_error("shared prompt failed");
+    const int done = les_shared_products() - before;
+    static const bool on = done > 0; // Off on this chip, or by LLAMA_MOE_PROMPT_SHARE: then for every product.
+    if (done != (on ? shared : 0)) throw std::runtime_error(std::string("not all the products of a prompt were shared: ") + ggml_type_name(type));
+    if (!on) return;
+    for (const auto & c : cases) for (size_t j = 0; j < c.weights.size(); ++j) {
+        const auto & all = c.parts[0].y[j];
+        std::vector<float> got(ggml_nelements(all)), want(got.size());
+        ggml_backend_tensor_get(all, got.data(), 0, ggml_nbytes(all));
+        for (size_t i = 1; i < c.parts.size(); ++i) {
+            auto * y = c.parts[i].y[j];
+            ggml_backend_tensor_get(y, want.data() + got.size()/tokens*c.parts[i].first, 0, ggml_nbytes(y));
+        }
+        if (!std::all_of(want.begin(), want.end(), [](float v) { return std::isfinite(v); }))
+            throw std::runtime_error("shared prompt without a finite reference");
+        if (std::memcmp(want.data(), got.data(), want.size()*sizeof(float)))
+            throw std::runtime_error(std::string("the CPU changed a product of a prompt: ") + ggml_type_name(type));
+    }
+}
+
 int main(int argc, char ** argv) {
     ggml_backend_load_all();
     auto backend = ggml_backend_init_by_name("MTL0", nullptr);
@@ -875,6 +959,17 @@ int main(int argc, char ** argv) {
     test_decode_router<256, 8>(backend);
     test_decode_router<512, 10>(backend);
     test_nemo_prefill(backend);
+    // Every format that the engine shares, at sizes that leave a few rows after the blocks, then the shapes of NemoChonk.
+    for (auto type : {GGML_TYPE_Q4_K, GGML_TYPE_Q8_0, GGML_TYPE_MXFP4, GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ2_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ4_XS}) {
+        for (int tokens : {2048, 2049, 2081}) {
+            test_shared_prompt(backend, type, {{3072, {1536}, 0}, {768, {128}, 1}, {768, {128}, 10}}, tokens);
+        }
+        test_shared_prompt(backend, type, {{3072, {1536, 3072, 4608, 9216}, 0}, {1536, {3072}, 0}}, 2049);
+        test_shared_prompt(backend, type, {{12288, {3072}, 0}, {3072, {12288}, 0}}, 2049);
+        test_shared_prompt(backend, type, {{768, {4096}, 1}}, 2049);
+        test_shared_prompt(backend, type, {{4096, {768}, 10}}, 2049);
+    }
+    if (!les_shared_products()) fprintf(stderr, "Prompts are not shared with the CPU here: this part compared nothing. LLAMA_MOE_PROMPT_SHARE=2048 turns it on.\n");
     test_nemo_columns(backend);
     for (int k : {768, 1536, 3072, 4096}) test_qwen4_projection(backend, GGML_TYPE_Q8_0, k, 3072);
     test_qwen4_slot_storage(backend);

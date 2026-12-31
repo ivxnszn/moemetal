@@ -14,8 +14,10 @@
 #if defined(GGML_USE_ACCELERATE) && defined(__aarch64__)
 #include <Accelerate/Accelerate.h>
 #include <arm_neon.h>
+#include "ggml-quants.h"
 #endif
 
+#include <stdatomic.h>
 #include "bridge.h"
 
 #undef MIN
@@ -29,6 +31,8 @@
 struct ggml_metal_command_buffer {
     id<MTLCommandBuffer> obj;
 };
+
+static atomic_int share_count; // Products that the CPU and the GPU computed together, for the test.
 
 struct ggml_metal {
     char name[128];
@@ -60,6 +64,7 @@ struct ggml_metal {
     id<MTLCaptureScope> capture_scope;
 
     id<MTLBuffer> panels;
+    float share[2]; // Part of the CPU in the projections and in the experts of a prompt.
     id<MTLBuffer> router;
     id<MTLSharedEvent> mapped;
     uint64_t router_value;
@@ -509,8 +514,11 @@ static id<MTLCommandBuffer> encode_range(ggml_metal_t ctx, struct ggml_cgraph * 
 // Only the small ID mapping needs the router result on the CPU.
 static enum ggml_status decode_layers(ggml_metal_t ctx, struct ggml_cgraph * gf, int map) {
     @autoreleasepool {
-        [ctx->panels release];
-        ctx->panels = nil;
+        if (ctx->panels) {
+            ggml_metal_synchronize(ctx); // The last products of a prompt may still read their lists here.
+            [ctx->panels release];
+            ctx->panels = nil;
+        }
         ctx->decode_rows = gf->nodes[map]->ne[1];
         if (!ctx->router) {
             id<MTLDevice> device = ggml_metal_device_get_obj(ctx->dev);
@@ -839,7 +847,381 @@ static enum ggml_status nemo_graph(ggml_metal_t ctx, struct ggml_cgraph * gf, fl
     }
     return GGML_STATUS_SUCCESS;
 }
+
+// The matrix unit of the CPU takes a part of the large products of a prompt while the GPU computes the rest: the last columns of
+// the projections, and the experts with the most tokens. Both sides round the operands to half and add the products one by one in
+// the same order, so where a product is cut cannot change a bit. Accelerate keeps this order from 2 rows and 32 columns: with a
+// single row, it calls another routine. Here, a product has at least 32 rows and 64 columns.
+enum { SHARE_ROWS = 512, SHARE_OPS = 8, SHARE_EXPERTS = 64, SHARE_LISTS = 3 };
+
+struct share_expert { int id, count; const int * rows; };
+
+struct share_step {
+    id<MTLCommandBuffer> before, part; // The nodes in front of the shared ones, then what the GPU computes of those.
+    int begin, end;                    // Projections of the same input, or one product of the experts.
+    int cols[SHARE_OPS], n_experts;    // What is left to the CPU.
+    struct share_expert experts[SHARE_EXPERTS];
+    float share;
+};
+
+// Nothing documents the order of the additions in Accelerate, so it is checked once: a new macOS may change it.
+static bool share_exact(void) {
+    enum { M = 32, N = 64, K = 1536 };
+    float * a = malloc(sizeof(float)*(M*K + N*K + M*N));
+    if (!a) return false;
+    float * b = a + M*K, * c = b + N*K;
+    uint32_t seed = 1;
+    for (int i = 0; i < (M + N)*K; ++i) {
+        seed = seed*1664525 + 1013904223;
+        a[i] = (float) (__fp16) ((float) ((int) (seed >> 12) - (1 << 19))*0x1p-18f);
+    }
+    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, M, N, K, 1, a, K, b, K, 0, c, N);
+    bool same = true;
+    for (int i = 0; i < M*N && same; ++i) {
+        float sum = 0;
+        for (int k = 0; k < K; ++k) sum = fmaf(b[i%N*K + k], a[i/N*K + k], sum);
+        same = sum == c[i];
+    }
+    free(a);
+    if (!same) GGML_LOG_WARN("%s: Accelerate adds in another order here: the GPU computes prompts alone\n", __func__);
+    return same;
+}
+
+// Prompts of at least this many tokens: shorter ones wait for the SSD, and were slower. The chips after M3 have another matrix unit:
+// not tested.
+static int share_tokens(ggml_metal_t ctx) {
+    static dispatch_once_t once;
+    static int tokens;
+    dispatch_once(&once, ^{
+        const struct ggml_metal_device_props * props = ggml_metal_device_get_props(ctx->dev);
+        const char * value = getenv("LLAMA_MOE_PROMPT_SHARE");
+        const bool tested = props->device_id >= GGML_METAL_DEVICE_M1 && props->device_id <= GGML_METAL_DEVICE_M3_ULTRA;
+        tokens = !props->has_simdgroup_mm || !props->use_shared_buffers ? 0 : value ? atoi(value) : tested ? 2048 : 0;
+        if (tokens > 0) tokens = share_exact() ? MAX(tokens, 64) : 0;
+    });
+    return tokens;
+}
+
+// The formats that test-metal-moe-phases compares bit for bit. Others need a look at their kernel: like Q4_K, Q4_0 rounds its scales.
+static bool share_format(enum ggml_type type) {
+    switch (type) {
+        case GGML_TYPE_Q4_K:
+        case GGML_TYPE_Q8_0:
+        case GGML_TYPE_MXFP4:
+        case GGML_TYPE_IQ2_XXS:
+        case GGML_TYPE_IQ2_S:
+        case GGML_TYPE_IQ3_XXS:
+        case GGML_TYPE_IQ3_S:
+        case GGML_TYPE_IQ4_XS: return true;
+        default:               return false;
+    }
+}
+
+static bool can_share(const struct ggml_tensor * t, int tokens) {
+    const bool routed = t->op == GGML_OP_MUL_MAT_ID;
+    if ((!routed && t->op != GGML_OP_MUL_MAT) || !(t->flags & GGML_TENSOR_FLAG_COMPUTE) || t->ne[routed ? 2 : 1] < tokens) return false;
+    const int32_t kind = t->op_params[GGML_MOE_PIPELINE_PARAM];
+    if (kind != GGML_QWEN4_TILES && kind != GGML_NEMO_PROJECT) return false;
+    const struct ggml_tensor * w = t->src[0], * x = t->src[1], * ids = t->src[2];
+    const struct ggml_tensor * all[] = { t, w, x, ids };
+    for (int i = 0; i < (routed ? 4 : 3); ++i) {
+        const ggml_backend_buffer_t buffer = all[i]->view_src ? all[i]->view_src->buffer : all[i]->buffer;
+        // Experts are stored with both of their products side by side: only their rows are contiguous.
+        const bool packed = routed && i == 1 ? w->nb[1] == ggml_row_size(w->type, w->ne[0]) : ggml_is_contiguous(all[i]);
+        if (!packed || !buffer || !ggml_backend_buffer_is_host_addressable(buffer)) return false;
+    }
+    if (!share_format(w->type) || w->ne[0] % 256 || t->ne[0] % 64 ||
+            t->type != GGML_TYPE_F32 || x->type != GGML_TYPE_F32) return false;
+    if (!routed) return ggml_is_matrix(t) && ggml_is_matrix(w) && (w->ne[0] == 3072 || t->ne[0] == 3072) && w->ne[0]*w->ne[1] >= 1536*3072;
+    return w->ne[2] == 512 && t->ne[1] == 10 && t->ne[2] <= 32768 && t->ne[3] == 1 && ids->type == GGML_TYPE_I32 &&
+        ids->ne[0] == 10 && (x->ne[1] == 1 || x->ne[1] == 10) && t->op_params[GGML_MOE_PHASE_PARAM] == GGML_MOE_PHASE_ALL &&
+        (ids->op == GGML_OP_NONE || ids->op == GGML_OP_MAP_CUSTOM1 || ids->op == GGML_OP_MAP_CUSTOM2); // Not computed by this graph.
+}
+
+static size_t share_lists(const struct ggml_tensor * t) {
+    const size_t rows = t->ne[1]*t->ne[2], tiles = (rows + 31)/32 + t->src[0]->ne[2];
+    return GGML_PAD(sizeof(int)*(t->src[0]->ne[2] + 33*tiles + rows), 256);
+}
+
+// Room for the lists of three steps, weights as float, input rows and output rows.
+static bool share_room(ggml_metal_t ctx, struct ggml_cgraph * gf, size_t * lists, size_t * weights, size_t * input) {
+    const int tokens = share_tokens(ctx);
+    if (tokens <= 0 || ctx->capture_compute > 0) return false;
+    size_t output = 0;
+    *lists = *weights = *input = 0;
+    for (int i = 0; i < gf->n_nodes; ++i) {
+        const struct ggml_tensor * t = gf->nodes[i];
+        if (!can_share(t, tokens)) continue;
+        const size_t k = t->src[0]->ne[0], n = t->ne[0];
+        *input = MAX(*input, (SHARE_ROWS + 32)*k);
+        if (t->op == GGML_OP_MUL_MAT_ID) {
+            *lists   = MAX(*lists, share_lists(t));
+            *weights = MAX(*weights, n*k);
+            output   = MAX(output, SHARE_ROWS*n);
+        } else {
+            size_t width = n;
+            for (int j = i+1; j < gf->n_nodes && can_share(gf->nodes[j], tokens) && gf->nodes[j]->src[1] == t->src[1]; ++j) width += gf->nodes[j]->ne[0];
+            *weights = MAX(*weights, (width*2/5 + 64)*k); // The share stays under 0.4.
+        }
+    }
+    if (!*input) return false;
+    const size_t bytes = SHARE_LISTS**lists + sizeof(float)*(*weights + *input + output);
+    if (ctx->panels.length < bytes) {
+        ggml_metal_synchronize(ctx);
+        [ctx->panels release];
+        ctx->panels = [(id<MTLDevice>)ggml_metal_device_get_obj(ctx->dev) newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+    }
+    return ctx->panels != nil;
+}
+
+// The experts with the most tokens go to the CPU, whole tiles of 32 rows. The kernel of the GPU reads the others as a list of tiles.
+static int share_routes(const struct ggml_tensor * t, struct share_step * step, int * lists) {
+    const int * ids = (const int *) t->src[2]->data;
+    const int n = t->ne[1]*t->ne[2], experts = t->src[0]->ne[2];
+    int * tiles = lists + experts, * rows = tiles + 33*((n + 31)/32 + experts);
+    int count[512] = {0}, first[512], take[512] = {0}, begin = 0, used = 0, n_tiles = 0;
+    for (int i = 0; i < n; ++i) {
+        GGML_ASSERT((unsigned) ids[i] < 512);
+        ++count[ids[i]];
+    }
+    for (int e = 0; e < experts; ++e) { first[e] = begin; begin += count[e]; count[e] = 0; }
+    for (int i = 0; i < n; ++i) rows[first[ids[i]] + count[ids[i]]++] = i;
+    while (step->n_experts < SHARE_EXPERTS) {
+        int best = -1;
+        for (int e = 0; e < experts; ++e) if (!take[e] && (best < 0 || count[e] > count[best])) best = e;
+        const int part = best < 0 ? 0 : MIN(count[best], (int) (step->share*n) - used)/32*32;
+        if (part < 64) break; // Fewer rows would not repay the decoding of the weights.
+        take[best] = part;
+        used += part;
+        step->experts[step->n_experts++] = (struct share_expert) { best, part, rows + first[best] };
+    }
+    for (int e = 0; e < experts; ++e) {
+        for (int i = take[e]; i < count[e]; i += 32) {
+            const int size = MIN(32, count[e] - i);
+            tiles[33*n_tiles] = size << 9 | e;
+            memcpy(tiles + 33*n_tiles++ + 1, rows + first[e] + i, size*sizeof(int));
+        }
+    }
+    lists[0] = n_tiles;
+    step->share = (float) used/n;
+    return n_tiles;
+}
+
+// Waits for the reads of the experts used by these nodes: on the CPU if it computes some of them, else on the GPU.
+static void share_wait(struct ggml_cgraph * gf, int first, int end, id<MTLCommandBuffer> cmd) {
+    void * previous = NULL;
+    for (int i = first; i < end; ++i) {
+        const struct ggml_tensor * t = gf->nodes[i];
+        uint64_t value = 0;
+        void * ticket = t->op == GGML_OP_MUL_MAT_ID && t->op_params[GGML_MOE_PHASE_PARAM] != GGML_MOE_PHASE_RESIDENT ?
+            les_io_lookup(t->src[0]->data, &value) : NULL;
+        if (!ticket || ticket == previous) continue;
+        if (cmd) les_io_encode_wait(ticket, value, cmd);
+        else     les_io_wait(ticket, value);
+        previous = ticket;
+    }
+}
+
+// Encoding takes longer than the pause between two commands: the next step is ready before the CPU ends the current one.
+static struct share_step share_encode(ggml_metal_t ctx, struct ggml_cgraph * gf, int first, size_t lists) {
+    const int tokens = share_tokens(ctx);
+    id<MTLCommandQueue> queue = ggml_metal_device_get_queue(ctx->dev);
+    struct share_step step = { .begin = first };
+    while (step.begin < gf->n_nodes && !can_share(gf->nodes[step.begin], tokens)) ++step.begin;
+    if (step.begin > first) {
+        step.before = [[queue commandBufferWithUnretainedReferences] retain];
+        share_wait(gf, first, step.begin, step.before);
+        encode_ops(ctx, gf, first, step.begin, step.before, 0);
+    }
+    step.end = step.begin;
+    if (step.begin == gf->n_nodes) return step;
+
+    const struct ggml_tensor * t = gf->nodes[step.end++];
+    const bool routed = t->op == GGML_OP_MUL_MAT_ID;
+    step.share = ctx->share[routed] > 0 ? ctx->share[routed] : 0.2f;
+    step.part = [[queue commandBufferWithUnretainedReferences] retain];
+    if (routed) {
+        ggml_metal_op_t op = ggml_metal_op_init(ctx->dev, step.part, gf, step.begin, step.end, false, false, false, 0, 0);
+        struct ggml_metal_buffer_id list = { ctx->panels, lists };
+        const int tiles = share_routes(t, &step, (int *) ((char *) ctx->panels.contents + lists));
+        ggml_metal_op_mul_mat_id(op, 0, tiles, false, &list);
+        ggml_metal_op_free(op);
+        return step;
+    }
+    int64_t width = t->ne[0], left, given = 0;
+    while (step.end < gf->n_nodes && step.end - step.begin < SHARE_OPS && gf->nodes[step.end]->op == t->op &&
+            can_share(gf->nodes[step.end], tokens) && gf->nodes[step.end]->src[1] == t->src[1]) width += gf->nodes[step.end++]->ne[0];
+    left = (int64_t) (width*step.share)/64*64;
+    while (left > 0) { // Widest first: fewer products.
+        int best = -1;
+        for (int i = step.begin; i < step.end; ++i) {
+            if (!step.cols[i-step.begin] && (best < 0 || gf->nodes[i]->ne[0] > gf->nodes[best]->ne[0])) best = i;
+        }
+        if (best < 0) break;
+        const int64_t cols = MIN(left, gf->nodes[best]->ne[0]/128*64);
+        step.cols[best-step.begin] = cols;
+        given += cols;
+        left -= cols;
+    }
+    step.share = (float) given/width;
+    ggml_metal_op_t op = ggml_metal_op_init(ctx->dev, step.part, gf, step.begin, step.end, false, false, false, 0, 0);
+    for (int i = step.begin; i < step.end; ++i) ggml_metal_op_mul_mat(op, i-step.begin, step.cols[i-step.begin]);
+    ggml_metal_op_free(op);
+    return step;
+}
+
+static void to_half(float * x, int64_t n) {
+    for (int64_t i = 0; i < n; i += 4) vst1q_f32(x + i, vcvt_f32_f16(vcvt_f16_f32(vld1q_f32(x + i))));
+}
+
+// dequantize_q4_K of ggml-metal.metal divides the scale by 16 in half precision, which drops bits of the smallest scales.
+// Same here: both sides must multiply the same weights.
+static void share_q4_k(const void * data, float * y, int64_t k) {
+    const block_q4_K * x = data;
+    for (int64_t i = 0; i < k/QK_K; ++i) {
+        const __fp16 half = *(const __fp16 *) &x[i].d;
+        const float d[2] = { (float) half, (float) (__fp16) ((float) half/16) }, min = (float) *(const __fp16 *) &x[i].dmin;
+        for (int j = 0; j < QK_K/32; ++j) {
+            const uint8_t * s = x[i].scales, * q = x[i].qs + j/2*32;
+            const int scale = j < 4 ? s[j]   & 63 : (s[j+4] & 15) | (s[j-4] & 0xc0) >> 2;
+            const int low   = j < 4 ? s[j+4] & 63 :  s[j+4] >> 4  | (s[j]   & 0xc0) >> 2;
+            const float a = d[j%2]*scale, b = min*low;
+            const uint8_t mask = j%2 ? 0xf0 : 0x0f;
+            for (int l = 0; l < 32; ++l) *y++ = a*(q[l] & mask) - b;
+        }
+    }
+}
+
+static void share_weights(const struct ggml_tensor * w, const void * data, int rows, float * out) {
+    const ggml_to_float_t to_float = w->type == GGML_TYPE_Q4_K ? share_q4_k : ggml_get_type_traits(w->type)->to_float;
+    const size_t step = w->nb[1], k = w->ne[0];
+    dispatch_apply(rows/64, DISPATCH_APPLY_AUTO, ^(size_t i) {
+        for (size_t r = 64*i; r < 64*(i+1); ++r) {
+            to_float((const char *) data + r*step, out + r*k, k);
+            to_half(out + r*k, k);
+        }
+    });
+}
+
+static void share_projections(struct ggml_cgraph * gf, const struct share_step * step, const float * weights, float * a) {
+    const struct ggml_tensor * x = gf->nodes[step->begin]->src[1];
+    const int k = x->ne[0], n = x->ne[1];
+    for (int row = 0, m; row < n; row += m) {
+        m = n - row < SHARE_ROWS + 32 ? n - row : SHARE_ROWS; // Never a few rows alone.
+        const float * src = (const float *) x->data + (size_t) row*k;
+        const size_t count = m;
+        dispatch_apply((m + 31)/32, DISPATCH_APPLY_AUTO, ^(size_t i) {
+            const size_t rows = MIN(32, count - 32*i);
+            memcpy(a + 32*i*k, src + 32*i*k, rows*k*sizeof(float));
+            to_half(a + 32*i*k, rows*k);
+        });
+        const float * b = weights;
+        for (int i = step->begin; i < step->end; ++i) {
+            const int cols = step->cols[i-step->begin], stride = gf->nodes[i]->ne[0];
+            if (cols) cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, m, cols, k, 1, a, k, b, k, 0,
+                    (float *) gf->nodes[i]->data + (size_t) (row + 1)*stride - cols, stride);
+            b += (size_t) cols*k;
+        }
+    }
+}
+
+static void share_experts(const struct ggml_tensor * t, const struct share_step * step, float * b, float * a, float * c) {
+    const size_t k = t->src[0]->ne[0], n = t->ne[0];
+    const int shared = t->src[1]->ne[1] == 1 ? t->ne[1] : 1; // The first product has one input for the ten experts of a token.
+    const float * src = t->src[1]->data;
+    float * dst = t->data;
+    for (int e = 0; e < step->n_experts; ++e) {
+        share_weights(t->src[0], (const char *) t->src[0]->data + step->experts[e].id*t->src[0]->nb[2], n, b);
+        for (int first = 0; first < step->experts[e].count; first += SHARE_ROWS) {
+            const int m = MIN(SHARE_ROWS, step->experts[e].count - first);
+            const int * rows = step->experts[e].rows + first;
+            dispatch_apply((m + 31)/32, DISPATCH_APPLY_AUTO, ^(size_t i) {
+                for (size_t r = 32*i; r < MIN((size_t) m, 32*(i+1)); ++r) {
+                    memcpy(a + r*k, src + rows[r]/shared*k, k*sizeof(float));
+                    to_half(a + r*k, k);
+                }
+            });
+            cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, m, n, k, 1, a, k, b, k, 0, c, n);
+            dispatch_apply((m + 31)/32, DISPATCH_APPLY_AUTO, ^(size_t i) {
+                for (size_t r = 32*i; r < MIN((size_t) m, 32*(i+1)); ++r) memcpy(dst + rows[r]*n, c + r*n, n*sizeof(float));
+            });
+        }
+    }
+}
+
+static enum ggml_status share_graph(ggml_metal_t ctx, struct ggml_cgraph * gf, size_t lists, size_t weights, size_t input) {
+    ggml_metal_synchronize(ctx); // The slots of the experts are read here.
+    if (ctx->has_error) return GGML_STATUS_FAILED;
+    float * b = (float *) ((char *) ctx->panels.contents + SHARE_LISTS*lists), * a = b + weights, * c = a + input;
+    enum ggml_status status = GGML_STATUS_SUCCESS;
+    id<MTLCommandBuffer> timed = nil;
+    float cpu = 0, share = 0;
+    bool experts = false;
+    struct share_step step, next = {0};
+    @autoreleasepool { step = share_encode(ctx, gf, 0, 0); }
+    for (int i = 1; status == GGML_STATUS_SUCCESS; ++i, step = next) {
+        @autoreleasepool {
+            next = (struct share_step) {0};
+            id<MTLCommandBuffer> ready = ctx->cmd_buf_last;
+            if (step.before) {
+                [step.before commit];
+                [ctx->cmd_bufs_ext addObject:step.before];
+                ctx->cmd_buf_last = ready = step.before;
+            }
+            if (!step.part) break;
+            const struct ggml_tensor * t = gf->nodes[step.begin];
+            const bool routed = t->op == GGML_OP_MUL_MAT_ID;
+            if (routed) share_wait(gf, step.begin, step.end, nil);
+            [step.part commit];
+            [ctx->cmd_bufs_ext addObject:step.part];
+            ctx->cmd_buf_last = step.part;
+            next = share_encode(ctx, gf, step.end, i%SHARE_LISTS*lists);
+            if (!routed) {
+                float * out = b;
+                for (int j = step.begin; j < step.end; ++j) {
+                    const struct ggml_tensor * w = gf->nodes[j]->src[0];
+                    const int cols = step.cols[j-step.begin];
+                    share_weights(w, (const char *) w->data + (w->ne[1] - cols)*w->nb[1], cols, out);
+                    out += cols*w->ne[0];
+                }
+            }
+            [timed waitUntilCompleted]; // Already done, as commands end in order: the list of its tiles is written again after two more.
+            [ready waitUntilCompleted];
+            if (ready && ready.status != MTLCommandBufferStatusCompleted) {
+                GGML_LOG_ERROR("%s: Metal prompt failed: %s\n", __func__, ready.error.localizedDescription.UTF8String);
+                status = GGML_STATUS_FAILED;
+            } else if (ctx->abort_callback && ctx->abort_callback(ctx->abort_callback_data)) {
+                status = GGML_STATUS_ABORTED;
+            } else {
+                // Both sides should end together: move towards the speeds measured on the previous product of this kind.
+                if (timed && share > 0 && timed.status == MTLCommandBufferStatusCompleted) {
+                    const float gpu = (float) (timed.GPUEndTime - timed.GPUStartTime), fast = share/cpu, slow = (1 - share)/gpu;
+                    float * value = &ctx->share[experts];
+                    *value = MIN(0.4f, MAX(0.05f, 0.8f*(*value > 0 ? *value : 0.2f) + 0.2f*fast/(fast + slow)));
+                }
+                const uint64_t start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+                if (routed) share_experts(t, &step, b, a, c);
+                else        share_projections(gf, &step, b, a);
+                atomic_fetch_add(&share_count, step.end - step.begin);
+                cpu     = (float) (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start)*1e-9f;
+                share   = step.share;
+                experts = routed;
+                timed   = step.part;
+            }
+        }
+    }
+    if (status != GGML_STATUS_SUCCESS) { // Encoded, never sent.
+        [next.before release];
+        [next.part release];
+        ctx->has_error = ctx->has_error || status == GGML_STATUS_FAILED;
+    }
+    return status;
+}
 #endif
+
+int les_shared_products(void) {
+    return atomic_load(&share_count);
+}
 
 static enum ggml_status compute_graph(ggml_metal_t ctx, struct ggml_cgraph * gf) {
     if (ctx->has_error) {
@@ -867,6 +1249,9 @@ static enum ggml_status compute_graph(ggml_metal_t ctx, struct ggml_cgraph * gf)
     ggml_metal_device_rsets_keep_alive(ctx->dev);
 
 #if defined(GGML_USE_ACCELERATE) && defined(__aarch64__)
+    size_t lists, weights, input;
+    if (share_room(ctx, gf, &lists, &weights, &input)) return share_graph(ctx, gf, lists, weights, input);
+
     // Split large Nano projections on unified memory. Reuse a single temporary
     // across the graph and release it before the decode windows become active.
     size_t scratch = 0;
@@ -1382,7 +1767,7 @@ static enum ggml_status compute_prefill(ggml_metal_t ctx, struct ggml_cgraph * g
                 gf->nodes[i+1]->op_params[GGML_MOE_PIPELINE_PARAM] == GGML_NEMO_RELU_SQR;
             // Read the input before the gated nodes can reuse its memory.
             ggml_metal_op_t op = ggml_metal_op_init(ctx->dev, mm, gf, i, i+1, false, false, false, 0, 0);
-            if (routed) ggml_metal_op_mul_mat_id(op, 0, mapped, relu);
+            if (routed) ggml_metal_op_mul_mat_id(op, 0, mapped, relu, NULL);
             else ggml_metal_op_mul_mat(op, 0, stride-first);
             ggml_metal_op_free(op);
             if (gate) encode_ops(ctx, gf, i+1, i+gate+1, mm, 0);
