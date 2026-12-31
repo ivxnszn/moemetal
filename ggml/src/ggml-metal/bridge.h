@@ -31,6 +31,8 @@ void * les_io_lookup(void * data, uint64_t * value);
 // Returns once the reads of this value are done. For the few hundred microseconds between a router and its experts.
 void les_io_wait(void * ticket, uint64_t value);
 void les_io_encode_wait(void * ticket, uint64_t value, void * command_buffer);
+// How many products of prompts the CPU and the GPU computed together.
+__attribute__((visibility("default"))) int les_shared_products(void);
 #ifdef __cplusplus
 }
 #endif

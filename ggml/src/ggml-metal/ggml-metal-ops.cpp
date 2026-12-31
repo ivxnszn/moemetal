@@ -547,7 +547,7 @@ static int ggml_metal_op_encode_impl(ggml_metal_op_t ctx, int idx) {
             } break;
         case GGML_OP_MUL_MAT_ID:
             {
-                n_fuse = ggml_metal_op_mul_mat_id(ctx, idx, 0, false);
+                n_fuse = ggml_metal_op_mul_mat_id(ctx, idx, 0, false, nullptr);
             } break;
         case GGML_OP_GET_ROWS:
             {
@@ -2611,7 +2611,7 @@ size_t ggml_metal_op_mul_mat_id_extra_ids(const ggml_tensor * op) {
     return ggml_type_size(GGML_TYPE_I32)*ne02*ne21;
 }
 
-int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu) {
+int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu, const ggml_metal_buffer_id * lists) {
     ggml_tensor * op = ctx->node(idx);
 
     ggml_metal_library_t lib = ctx->lib;
@@ -2673,8 +2673,8 @@ int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu
                 ((ne02 == 256 && ne20 == 8) || (ne02 == 512 && ne20 == 10)) &&
                 ne21 >= 64 && ne21 <= 32768 && ggml_is_contiguous(op->src[2]);
         // extra buffers for intermediate id mapping
-        ggml_metal_buffer_id bid_tpe = bid_dst;
-        bid_tpe.offs += ggml_nbytes(op);
+        ggml_metal_buffer_id bid_tpe = lists ? *lists : bid_dst;
+        if (!lists) bid_tpe.offs += ggml_nbytes(op);
 
         ggml_metal_buffer_id bid_ids = bid_tpe;
         bid_ids.offs += ggml_metal_op_mul_mat_id_extra_tpe(op);
