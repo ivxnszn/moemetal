@@ -1255,7 +1255,10 @@ install_timing start_demand(
         std::fill(st.decode_pins.begin(), st.decode_pins.end(), 0);
         st.protected_cache.reset(st.slot_to_expert);
 #if defined(__APPLE__) && defined(GGML_USE_METAL)
-        if (st.lender) les_lend_clear(st.lender);
+        if (st.lender) {
+            check_lent(st);
+            les_lend_clear(st.lender);
+        }
 #endif
     }
 
@@ -1900,6 +1903,16 @@ install_timing start_demand(
         return false;
     }
 
+    // The GPU compares each lent expert with the file. A mismatch shows at the next token at the latest: better no answer than a wrong one.
+    static void check_lent(const layer_state & state) {
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        if (state.lender && les_lend_missing(state.lender))
+            GGML_ABORT("the GPU read an expert that was not in memory: the last token may be wrong. LLAMA_MOE_LEND=0 copies experts instead");
+#else
+        GGML_UNUSED(state);
+#endif
+    }
+
     // Hands the pages of experts to the GPU, all at once. Residency brings in the missing ones, faster once the reads are announced.
     // Returns the buffers they replace, to retire after the GPU was told to go on.
     std::vector<void *> lend(const layer_state & state, const pending_install * items, int count) {
@@ -2317,7 +2330,11 @@ install_timing start_demand(
                     // On unless LLAMA_MOE_LEND=0, or when experts are to be read past the file cache.
                     const char * lend = std::getenv("LLAMA_MOE_LEND");
                     const size_t page = getpagesize();
-                    if (nemo && (!lend || std::atoi(lend)) && !direct_decode() && st.window_width < n_expert && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
+                    const bool no_reads = std::getenv("LLAMA_MOE_SKIP_READ") || std::getenv("LLAMA_MOE_DUMMY_READ"); // Diagnostics of the copies.
+                    if (nemo && (!lend || std::atoi(lend)) && !no_reads && !direct_decode() && st.window_width < n_expert && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
+                        size_t inside = 0; // Two contexts would lend their experts to the same slots.
+                        if (les_lend_lookup(st.decode_pack, st.window_width, &inside))
+                            throw std::runtime_error("moemetal: this model already has a context, and two would share its expert slots. Free the first one");
                         st.lender = les_lend_create(st.decode_pack, st.dec_pack_stride, st.window_width);
                         lent_layers += st.lender != nullptr;
                     }
@@ -3379,6 +3396,8 @@ void llama_moe_slot_runtime::process(
     }
 
     std::lock_guard<std::mutex> lock(state.mutex);
+
+    if (window_mode) impl::check_lent(state);
 
     // 阶段切换：prefill 用的是整块 bank / prefill 共享视图，与每层窗口在物理上可能
     // 落在同一块内存，所以**进入窗口阶段时**必须把每层的映射整表清空。

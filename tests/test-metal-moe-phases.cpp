@@ -10,6 +10,7 @@
 #include <cstring>
 #include <random>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 // The dense projection that skips zero inputs must keep every bit of the ordinary one.
@@ -295,7 +296,11 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
     ggml_backend_buffer_ptr bank(ggml_backend_alloc_ctx_tensors(base.get(), backend));
     ggml_backend_buffer_clear(bank.get(), 0);
     void * lender = les_lend_create(empty->data, stride, slots);
-    if (!lender) return; // Before macOS 15.
+    if (!lender) {
+        if (__builtin_available(macOS 15.0, *)) throw std::runtime_error("experts cannot be lent, or built with an SDK before macOS 15");
+        return;
+    }
+    if (les_lend_create(empty->data, stride, slots)) throw std::runtime_error("a bank took two lenders");
     size_t inside = 0;
     const auto * second = (const uint8_t *) empty->data + up_bytes;
     if (!les_lend_lookup(second, slots, &inside) || inside != up_bytes || les_lend_lookup(second, 512, &inside) ||
@@ -369,9 +374,134 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
         }
         les_lend_retire(lender, replaced.data(), (int) replaced.size());
     }
+    if (les_lend_missing(lender)) throw std::runtime_error("a lent expert was reported missing");
+    // Other bytes at the address of an expert must be noticed: here, its file changes after the loan.
+    const uint8_t other[16] = {1, 2, 3};
+    if (pwrite(fd, other, sizeof(other), held[0]*stride) != sizeof(other)) throw std::runtime_error("cannot change the expert file");
+    int32_t selected[used];
+    for (int k = 0; k < used; ++k) selected[k] = k;
+    ggml_backend_tensor_set(ids, selected, 0, sizeof(selected));
+    if (ggml_backend_graph_compute(backend, graph) != GGML_STATUS_SUCCESS) throw std::runtime_error("lent expert computation failed");
+    if (!les_lend_missing(lender)) throw std::runtime_error("the GPU did not notice a missing expert");
     les_lend_clear(lender);
+    if (les_lend_missing(lender)) throw std::runtime_error("a cleared lender still reports a missing expert");
     if (les_lend_holds(lender, 0, pages + held[0]*stride)) throw std::runtime_error("a cleared slot still holds an expert");
     les_lend_destroy(lender);
+    munmap(pages, file.size());
+    close(fd);
+}
+
+// As while writing: the GPU already waits for experts that another thread lends, and the evicted ones leave while it computes.
+struct late_loans {
+    static constexpr int slots = 14, experts = 40, used = 10;
+    void * lender, * ticket;
+    const uint8_t * pages;
+    size_t stride;
+    int32_t held[slots];
+    std::vector<std::thread> threads;
+
+    static void map(ggml_tensor * dst, const ggml_tensor * src, int, int, void * data) {
+        auto & loans = *static_cast<late_loans *>(data);
+        const auto * wanted = (const int32_t *) src->data;
+        std::vector<int> changed;
+        std::vector<void *> lent;
+        for (int k = 0; k < used; ++k) {
+            int slot = std::find(loans.held, loans.held + slots, wanted[k]) - loans.held;
+            const bool missing = slot == slots;
+            if (missing) {
+                slot = 0;
+                while (std::find(wanted, wanted + used, loans.held[slot]) != wanted + used) ++slot;
+                loans.held[slot] = wanted[k];
+                changed.push_back(slot);
+                lent.push_back((void *) (loans.pages + wanted[k]*loans.stride));
+            }
+            ((int32_t *) dst->data)[k] = missing ? -slot - 1 : slot;
+        }
+        if (changed.empty()) return;
+        const uint64_t epoch = les_io_begin(loans.ticket);
+        loans.threads.emplace_back([&loans, changed, lent, epoch] {
+            std::vector<void *> replaced(changed.size());
+            les_lend_set(loans.lender, changed.data(), lent.data(), (int) changed.size(), replaced.data());
+            les_io_signal(loans.ticket, epoch);
+            les_lend_retire(loans.lender, replaced.data(), (int) replaced.size());
+        });
+    }
+};
+
+static void test_late_loans(ggml_backend_t backend) {
+    const int n = 768, m = 4096, slots = late_loans::slots, experts = late_loans::experts, used = late_loans::used;
+    const size_t page = getpagesize(), bytes = ggml_row_size(GGML_TYPE_IQ3_S, n)*m, stride = (bytes + page - 1)/page*page;
+    std::vector<uint8_t> file(experts*stride);
+    uint32_t seed = 11;
+    for (auto & b : file) b = (seed = seed*1664525u + 1013904223u) >> 24;
+    for (int e = 0; e < experts; ++e)
+        for (size_t i = 0; i < bytes; i += ggml_type_size(GGML_TYPE_IQ3_S)) file[e*stride + i + 1] = 0x20;
+    char path[] = "/tmp/moemetal-late-XXXXXX";
+    const int fd = mkstemp(path);
+    if (fd < 0 || unlink(path) || write(fd, file.data(), file.size()) != (ssize_t) file.size())
+        throw std::runtime_error("cannot write the expert file");
+    auto * pages = (uint8_t *) mmap(nullptr, file.size(), PROT_READ, MAP_SHARED, fd, 0);
+    if (pages == MAP_FAILED) throw std::runtime_error("cannot map the expert file");
+
+    ggml_context_ptr base(ggml_init({2*ggml_tensor_overhead(), nullptr, true}));
+    auto * copied = ggml_new_tensor_1d(base.get(), GGML_TYPE_I8, experts*stride);
+    auto * empty = ggml_new_tensor_1d(base.get(), GGML_TYPE_I8, stride);
+    ggml_backend_buffer_ptr bank(ggml_backend_alloc_ctx_tensors(base.get(), backend));
+    ggml_backend_tensor_set(copied, file.data(), 0, file.size());
+    late_loans loans = {les_lend_create(empty->data, stride, slots), les_io_create(), pages, stride, {}, {}};
+    std::fill_n(loans.held, slots, -1);
+    if (!loans.lender) { // Before macOS 15, see test_lent_experts.
+        les_io_destroy(loans.ticket);
+        munmap(pages, file.size());
+        close(fd);
+        return;
+    }
+    les_io_register(loans.ticket, empty->data);
+
+    ggml_context_ptr ctx(ggml_init({1024*1024, nullptr, true}));
+    auto * scores = ggml_new_tensor_1d(ctx.get(), GGML_TYPE_F32, experts);
+    auto * x = ggml_new_tensor_3d(ctx.get(), GGML_TYPE_F32, n, 1, 1);
+    auto weights = [&](ggml_tensor * data, int count) {
+        auto * w = ggml_new_tensor_3d(ctx.get(), GGML_TYPE_IQ3_S, n, m, count);
+        w->buffer = data->buffer;
+        w->data = data->data;
+        w->nb[2] = stride;
+        w->nb[3] = stride*count;
+        return w;
+    };
+    auto * reference = ggml_new_graph(ctx.get()), * graph = ggml_new_graph(ctx.get());
+    auto * want = ggml_mul_mat_id(ctx.get(), weights(copied, experts), x, ggml_argsort_top_k(ctx.get(), scores, used));
+    ggml_build_forward_expand(reference, want);
+    auto * mapped = ggml_map_custom1(ctx.get(), ggml_argsort_top_k(ctx.get(), scores, used), late_loans::map, 1, &loans);
+    mapped->op_params[GGML_MOE_SLOT_MARKER_PARAM] = GGML_MOE_SLOT_MARKER;
+    mapped->op_params[GGML_MOE_PIPELINE_PARAM] = GGML_MOE_PIPELINE;
+    auto * window = weights(empty, slots);
+    auto * resident = ggml_mul_mat_id(ctx.get(), window, x, mapped), * missing = ggml_mul_mat_id(ctx.get(), window, x, mapped);
+    resident->op_params[GGML_MOE_PHASE_PARAM] = GGML_MOE_PHASE_RESIDENT;
+    missing->op_params[GGML_MOE_PHASE_PARAM] = GGML_MOE_PHASE_MISSING;
+    auto * got = ggml_add(ctx.get(), resident, missing);
+    ggml_build_forward_expand(graph, resident);
+    ggml_build_forward_expand(graph, got);
+    ggml_backend_buffer_ptr buffer(ggml_backend_alloc_ctx_tensors(ctx.get(), backend));
+    std::vector<float> values(n), order(experts), a(m*used), b(m*used);
+    for (int i = 0; i < n; ++i) values[i] = std::sin(i*0.21f);
+    ggml_backend_tensor_set(x, values.data(), 0, ggml_nbytes(x));
+    std::mt19937 rng(5);
+    for (int step = 0; step < 200; ++step) {
+        for (int i = 0; i < experts; ++i) order[i] = i;
+        std::shuffle(order.begin(), order.end(), rng);
+        ggml_backend_tensor_set(scores, order.data(), 0, ggml_nbytes(scores));
+        if (ggml_backend_graph_compute(backend, reference) != GGML_STATUS_SUCCESS ||
+            ggml_backend_graph_compute(backend, graph) != GGML_STATUS_SUCCESS) throw std::runtime_error("late loan computation failed");
+        ggml_backend_tensor_get(want, a.data(), 0, ggml_nbytes(want));
+        ggml_backend_tensor_get(got, b.data(), 0, ggml_nbytes(got));
+        for (auto & t : loans.threads) t.join();
+        loans.threads.clear();
+        if (les_lend_missing(loans.lender)) throw std::runtime_error("an expert lent while the GPU waits was missing");
+        if (a != b) throw std::runtime_error("an expert lent while the GPU waits changed the result");
+    }
+    les_lend_destroy(loans.lender);
+    les_io_destroy(loans.ticket);
     munmap(pages, file.size());
     close(fd);
 }
@@ -690,5 +820,6 @@ int main() {
         test_expert_projection(backend, type, 4096, 768);
     }
     for (auto type : {GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ2_S}) test_lent_experts(backend, type);
+    test_late_loans(backend);
     ggml_backend_free(backend);
 }

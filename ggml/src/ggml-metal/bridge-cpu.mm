@@ -1,6 +1,8 @@
 #include "bridge.h"
 #include "ggml-metal-device.h"
+#include "ggml-metal-impl.h"
 #import <Metal/Metal.h>
+#include <TargetConditionals.h>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -9,6 +11,14 @@
 #include <vector>
 #include <cstring>
 #include <cassert>
+#include <cstdio>
+// As in ggml-metal-device.m: older SDKs do not know residency sets.
+#if !TARGET_CPU_X86_64 && TARGET_OS_OSX && __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000 || \
+    TARGET_OS_IOS && __IPHONE_OS_VERSION_MAX_ALLOWED >= 180000 || \
+    TARGET_OS_TV && __TV_OS_VERSION_MAX_ALLOWED >= 180000 || \
+    TARGET_OS_VISION && __VISION_OS_VERSION_MAX_ALLOWED >= 200000
+#define LES_LEND 1
+#endif
 struct ticket {
     id<MTLSharedEvent> event = nil;
     uint64_t value = 0;
@@ -63,8 +73,13 @@ void les_io_encode_wait(void * handle, uint64_t value, void * command_buffer) {
     [cb encodeWaitForEvent:t->event value:value];
 }
 
+void les_io_wait(void * handle, uint64_t value) {
+    ticket * t = static_cast<ticket *>(handle);
+    while (t->event.signaledValue < value) __asm__ volatile("isb");
+}
+
 struct lender {
-    id<MTLBuffer> table = nil;
+    id<MTLBuffer> table = nil; // One ggml_metal_lent_expert per slot, then the word that the GPU sets when an expert is missing.
     id set = nil; // MTLResidencySet
     size_t stride = 0;
     std::vector<id<MTLBuffer>> lent;
@@ -74,20 +89,25 @@ struct lender {
 static std::mutex lenders_mutex;
 static std::map<const char *, lender *> lenders;
 
+static uint32_t * missing_word(const lender * l) {
+    return (uint32_t *) ((ggml_metal_lent_expert *) l->table.contents + l->lent.size());
+}
+
 void * les_lend_create(void * base, size_t stride, int slots) {
+#ifdef LES_LEND
     if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
         ggml_metal_device_t dev = ggml_metal_device_get(0);
         id<MTLDevice> device = (id<MTLDevice>) ggml_metal_device_get_obj(dev);
         if (!device || slots <= 0) return nullptr;
         {
             std::lock_guard<std::mutex> lock(lenders_mutex);
-            if (lenders.size() >= 32) return nullptr; // The most residency sets that a queue takes.
+            if (lenders.size() >= 32 || lenders.count((const char *) base)) return nullptr; // A queue takes 32 residency sets.
         }
         MTLResidencySetDescriptor * desc = [[MTLResidencySetDescriptor alloc] init];
         desc.initialCapacity = slots;
         id<MTLResidencySet> set = [device newResidencySetWithDescriptor:desc error:nil];
         [desc release];
-        id<MTLBuffer> table = [device newBufferWithLength:slots*sizeof(uint64_t) options:MTLResourceStorageModeShared];
+        id<MTLBuffer> table = [device newBufferWithLength:slots*sizeof(ggml_metal_lent_expert) + sizeof(uint32_t) options:MTLResourceStorageModeShared];
         if (!set || !table) { [set release]; [table release]; return nullptr; }
         [(id<MTLCommandQueue>) ggml_metal_device_get_queue(dev) addResidencySet:set];
         auto * l = new lender;
@@ -100,17 +120,23 @@ void * les_lend_create(void * base, size_t stride, int slots) {
         lenders[(const char *) base] = l;
         return l;
     }
+#endif
     return nullptr;
 }
 
 void les_lend_set(void * handle, const int * slots, void * const * experts, int n, void ** replaced) {
+#ifdef LES_LEND
     if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
         auto * l = static_cast<lender *>(handle);
         std::vector<id<MTLBuffer>> buffers(n);
         for (int i = 0; i < n; ++i) {
             buffers[i] = [l->table.device newBufferWithBytesNoCopy:experts[i] length:l->stride
                 options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked deallocator:nil];
-            if (!buffers[i]) abort();
+            if (!buffers[i]) {
+                fprintf(stderr, "Metal refused a buffer of %zu bytes for an expert, with %zu bytes in use. LLAMA_MOE_LEND=0 copies experts instead.\n",
+                        l->stride, (size_t) l->table.device.currentAllocatedSize);
+                abort();
+            }
         }
         std::lock_guard<std::mutex> lock(l->mutex);
         id<MTLResidencySet> set = l->set;
@@ -118,15 +144,20 @@ void les_lend_set(void * handle, const int * slots, void * const * experts, int 
         [set commit];
         [set requestResidency];
         for (int i = 0; i < n; ++i) {
-            ((uint64_t *) l->table.contents)[slots[i]] = buffers[i].gpuAddress;
+            auto & entry = ((ggml_metal_lent_expert *) l->table.contents)[slots[i]];
+            entry.weights = buffers[i].gpuAddress;
+            entry.missing = l->table.gpuAddress + ((const char *) missing_word(l) - (const char *) l->table.contents);
+            memcpy(entry.start, experts[i], sizeof(entry.start));
             replaced[i] = l->lent[slots[i]];
             l->lent[slots[i]] = buffers[i];
             l->held[slots[i]].store(experts[i], std::memory_order_release);
         }
     }
+#endif
 }
 
 void les_lend_retire(void * handle, void * const * replaced, int n) {
+#ifdef LES_LEND
     if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
         auto * l = static_cast<lender *>(handle);
         std::lock_guard<std::mutex> lock(l->mutex);
@@ -135,6 +166,11 @@ void les_lend_retire(void * handle, void * const * replaced, int n) {
         [set commit];
         for (int i = 0; i < n; ++i) [(id<MTLBuffer>) replaced[i] release];
     }
+#endif
+}
+
+int les_lend_missing(void * handle) {
+    return __atomic_load_n(missing_word(static_cast<lender *>(handle)), __ATOMIC_ACQUIRE) != 0;
 }
 
 int les_lend_holds(void * handle, int slot, const void * expert) {
@@ -142,6 +178,7 @@ int les_lend_holds(void * handle, int slot, const void * expert) {
 }
 
 void les_lend_clear(void * handle) {
+#ifdef LES_LEND
     if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
         auto * l = static_cast<lender *>(handle);
         std::lock_guard<std::mutex> lock(l->mutex);
@@ -151,10 +188,12 @@ void les_lend_clear(void * handle) {
         for (size_t i = 0; i < l->lent.size(); ++i) l->held[i].store(nullptr, std::memory_order_release);
         memset(l->table.contents, 0, l->table.length);
     }
+#endif
 }
 
 void les_lend_destroy(void * handle) {
     if (!handle) return;
+#ifdef LES_LEND
     les_lend_clear(handle);
     auto * l = static_cast<lender *>(handle);
     {
@@ -169,6 +208,7 @@ void les_lend_destroy(void * handle) {
     [l->set release];
     [l->table release];
     delete l;
+#endif
 }
 
 void * les_lend_lookup(const void * data, int slots, size_t * offset) {
