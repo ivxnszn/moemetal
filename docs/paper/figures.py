@@ -100,35 +100,47 @@ class Panel:
 
 OLD, NEW = "original", "new"
 STEPS = [
-    (("MoEShift", 6, 0, 0, 0, OLD, 0), "MoEShift, its own settings"),
-    (("MoEShift", 65, 0, 0, 0, OLD, 0), "MoEShift, 65 protected slots"),
-    (("MoEMetal", 65, 0, 0, 0, OLD, 0), "MoEMetal, same settings"),
-    (("MoEMetal", 65, 1, 0, 0, OLD, 0), "+ direct SSD reads"),
-    (("MoEMetal", 65, 1, 5, 0, OLD, 0), "+ early reads"),
-    (("MoEMetal", 65, 1, 5, 0.1, OLD, 0), "+ cache prior 0.1"),
-    (("MoEMetal", 65, 1, 5, 0.2, OLD, 0), "cache prior 0.2 instead"),
+    (("MoEShift", 6, 0, 0, 0, OLD, 0, 0), "MoEShift, its own settings"),
+    (("MoEShift", 65, 0, 0, 0, OLD, 0, 0), "MoEShift, 65 protected slots"),
+    (("MoEMetal", 65, 0, 0, 0, OLD, 0, 0), "MoEMetal, same settings"),
+    (("MoEMetal", 65, 1, 0, 0, OLD, 0, 0), "+ direct SSD reads"),
+    (("MoEMetal", 65, 1, 5, 0, OLD, 0, 0), "+ early reads"),
+    (("MoEMetal", 65, 1, 5, 0.1, OLD, 0, 0), "+ cache prior 0.1"),
+    (("MoEMetal", 65, 1, 5, 0.2, OLD, 0, 0), "cache prior 0.2 instead"),
 ]
 FINAL = [
-    (("MoEShift", 6, 0, 0, 0, OLD, 0), "MoEShift, its own settings"),
-    (("MoEMetal", 6, 0, 5, 0, NEW, 0), "MoEMetal, 6 slots"),
-    (("MoEMetal", 65, 0, 5, 0, NEW, 1), "MoEMetal, 65 slots"),
-    (("MoEMetal", 65, 0, 5, 0.1, NEW, 1), "65 slots, cache prior 0.1"),
-    (("MoEMetal", 65, 0, 5, 0.2, NEW, 1), "65 slots, cache prior 0.2"),
+    (("MoEShift", 6, 0, 0, 0, OLD, 0, 0), "MoEShift, its own settings"),
+    (("MoEMetal", 6, 0, 5, 0, NEW, 0, 0), "MoEMetal, 6 slots"),
+    (("MoEMetal", 65, 0, 5, 0, NEW, 1, 0), "MoEMetal, 65 slots"),
+    (("MoEMetal", 65, 0, 5, 0.1, NEW, 1, 0), "65 slots, cache prior 0.1"),
+    (("MoEMetal", 65, 0, 5, 0.2, NEW, 1, 0), "65 slots, cache prior 0.2"),
+]
+LENT = [
+    (("MoEShift", 6, 0, 0, 0, OLD, 0, 0), "MoEShift, its own settings"),
+    (("MoEMetal", 6, 0, 5, 0, NEW, 0, 0), "MoEMetal, 6 slots, copied"),
+    (("MoEMetal", 6, 0, 5, 0, NEW, 0, 1), "MoEMetal, 6 slots"),
+    (("MoEMetal", 65, 0, 5, 0, NEW, 1, 0), "MoEMetal, 65 slots, copied"),
+    (("MoEMetal", 65, 0, 5, 0, NEW, 1, 1), "MoEMetal, 65 slots"),
+    (("MoEMetal", 65, 0, 5, 0.1, NEW, 1, 1), "65 slots, cache prior 0.1"),
+    (("MoEMetal", 65, 0, 5, 0.2, NEW, 1, 1), "65 slots, cache prior 0.2"),
 ]
 IN_USE = [  # Measured before the dense layers skipped their zeros.
-    (("MoEShift", 6, 0, 0, 0, OLD, 0), "MoEShift, its own settings"),
-    (("MoEMetal", 65, 1, 5, 0, NEW, 0), "MoEMetal, 65 slots, direct reads"),
-    (("MoEMetal", 65, 0, 5, 0, NEW, 0), "MoEMetal, 65 slots, macOS file cache"),
+    (("MoEShift", 6, 0, 0, 0, OLD, 0, 0), "MoEShift, its own settings"),
+    (("MoEMetal", 65, 1, 5, 0, NEW, 0, 0), "MoEMetal, 65 slots, direct reads"),
+    (("MoEMetal", 65, 0, 5, 0, NEW, 0, 0), "MoEMetal, 65 slots, macOS file cache"),
 ]
-SERIES = [("final", FINAL), ("final, 2 GiB in use", IN_USE), ("cache size, 2 GiB in use", FINAL)]
-COLUMNS = ("engine", "protected_slots", "direct_reads", "early_reads", "cache_prior", "expert_kernels", "sparse_dense_layers")
+SERIES = [("final", FINAL), ("final, 2 GiB in use", IN_USE), ("cache size, 2 GiB in use", FINAL),
+          ("lent experts, first version", LENT), ("lent experts", LENT), ("lent experts, 2 GiB in use", LENT),
+          ("final, lent experts", LENT), ("final, lent experts, 2 GiB in use", LENT)]
+COLUMNS = ("engine", "protected_slots", "direct_reads", "early_reads", "cache_prior", "expert_kernels", "sparse_dense_layers",
+           "lent_experts")
 
 def step(data, key):
     return [r for r in data if tuple(r[c] for c in COLUMNS) == tuple(map(str, key))]
 
 
 def bars(name, title, experiment, steps, memory=False):
-    """One bar per version. The engine memory goes in a column on the right."""
+    """One bar per version. The memory goes in a column on the right."""
     data = rows("speed.csv", experiment=experiment)
     steps = [(key, label) for key, label in steps if step(data, key)]
     if not steps:
@@ -136,9 +148,9 @@ def bars(name, title, experiment, steps, memory=False):
     f = Figure(name, 760, 112 + 40*len(steps), title,
                f"Tokens per second on an 800-token story. Median of {len(step(data, steps[0][0]))} runs, line from lowest to highest.")
     f.legend(24, 82, [(GRAY, "MoEShift"), (BLUE, "MoEMetal, same text"), (ORANGE, "MoEMetal, text changes")])
-    left, scale = 250, 14.0 if memory else 17.5
+    left, scale = 250, 13.0 if memory else 17.5
     if memory:
-        f.text(736, 82, "Peak memory", MUTED, 12, "end")
+        f.text(736, 82, "Wired memory", MUTED, 12, "end")
     for i, (key, label) in enumerate(steps):
         runs = step(data, key)
         values = [r["tokens_per_s"] for r in runs]
@@ -149,13 +161,13 @@ def bars(name, title, experiment, steps, memory=False):
         f.line(left + low*scale, y + 11, left + high*scale, y + 11, INK, 1.5)
         f.text(left + high*scale + 10, y + 15, f"{middle:.1f}", weight=600)
         if memory:
-            f.text(736, y + 15, f"{median(runs, 'peak_engine_MiB', 1024):.1f} GiB", MUTED, 13, "end")
+            f.text(736, y + 15, f"{median(runs, 'peak_wired_MiB', 1024):.1f} GiB", MUTED, 13, "end")
     f.line(left, 98, left, 104 + 40*len(steps) - 12, MUTED)
     f.save()
 
 
 def final():
-    bars("final", "Before and after", "final", FINAL, memory=True)
+    bars("final", "Before and after", "final, lent experts", LENT, memory=True)
 
 
 def ablation():
@@ -192,7 +204,7 @@ def chat():
                "Seconds before the first token. Median of 3 runs, line from lowest to highest.")
     p = Panel(f, (60, 104, 480, 210), (0.8, 4.2), (0, 6), (1, 2, 3, 4), (0, 1, 2, 3, 4, 5, 6), "Message in the conversation", "Seconds")
     for version, color in (("MoEShift", GRAY), ("MoEMetal", BLUE), ("MoEMetal, read-ahead", AQUA)):
-        data = rows("chat.csv", experiment="own settings, final", version=version)
+        data = rows("chat.csv", experiment="own settings, lent experts", version=version)
         if not data:
             return
         points = [(m, *spread(r["first_token_s"] for r in data if r["message"] == str(m))) for m in (1, 2, 3, 4)]
@@ -209,8 +221,8 @@ def speed_table(experiment, steps):
     data = rows("speed.csv", experiment=experiment)
     if not data:
         return
-    print(f"\n{experiment}\n\n| Version | Tokens/s | Range | Runs | First token | Read from SSD | Peak memory | Same text |\n"
-          "|---|---:|---:|---:|---:|---:|---:|---|")
+    print(f"\n{experiment}\n\n| Version | Tokens/s | Range | Runs | First token | Read from SSD | Engine | Wired on the Mac | Same text |\n"
+          "|---|---:|---:|---:|---:|---:|---:|---:|---|")
     # Compared with the first version of the series.
     texts = {r["text_sha256"] for r in next(filter(None, (step(data, key) for key, _ in steps)))}
     for key, label in steps:
@@ -220,7 +232,7 @@ def speed_table(experiment, steps):
         middle, low, high = spread(r["tokens_per_s"] for r in runs)
         same = {r["text_sha256"] for r in runs} == texts
         print(f"| {label} | {middle:.1f} | {low:.1f}–{high:.1f} | {len(runs)} | {median(runs, 'first_token_s'):.1f} s | "
-              f"{median(runs, 'read_MiB', 1024):.0f} GiB | {median(runs, 'peak_engine_MiB', 1024):.1f} GiB | {'yes' if same else 'no'} |")
+              f"{median(runs, 'read_MiB', 1024):.0f} GiB | {median(runs, 'peak_engine_MiB', 1024):.1f} GiB | {median(runs, 'peak_wired_MiB', 1024):.1f} GiB | {'yes' if same else 'no'} |")
 
 
 def tables():
@@ -234,7 +246,7 @@ def tables():
         print(f"| {r['text']} | {r['tokens']} | {r['cache_prior']} | {1000/float(r['ms_per_token']):.1f} | "
               + (f"reference, {float(r['loss']):.3f} | | |" if exact else
                  f"{change} | {float(r['kl']):.4f} | {float(r['same_first_choice_percent']):.1f}% |"))
-    for experiment in ("own settings", "own settings, file cache", "own settings, final"):
+    for experiment in ("own settings", "own settings, file cache", "own settings, final", "own settings, lent experts"):
         print(f"\n{experiment}\n\n| Message | MoEShift | MoEMetal | MoEMetal, read-ahead | Speeds |\n|---|---:|---:|---:|---|")
         chats = rows("chat.csv", experiment=experiment)
         for message in ("1", "2", "3", "4") if chats else ():
@@ -242,7 +254,7 @@ def tables():
                       for v in ("MoEShift", "MoEMetal", "MoEMetal, read-ahead")]
             print(f"| {message} | " + " | ".join(f"{median(g, 'first_token_s'):.2f} s" for g in groups)
                   + " | " + ", ".join(f"{median(g, 'tokens_per_s'):.1f}" for g in groups) + " |")
-    for experiment in ("long prompt, own settings", "long prompt, file cache", "long prompt, final"):
+    for experiment in ("long prompt, own settings", "long prompt, file cache", "long prompt, final", "long prompt, lent experts"):
         print(f"\n{experiment}\n\n| Engine | Tokens/s | Range | First token | Peak memory |\n|---|---:|---:|---:|---:|")
         data = rows("speed.csv", experiment=experiment)
         for engine in dict.fromkeys(r["engine"] for r in data):

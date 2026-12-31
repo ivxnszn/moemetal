@@ -608,6 +608,8 @@ typedef struct {
     int32_t  ne1;
     uint64_t nb1;
     int32_t  nr0;
+    int32_t  lent;   // src0 is a table of addresses, one per slot, instead of the weights
+    uint64_t inside; // place of this matrix inside each lent expert
 } ggml_metal_kargs_mul_mv_id;
 
 // NORM

@@ -38,13 +38,13 @@ What this page adds is an implementation for NemoChonk in this engine, and the m
 
 ## Speed
 
-An 800-token story on an M3 Pro with 18 GB, on battery, 65 protected slots, medians of three runs, 30 December 2026:
+An 800-token story on an M3 Pro with 18 GB, on a charger, 65 protected slots, medians of three runs, 31 December 2026:
 
 | Prior | Speed | Range | Read from SSD |
 |---:|---:|---:|---:|
-| 0 | 18.2 tok/s | 17.7–18.3 | 95 GiB |
-| 0.1 | **24.5 tok/s** | 24.2–24.5 | 46 GiB |
-| 0.2 | **26.4 tok/s** | 26.4–26.7 | 32 GiB |
+| 0 | 20.1 tok/s | 20.0–20.3 | 81 GiB |
+| 0.1 | **25.4 tok/s** | 25.3–25.6 | 41 GiB |
+| 0.2 | **27.3 tok/s** | 27.3–27.3 | 29 GiB |
 
 ## Quality
 

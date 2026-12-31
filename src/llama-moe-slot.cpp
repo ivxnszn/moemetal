@@ -522,7 +522,13 @@ struct llama_moe_slot_runtime::impl {
         uint8_t * source = nullptr;
         size_t source_size = 0;
 
+        // The slots of this layer when their experts stay in the pages of the file.
+        void * lender = nullptr;
+
         ~layer_state() {
+#ifdef GGML_USE_METAL
+            les_lend_destroy(lender);
+#endif
             if (source) munmap(source, source_size);
         }
 
@@ -758,9 +764,11 @@ struct llama_moe_slot_runtime::impl {
     void run_early(early_read & read) {
         if (!read.claim(early_read::RUNNING)) return;
         auto & state = read.state;
+        std::vector<void *> replaced;
         try {
             const pending_install item{read.expert, read.slot};
-            read_experts_directv(state, &item, 1, true);
+            if (state.lender) replaced = lend(state, &item, 1);
+            else read_experts_directv(state, &item, 1, true);
         } catch (const std::exception & e) {
             GGML_ABORT("early expert read failed: %s", e.what());
         }
@@ -775,6 +783,7 @@ struct llama_moe_slot_runtime::impl {
                 [&](const std::shared_ptr<early_read> & r) { return r.get() == &read; }));
         }
         if (waiter) demand_batch::finish(*waiter);
+        retire(state, replaced);
     }
 
     void launch_early(std::vector<std::shared_ptr<early_read>> && reads) {
@@ -866,6 +875,13 @@ struct llama_moe_slot_runtime::impl {
             auto & batch = *static_cast<demand_batch *>(ptr);
             auto & runtime = *batch.runtime;
             try {
+                if (batch.state.lender) {
+                    const auto & state = batch.state; // The batch is gone once it is finished.
+                    const auto replaced = runtime.lend(state, batch.pending.data(), (int) batch.pending.size());
+                    finish(batch);
+                    runtime.retire(state, replaced);
+                    return;
+                }
                 for (;;) {
                     const size_t i = batch.cursor.fetch_add(1, std::memory_order_relaxed);
                     if (i >= batch.pending.size()) break;
@@ -942,6 +958,7 @@ install_timing start_demand(
 
         // An early read that this layer waits for counts as one more reader.
         if (state.decode_pack) queued.n_th = joined.empty() ? std::max(1, queued.n) : queued.n;
+        if (state.lender) queued.n_th = std::min(1, queued.n_th); // Lent together.
         if (!readers) readers = dispatch_group_create();
         auto * batch = new demand_batch{this, state, pending, demand_ticket, epoch,
                                         demand_next_layer, state.decode_pack ? std::vector<int32_t>{} : std::move(demand_next), {queued.n_th + (int) joined.size()}};
@@ -1237,6 +1254,9 @@ install_timing start_demand(
         std::fill(st.expert_to_slot.begin(), st.expert_to_slot.end(), kSlotFree);
         std::fill(st.decode_pins.begin(), st.decode_pins.end(), 0);
         st.protected_cache.reset(st.slot_to_expert);
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        if (st.lender) les_lend_clear(st.lender);
+#endif
     }
 
     /// 预读：把一个预测专家读进**目标层自己的窗口**，与缓存共用同一片 slot 池。
@@ -1880,6 +1900,42 @@ install_timing start_demand(
         return false;
     }
 
+    // Hands the pages of experts to the GPU, all at once. Residency brings in the missing ones, faster once the reads are announced.
+    // Returns the buffers they replace, to retire after the GPU was told to go on.
+    std::vector<void *> lend(const layer_state & state, const pending_install * items, int count) {
+        std::vector<void *> replaced(count, nullptr);
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        const int64_t start = now_ns();
+        const size_t stride = state.dec_pack_stride;
+        const int fd = fd_for(state.dec_pack_path);
+        std::vector<int> slots(count);
+        std::vector<void *> experts(count);
+        for (int i = 0; i < count; ++i) {
+            struct radvisory hint = { (off_t) (state.dec_pack_base + size_t(items[i].expert)*stride), (int) stride };
+            fcntl(fd, F_RDADVISE, &hint);
+            slots[i] = items[i].slot;
+            experts[i] = state.source + hint.ra_offset;
+        }
+        if (count) les_lend_set(state.lender, slots.data(), experts.data(), count, replaced.data());
+        stats.pread_ns.fetch_add(now_ns() - start, std::memory_order_relaxed);
+        stats.n_bytes.fetch_add(count*stride, std::memory_order_relaxed);
+        stats.n_miss.fetch_add(count, std::memory_order_relaxed);
+#else
+        GGML_UNUSED(state);
+        GGML_UNUSED(items);
+#endif
+        return replaced;
+    }
+
+    void retire(const layer_state & state, const std::vector<void *> & replaced) {
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        if (!replaced.empty()) les_lend_retire(state.lender, replaced.data(), (int) replaced.size());
+#else
+        GGML_UNUSED(state);
+        GGML_UNUSED(replaced);
+#endif
+    }
+
     // Reads contiguous packed experts with one preadv, writing each family directly into its slot.
     int64_t read_experts_directv(const layer_state & state, const pending_install * items, int count,
                                  bool window_mode) {
@@ -1938,7 +1994,10 @@ install_timing start_demand(
             const size_t offset = base + size_t(items[0].expert)*stride;
 #ifdef __APPLE__
             const bool direct = window_mode && direct_decode();
-            if (window_mode && count == 1 && !direct && state.copy_resident(dst[0].iov_base, offset, stride)) {
+            if (window_mode && state.lender) {
+                retire(state, lend(state, items, count));
+                return now_ns() - start;
+            } else if (window_mode && count == 1 && !direct && state.copy_resident(dst[0].iov_base, offset, stride)) {
                 io_bytes_all.fetch_add(stride, std::memory_order_relaxed);
                 io_calls_all.fetch_add(1, std::memory_order_relaxed);
             } else if (window_mode && state.source && count == 1 && model.arch == LLM_ARCH_NEMOCHONK) {
@@ -2164,6 +2223,7 @@ install_timing start_demand(
 
     size_t prompt_bytes = 0;
     size_t decode_bytes = 0;
+    int lent_layers = 0;
 
     ggml_backend_buffer_t output_buffer = nullptr;
     bool reading_prompt = false;
@@ -2253,6 +2313,15 @@ install_timing start_demand(
                     if (nemo) fcntl(fd, F_RDAHEAD, 0);
                     st.source = (uint8_t *) mapping;
                     st.source_size = size;
+#ifdef GGML_USE_METAL
+                    // On unless LLAMA_MOE_LEND=0, or when experts are to be read past the file cache.
+                    const char * lend = std::getenv("LLAMA_MOE_LEND");
+                    const size_t page = getpagesize();
+                    if (nemo && (!lend || std::atoi(lend)) && !direct_decode() && st.window_width < n_expert && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
+                        st.lender = les_lend_create(st.decode_pack, st.dec_pack_stride, st.window_width);
+                        lent_layers += st.lender != nullptr;
+                    }
+#endif
                 }
             }
 #endif
@@ -2278,7 +2347,17 @@ install_timing start_demand(
             }
             decode_bytes += overflow;
         }
-        moe_log("packed streaming: prompt=%zu decode=%zu", prompt_bytes, decode_bytes);
+        // Slots that borrow the pages of the files need no memory of their own, but the layers share one block: all of them or none.
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        if (lent_layers != n_enabled) {
+            for (auto & st : layers) {
+                les_lend_destroy(st.lender);
+                st.lender = nullptr;
+            }
+            lent_layers = 0;
+        }
+#endif
+        moe_log("packed streaming: prompt=%zu decode=%zu lent layers=%d", prompt_bytes, decode_bytes, lent_layers);
     }
 
     uint8_t * prefill_data = nullptr;
@@ -3138,7 +3217,7 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
             if (decode) ranges.emplace_back(offset + discard, ggml_nbytes(base.first) - discard);
             else ranges.emplace_back(offset, pimpl->n_slots * base.second);
         }
-        if (pimpl->prompt_bytes) ranges = {{0, decode ? pimpl->decode_bytes : pimpl->prompt_bytes/2}};
+        if (pimpl->prompt_bytes) ranges = {{0, decode ? pimpl->lent_layers ? size_t(getpagesize()) : pimpl->decode_bytes : pimpl->prompt_bytes/2}};
         std::sort(ranges.begin(), ranges.end());
         std::vector<size_t> offsets, sizes;
         for (const auto & range : ranges) { offsets.push_back(range.first); sizes.push_back(range.second); }
@@ -3496,6 +3575,13 @@ void llama_moe_slot_runtime::process(
                 state.protected_cache.hit(state.expert_to_slot[expert],
                     state.slot_to_expert, state.slot_age, requested, keep);
             slots[pos] = state.expert_to_slot[expert];   // 已驻留，无需读取
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+            const bool reading = std::any_of(pending.begin(), pending.end(),
+                [&](const impl::pending_install & p) { return p.expert == expert; });
+            if (window_mode && state.lender && !reading && !les_lend_holds(state.lender, slots[pos],
+                    state.source + state.dec_pack_base + size_t(expert)*state.dec_pack_stride))
+                GGML_ABORT("layer %d: slot %d does not hold expert %d", layer, slots[pos], expert);
+#endif
             continue;
         }
 

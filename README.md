@@ -11,42 +11,47 @@ hard part: streaming experts from the SSD into Metal. The table compares the two
 
 | M3 Pro, 18 GB | MoEShift | MoEMetal, 18 GB preset | Change |
 |---|---:|---:|---:|
-| Writing, 800-token story | 16.4 tok/s | **18.2 tok/s** | +11% |
-| The same, while another program holds 2 GiB * | 14.2 tok/s | **16.4 tok/s** | +16% |
-| Writing 128 tokens after a [5,984-token prompt](benchmarks/long.json) | 12.2 tok/s | **13.9 tok/s** | +14% |
-| Wait before the answer to the 4th message of a chat | 5.2 s | **0.8 s** ([with read-ahead](docs/les/chat-turns.md)), 3.4 s without | −84% |
-| Peak engine memory, short prompt | **1.7 GiB** | 5.9 GiB | |
+| Writing, 800-token story | 16.0 tok/s | **20.1 tok/s** | +26% |
+| The same, while another program holds 2 GiB | 13.6 tok/s | **18.1 tok/s** | +33% |
+| Writing 128 tokens after a [5,984-token prompt](benchmarks/long.json) | 12.2 tok/s | **15.4 tok/s** | +27% |
+| Wait before the answer to the 4th message of a chat | 5.2 s | **0.6 s** ([with read-ahead](docs/les/chat-turns.md)), 2.6 s without | −88% |
+| Memory wired on the whole Mac at the peak, 2.4 GiB of it before the launch | **9.3 GiB** | 10.4 GiB | |
 
 On the story and the long prompt, both engines write **exactly the same text**. In chats it can differ, because prompts are
-split differently and rounding changes. **At the memory of MoEShift, the gain is nearly the same**: with
-the preset for smaller Macs (`LLAMA_MOE_PROTECTED_SLOTS` 6 and `LLAMA_MOE_SPARSE_FFN` 0), MoEMetal writes 18.1 tok/s in 1.8 GiB. The preset keeps 65 slots because they are 6% faster when
-another program holds 2 GiB, and because the option below is faster with them.
+split differently and rounding changes. With the preset for smaller Macs (`LLAMA_MOE_PROTECTED_SLOTS` 6 and
+`LLAMA_MOE_SPARSE_FFN` 0), MoEMetal takes no more memory than MoEShift and writes 18.7 tok/s (+17%).
+
+The largest single step that keeps the text is the latest: **[lent experts](docs/les/lent-experts.md)**. The GPU reads each expert in the pages of its file instead of a copy, so
+an expert no longer sits in memory twice. That alone gives +12% with the same text.
 
 **Faster still, but the text changes.** `LLAMA_MOE_CACHE_PRIOR` lets an expert that is already in memory replace
 a missing one that scores a little higher. It is off by default. [Measurements and limits](docs/les/cache-prior.md):
 
 | `LLAMA_MOE_CACHE_PRIOR` | Story, 65 slots | Change in log loss, 6,994 tokens of 3 texts |
 |---:|---:|---:|
-| 0 (default) | 18.2 tok/s | reference |
-| 0.1 | **24.5 tok/s** (+49% over MoEShift) | +0.001 ± 0.004 |
-| 0.2 | **26.4 tok/s** (+61%) | +0.005 ± 0.005 |
+| 0 (default) | 20.1 tok/s | reference |
+| 0.1 | **25.4 tok/s** (+58% over MoEShift) | +0.001 ± 0.004 |
+| 0.2 | **27.3 tok/s** (+70%) | +0.005 ± 0.005 |
 
 Quality was measured on three short texts, and on 40 easy exercises that all settings solved, exact or not.
 
 ![Tokens per second and memory of each version](docs/paper/final.svg)
 
 [**The report**](docs/paper/README.md) says what each change brings, where the ideas come from, how it was measured and what failed.
-In short: medians of three launches on one M3 Pro (11 CPU cores, 14 GPU cores), on battery except for the long prompt and the chat, IQ3_S, temperature 0,
-versions alternating, no browser or other large program open. MoEShift is commit 485b8f2 with its own NemoChonk preset (context 8,192); MoEMetal has a context of 16,384. Two identical builds differ by up to 3%
-from one launch to the next. The row marked * was measured without the last kernel change, which saves about 0.5 ms per token.
+In short: medians of three launches on one M3 Pro (11 CPU cores, 14 GPU cores), on a charger, IQ3_S, temperature 0,
+versions alternating, no browser or other large program open. MoEShift is commit 485b8f2 with its own NemoChonk preset (context 8,192); MoEMetal has a context of 16,384. The same build usually differs by up to 3%
+from one launch to the next.
 
-**Correction, 30 December 2026.** Earlier versions of this page gave 13.5 and 15.6 tok/s for the story. Other programs were using part of the
-memory during those runs. The figures above replace them.
+**Corrections.** 31 December 2026: this page used to compare the memory of the two engines, 1.7 and 5.9 GiB. That counter leaves out the
+weights read from files, and now the lent experts too, so it says little. The table gives the memory wired on the whole Mac instead.
+30 December: earlier versions gave 13.5 and 15.6 tok/s for the story, measured while other programs were using part of the memory.
 
 To time your own Mac, start the server and run `python3 benchmarks/chat.py --model nemochonk`.
 
 What changed from MoEShift:
 
+- [Lent experts](docs/les/lent-experts.md): the GPU reads experts in the pages of their files, one Metal buffer per expert,
+  instead of copies.
 - [Chat turns](docs/les/chat-turns.md): each message resumes from the previous one with a single
   prompt split, short messages keep the expert cache warm, and a client can have the finished
   exchange read while the person reads the answer.

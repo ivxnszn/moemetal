@@ -45,10 +45,10 @@ Seconds before the first token on an M3 Pro with 18 GB, medians of three runs, a
 
 | Message | Upstream | One split | One split and reading ahead |
 |---|---:|---:|---:|
-| 1st | 3.80 | 4.17 | 4.01 |
-| 2nd | 3.79 | 4.28 | **1.14** |
-| 3rd | 4.67 | 4.09 | **0.85** |
-| 4th | 5.15 | 3.36 | **0.82** |
+| 1st | 3.79 | 3.80 | 3.81 |
+| 2nd | 3.72 | 3.48 | **0.93** |
+| 3rd | 4.64 | 3.29 | **0.66** |
+| 4th | 5.15 | 2.56 | **0.63** |
 
-Each read-ahead took 3.05 to 4.05 s. Without it, the first two messages wait slightly longer than
-upstream, and the gain only appears as the chat grows.
+Each read-ahead took 2.29 to 3.25 s. Without it, the first message waits as long as
+upstream, and the gain grows with the chat.
