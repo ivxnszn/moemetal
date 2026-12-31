@@ -40,8 +40,8 @@ has worked a few seconds for nothing.
 
 ## Measurements
 
-Seconds before the first token on an M3 Pro with 18 GB, medians of three runs, answers of up to
-150 tokens:
+Seconds to read each message, before the model starts to think, on an M3 Pro with 18 GB, medians of three runs, answers of up to
+150 tokens. [The report](../paper/README.md#55-waiting-in-a-chat) also gives the time to the first visible word:
 
 | Message | Upstream | One split | One split and reading ahead |
 |---|---:|---:|---:|

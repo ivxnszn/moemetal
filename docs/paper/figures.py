@@ -146,7 +146,7 @@ def bars(name, title, experiment, steps, memory=False):
     if not steps:
         return
     f = Figure(name, 760, 112 + 40*len(steps), title,
-               f"Tokens per second on an 800-token story. Median of {len(step(data, steps[0][0]))} runs, line from lowest to highest.")
+               f"Tokens per second, 800 tokens after one prompt. Median of {len(step(data, steps[0][0]))} runs, line from lowest to highest.")
     f.legend(24, 82, [(GRAY, "MoEShift"), (BLUE, "MoEMetal, same text"), (ORANGE, "MoEMetal, text changes")])
     left, scale = 250, 13.0 if memory else 17.5
     if memory:
@@ -171,7 +171,7 @@ def final():
 
 
 def ablation():
-    bars("ablation", "One change at a time, before the last two", "ablation", STEPS)
+    bars("ablation", "One change at a time, before the last three", "ablation", STEPS)
 
 
 def prior():
@@ -201,13 +201,13 @@ def prior():
 
 def chat():
     f = Figure("chat", 760, 380, "Waiting for an answer in a chat",
-               "Seconds before the first token. Median of 3 runs, line from lowest to highest.")
-    p = Panel(f, (60, 104, 480, 210), (0.8, 4.2), (0, 6), (1, 2, 3, 4), (0, 1, 2, 3, 4, 5, 6), "Message in the conversation", "Seconds")
+               "Seconds before the first visible word, thinking capped at 40 tokens. Median of 3 runs, line from lowest to highest.")
+    p = Panel(f, (60, 104, 480, 210), (0.8, 4.2), (0, 10), (1, 2, 3, 4), (0, 2, 4, 6, 8, 10), "Message in the conversation", "Seconds")
     for version, color in (("MoEShift", GRAY), ("MoEMetal", BLUE), ("MoEMetal, read-ahead", AQUA)):
         data = rows("chat.csv", experiment="own settings, lent experts", version=version)
         if not data:
             return
-        points = [(m, *spread(r["first_token_s"] for r in data if r["message"] == str(m))) for m in (1, 2, 3, 4)]
+        points = [(m, *spread(r["first_visible_word_s"] for r in data if r["message"] == str(m))) for m in (1, 2, 3, 4)]
         p.series(points, color, version + ", message {x:g}: {y:.2f} s")
         f.text(p.px(4) + 14, p.py(points[-1][1]) + 4, f"{points[-1][1]:.1f} s  {version}")
     f.save()

@@ -77,7 +77,7 @@ PRESETS = (
 
 
 def tune_nemochonk(env, memory, fast):
-    """Expert slots for the memory of this Mac. All three settings were measured, but on one 18 GB M3 Pro."""
+    """Expert slots for the memory of this Mac. Measured on one 18 GB M3 Pro: 6 and 65, and 77 with an older version only."""
     if memory < 18 << 30:
         env["LLAMA_MOE_PROTECTED_SLOTS"] = 6  # The macOS file cache stands in for the missing slots.
         env["LLAMA_MOE_SPARSE_FFN"] = 0  # Saves 153 MiB.
@@ -543,7 +543,7 @@ def wizard(config_path, repair):
     profile = config["models"][preset.alias]
     profile["args"].update({"model": str(model), "moe-experts": str(dest)})
     if preset.alias == "nemochonk":
-        fast = choose("How should it write?", ["Exact: same text as the original model",
+        fast = choose("How should it write?", ["Exact: the experts that the model chooses",
                                                "Faster: the text changes a little (cache prior 0.1)"]) == 1
         memory = int(subprocess.run(["/usr/sbin/sysctl", "-n", "hw.memsize"], check=True, capture_output=True).stdout)
         slots = tune_nemochonk(profile["env"], memory, fast)

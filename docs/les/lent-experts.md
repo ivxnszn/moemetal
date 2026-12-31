@@ -3,7 +3,7 @@
 An expert read from the SSD used to sit in memory twice: once in the macOS file cache, once in its Metal slot. Now the slot
 holds no copy. The GPU reads the expert in the pages of the file itself, and the memory saved keeps other experts in the file cache.
 
-On an M3 Pro with 18 GB, same program, same text, 800-token story, medians of three alternating launches:
+On an M3 Pro with 18 GB, same program, same text, 800 tokens after one prompt, medians of three alternating launches:
 
 | | Copied | Lent | Change |
 |---|---:|---:|---:|
@@ -33,7 +33,8 @@ The rule that chooses which experts to keep is the same. Prompts still fill thei
 ## A failure that Metal does not report
 
 If an expert is in the table but not in the residency set, the GPU computes a wrong result and Metal reports no error: 1,200 wrong sums out of
-1,200 in a test made for this. Before each use, the engine checks that every slot holds the expert it should, and stops otherwise.
+1,200 in a test made for this. Before each use, the engine checks which expert was last lent to every slot, and stops if it is not the right one. This does not prove that
+the pages are in memory: the request to Metal has no answer. All our texts were right, but a direct check on the GPU is being added.
 
 ## The first version gained almost nothing
 
@@ -51,26 +52,29 @@ version, 882 tokens of two texts, two standard errors:
 | | Time per token |
 |---|---:|
 | First version | 63.0 ms |
-| Check that does not wait | −2.9 ± 0.5 ms |
-| And experts lent together, evicted ones taken out later | −6.1 ± 0.8 ms |
+| With a check that does not wait | −2.9 ± 0.5 ms |
+| With that and experts lent together, evicted ones taken out later | −6.1 ± 0.8 ms in all |
 
 Touching the pages before taking the lock was tried after that. It adds 0.9 ± 0.2 ms for early reads only, and 1.8 ± 0.3 ms for all reads.
 
 ## Same text
 
 - 1,200 tokens of three texts: the loss and the 256 best words with their probabilities are the same, byte for byte.
-- All the stories above have the same SHA-256, and so do the four answers of a chat.
+- All the texts of the table have the same SHA-256, and so do the four answers of a chat.
 - `tests/test-metal-moe-phases.cpp` swaps experts between slots for 12 rounds in three weight formats, and compares every bit with
   the copy. It fails if a single expert is wrong.
 
 ## Close work
 
 - [moeflux](https://docs.rs/crate/moeflux/latest/source/src/riir/io/expert_io.rs) also lends file pages to Metal through a residency
-  set, with one buffer for the whole file of a layer. A cache of single experts is out of its scope.
+  set, with one buffer for the whole file of a layer. This file leaves its cache of experts for later.
 - [ds4, issue 638](https://github.com/antirez/ds4/issues/638) reports what one buffer per expert avoids: a large view of a file is
   wired whole, 8 to 10 GiB more for 2 GiB used.
 
-We did not find a buffer per expert described elsewhere. We only read these two projects closely, so this says little.
+- [Slipstream](https://github.com/Schero94/slipstream/blob/main/BENCHMARKS.md) lets the GPU read experts straight from its own cache, without an upload copy. That is another copy than the one removed here.
+- [flash-moe](https://github.com/danveloper/flash-moe) met the same problem, two caches for one memory. It deleted its own and kept the one of macOS: +38%.
+
+Caches with one Metal buffer per expert existed before. We did not find file pages lent one expert at a time, with eviction, but we read only a few projects closely.
 
 ## Code
 

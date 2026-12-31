@@ -1,6 +1,6 @@
 # Router-guided early reads
 
-With a large protected cache, a NemoChonk token on an M3 Pro spends about as much
+Without early reads, a NemoChonk token on an M3 Pro spent about as much
 time waiting for missing experts as computing. Early reads use the time the SSD
 would otherwise sit idle while the GPU works.
 
@@ -33,7 +33,7 @@ eviction.
 
 Running the next router early is not a new idea. [Slipstream](https://github.com/Schero94/slipstream) does it by
 default for other models, and [boris-timofeenko/moeshift](https://github.com/boris-timofeenko/moeshift) did it for Qwen4 in
-MoEShift.
+MoEShift, while reading prompts.
 
 ## Choosing a value
 
@@ -47,7 +47,7 @@ accuracy is lower and the extra router costs GPU time.
 - **Direct reads, no longer in the preset.** `LLAMA_MOE_F_NOCACHE=1` reads experts straight into their Metal
   slots and leaves the macOS file cache alone. The first versions of the preset used it. With nothing else open, going through the
   cache is faster, because macOS keeps part of the experts in free memory: 17.3 tokens/s against 16.3 on the story, four
-  runs each. With 2 GiB used by another program, the two are equal within 1%.
+  runs each. With 2 GiB used by another program, the two were equal within 1%. That was before [lent experts](lent-experts.md), which direct reads turn off, so they should now be slower in both cases. Not measured again.
 - **Lossless BF16 routers.** The router weights are stored as F32 in the GGUF. When
   the low 16 bits of every value are zero, the loader keeps them as BF16: half the
   memory traffic, same results.

@@ -1,7 +1,7 @@
 # Preferring experts already in memory
 
 About a quarter of the experts that NemoChonk Nano asks for are not in memory on an 18 GB Mac,
-and reading them from the SSD takes most of the time of a token. Often the last expert chosen
+and waiting for them takes about a third of the time of a token. Often the last expert chosen
 scores hardly better than one that is already loaded. `LLAMA_MOE_CACHE_PRIOR` lets the loaded
 one win when the difference is small.
 
@@ -38,7 +38,7 @@ What this page adds is an implementation for NemoChonk in this engine, and the m
 
 ## Speed
 
-An 800-token story on an M3 Pro with 18 GB, on a charger, 65 protected slots, medians of three runs, 31 December 2026:
+800 tokens after one prompt on an M3 Pro with 18 GB, on a charger, 65 protected slots, medians of three runs, 31 December 2026:
 
 | Prior | Speed | Range | Read from SSD |
 |---:|---:|---:|---:|
@@ -103,7 +103,8 @@ hard questions. Keep `0` when exactness matters most.
 
 ```sh
 cmake --build build --target forced-decode -j 8
-export FORCED_TEXT=docs/architecture.md FORCED_BEGIN=600 FORCED_N=2400
+git show ff3db5b:docs/architecture.md > /tmp/architecture.md  # the text of the measurements above
+export FORCED_TEXT=/tmp/architecture.md FORCED_BEGIN=600 FORCED_N=2400
 export LLAMA_MOE_QUIET=1 LLAMA_GPU_KEEPALIVE=0 LLAMA_MOE_DECODE_WINDOW=12 LLAMA_MOE_LOOKAHEAD_PREFETCH=1
 export LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH=3 LLAMA_MOE_PREFETCH_READ=0 LLAMA_MOE_PROTECTED_SLOTS=65
 export LLAMA_MOE_ROUTER_PREFETCH=5

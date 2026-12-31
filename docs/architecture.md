@@ -114,7 +114,8 @@ Files from different models, quantizations or preparation runs must not be mixed
 
 Expert buffers are both CPU-addressable and available to Metal. Readers write
 packed weights directly into their destination slots, avoiding a separate
-private-GPU upload path. The operating system's file cache remains distinct from
+private-GPU upload path. On NemoChonk, slots used while writing hold no weights: they
+[point to the pages of the expert files](les/lent-experts.md). The operating system's file cache remains distinct from
 the runtime's explicit expert cache.
 
 ## 4. Configuration and request lifecycle
@@ -273,6 +274,7 @@ smaller expert windows to limit the memory required for token generation.
 Qwen4 uses 256 prefill slots, Flash Next and NemoChonk use 512 and Inkling uses 128.
 Decode retains zero shared slots. Each layer or loop visit budgets 15 base
 slots plus 6 extra slots for Qwen4, Inkling and NemoChonk, or 24 for Flash Next.
+The NemoChonk presets of MoEMetal change this number: 6, 65 or 77, from the memory of the Mac.
 Packed Qwen4 uses 11 recent and 10 protected slots with the default settings.
 
 Inkling combines the 21-slot budgets of repeated visits into one 63-slot

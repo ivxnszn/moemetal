@@ -2,8 +2,8 @@
 
     python3 benchmarks/chat.py --model nemochonk
 
-Writes one 800-token story, then holds a four-message chat twice, without and with reading ahead
-(docs/les/chat-turns.md). Restart the server before each run. When experts go through the macOS file
+Writes 800 tokens after a prompt that asks for a story (the model is still thinking then), then holds a
+four-message chat twice, without and with reading ahead (docs/les/chat-turns.md). Restart the server before each run. When experts go through the macOS file
 cache, a repeated run looks faster than it is."""
 import argparse, json, time, urllib.request
 

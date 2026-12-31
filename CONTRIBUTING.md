@@ -68,13 +68,13 @@ its name and its accepted range to `server-les-router.cpp`, a valid and an inval
 add a `Preset` to `tools/moe/onboarding.py` (repository, revision, exact file sizes) and a configuration
 to `configs/`, and list that file in `tools/server/CMakeLists.txt` so that it gets installed.
 
-**Tune for another Mac.** Only an M3 Pro with 18 GB was measured. `LLAMA_MOE_PROTECTED_SLOTS` matters most:
+**Tune for another Mac.** Only an M3 Pro with 18 GB was measured. `LLAMA_MOE_PROTECTED_SLOTS` is the first setting to try:
 each slot costs 66 MiB with NemoChonk IQ3_S. `tune_nemochonk` in `tools/moe/onboarding.py` chooses it
 from the memory of the Mac, and measurements that improve this choice are very welcome.
 
 ## Measure a change
 
-Small gains are easy to imagine: two launches of the same build differ by about 3%.
+Small gains are easy to imagine: two launches of the same build differ by about 3% on a quiet Mac, and by much more on a busy one.
 
 - **Speed.** Compare whole launches, at least three per version, alternated (A, B, A, B, A, B), plugged in,
   with nothing else running. Use the median and give the range.
