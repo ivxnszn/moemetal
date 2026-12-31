@@ -32,9 +32,22 @@ The rule that chooses which experts to keep is the same. Prompts still fill thei
 
 ## A failure that Metal does not report
 
-If an expert is in the table but not in the residency set, the GPU computes a wrong result and Metal reports no error: 1,200 wrong sums out of
-1,200 in a test made for this. Before each use, the engine checks which expert was last lent to every slot, and stops if it is not the right one. This does not prove that
-the pages are in memory: the request to Metal has no answer. All our texts were right, but a direct check on the GPU is being added.
+If an expert is not in memory when the GPU reads it, the result is wrong and Metal reports no error: 1,200 wrong sums out of
+1,200 in a test made for this. Three things guard against it:
+
+- **The order.** Metal [attaches the residency sets of a queue to a command buffer when it is committed](https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets).
+  The work that needs a missing expert is therefore committed after its read. This costs nothing that we can measure: +0.04 ± 0.15 ms per token, 446 groups of tokens from two texts.
+- **The GPU looks.** Each use of an expert compares its first 16 bytes with those of the file. A difference stops the engine with a
+  message before the token is returned. This checks only the start of an expert, not its 2.4 MiB. It noticed experts left out of the residency set on purpose, and a file changed after the loan.
+- **The table.** Before each use, the engine checks which expert was last lent to every slot.
+
+The first published version had only the last one, and committed the work before the read ended. None of our texts was wrong: they are equal byte for byte to those
+of the version that copies experts. But Apple's shader validation (`MTL_SHADER_VALIDATION=1`), which [returns 0 for an invalid read](https://developer.apple.com/documentation/xcode/validating-your-apps-metal-shader-usage), shows the mistake. Over 40 tokens of the real model,
+the loss of the first version is off by 0.095 per token on average and 0.49 at most. In the corrected version it is off by 0.00005 on average and 0.0004 at most, about what rounding gives.
+
+A residency set changes on one thread while another commits work that uses other experts of the same set. Apple's documentation does not say whether this is allowed.
+[MLX](https://github.com/ml-explore/mlx/blob/main/mlx/backend/metal/resident.cpp), written by Apple, does the same: a lock around the calls on each set, none around the commit. In our test, 500,000 changes
+during 3,000 graphs of two layers gave no wrong bit. Metal's validation layer itself crashes in this case, so the validated test takes experts back between two graphs.
 
 ## The first version gained almost nothing
 

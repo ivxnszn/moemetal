@@ -142,6 +142,9 @@ predictions, on the 256 most likely tokens. The error is twice the standard erro
 800 tokens after the story prompt, 3 launches each, on a quiet Mac, on a charger. All changes included, except change 9 with 6 slots, and change 10 where it says *copied*.
 The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
 
+**It lasts.** Over 4,000 tokens in one go, 2 launches each: 16.0 and 16.3 tokens/s for MoEShift, 20.0 and 20.0 for the preset with lent experts (+24%), same text. No quarter of
+a launch differs by more than 4% from the whole.
+
 **On a quiet Mac and with the same text, the large cache only pays with lent experts.** With copies, 6 and 65 slots are within the noise: what a large cache holds, the macOS file cache holds too, so part of the memory
 is used twice. Without copies, 65 slots are 8% faster than 6. Change 9, off with 6 slots, explains about one point of it.
 
@@ -196,6 +199,10 @@ experts were taken out before the GPU was told to go on, not after. Measured tok
 6.1 ± 0.8 ms per token out of 63.0 (882 tokens of two texts). We then ran a new series with the same rule, and the first one stays in the table.
 
 The text is the same: for 1,200 tokens of three texts, the loss and the 256 best words with their probabilities are equal byte for byte.
+
+**A mistake corrected on 31 December.** Metal attaches a residency set to the work when it is committed, and our first published version committed the work before the read ended. None of our texts was wrong,
+but Apple's shader validation rejects this order: under it, the loss of the first version is off by 0.095 per token over 40 tokens, and that of the corrected one by 0.00005. The work is now committed after the read: +0.04 ± 0.15 ms per token, 446 groups of tokens from two texts. The GPU also compares the start of each expert with
+its file: +0.02 ± 0.17 ms, 591 groups from three texts. In whole launches, two alternating series, 9 launches each, the corrections cost at most a little: 19.50 tokens/s against 19.65, −0.16 ± 0.11 (−0.8%), same text. The tables of this report were measured before them.
 
 **It is not a saving of memory.** The Mac has 10.3 to 10.5 GiB wired at the peak in both versions. What changes is what the rest of the memory holds: other experts, instead of a second copy of the same ones.
 
@@ -305,6 +312,8 @@ one at a time; lower is better.
 | Guess the experts of the first expert layer from the word alone, before the GPU starts, by remembering which experts the same word used last time | 1 to 1.5 ms less per token | −0.8 ± 1.1 ms over 792 comparisons on two texts, below the rule set beforehand (more than two standard errors). The first expert layer waits about 1 ms less, but the whole token does not show it |
 | Read each expert in 16 parts instead of 4 when several are missing | Shorter waits: 10% to 12% faster for 2 to 4 experts read on their own | 6.2 ± 0.7 ms more per token in the engine, over 2,076 tokens of three texts. Changing only the early reads, or their disk priority, did not help either |
 | Bring in the pages of an expert before taking the lock that protects its layer (change 10) | Less waiting between reads | 0.9 ± 0.2 ms more per token for early reads only, 1.8 ± 0.3 ms for all reads, over 882 tokens of two texts |
+| Early reads for the first expert layer too, from its own router run two layers before | It has no early reads, because no expert layer comes before it | Not shown to help: 19.6 tokens/s (19.6–19.9) against 19.5 (19.1–19.7), 5 launches each, less than two standard errors. Alternating the two settings token by token gave −0.42 ± 0.13 ms, but both then share one cache, so this test cannot see what wrong guesses evict |
+| Announce more predicted experts to macOS without giving them a slot (change 10) | Their pages would already be in memory if the router picks them | 2.9 ± 0.5 ms more per token with 3 announced on top of the 5 read, 4.6 ± 0.6 ms with 8 announced and none read, over 220 groups of tokens from two texts. The SSD is already busy |
 | Compress the expert files without loss | Fewer bytes to read | Not built: the entropy of each byte of the blocks, over 6 layers, is 96.6% of its size, so 3.4% fewer bytes at best, before the cost of decoding |
 | Fewer exchanges between CPU and GPU | Less waiting | 0.13 ms less per token at best, out of 36 |
 | Run the two routers of a layer side by side on the GPU | Shorter GPU time | −0.3 ± 0.5 ms per token over 7 launches each: not shown to help |
