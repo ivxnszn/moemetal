@@ -2,6 +2,10 @@
 #include "ggml-backend.h"
 #include "ggml-cpp.h"
 #include "../ggml/src/ggml-metal/ggml-metal-impl.h"
+#include "../ggml/src/ggml-metal/bridge.h"
+#include <sys/mman.h>
+#include <unistd.h>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <random>
@@ -267,6 +271,95 @@ static void test_expert_projection(ggml_backend_t backend, ggml_type type, int k
 }
 
 // Append a single-row router so the preceding nodes use the decode encoder.
+// An expert read from the pages of its file must give the same bits as a copy of it in a slot.
+static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
+    const int slots = 14, experts = 40, used = 10, n = 768, m = 4096;
+    const size_t page = getpagesize();
+    const size_t up_bytes = ggml_row_size(type, n)*m, bytes = up_bytes + ggml_row_size(type, m)*n;
+    const size_t stride = (bytes + page - 1)/page*page;
+    std::vector<uint8_t> file(experts*stride);
+    uint32_t seed = 7;
+    for (auto & b : file) b = (seed = seed*1664525u + 1013904223u) >> 24;
+    for (int e = 0; e < experts; ++e)
+        for (size_t i = 0; i < bytes; i += ggml_type_size(type)) file[e*stride + i + 1] = 0x20;
+    char path[] = "/tmp/moemetal-lent-XXXXXX";
+    const int fd = mkstemp(path);
+    if (fd < 0 || unlink(path) || write(fd, file.data(), file.size()) != (ssize_t) file.size())
+        throw std::runtime_error("cannot write the expert file");
+    auto * pages = (uint8_t *) mmap(nullptr, file.size(), PROT_READ, MAP_SHARED, fd, 0);
+    if (pages == MAP_FAILED) throw std::runtime_error("cannot map the expert file");
+
+    ggml_context_ptr base(ggml_init({2*ggml_tensor_overhead(), nullptr, true}));
+    auto * copied = ggml_new_tensor_1d(base.get(), GGML_TYPE_I8, slots*stride);
+    auto * empty = ggml_new_tensor_1d(base.get(), GGML_TYPE_I8, slots*stride);
+    ggml_backend_buffer_ptr bank(ggml_backend_alloc_ctx_tensors(base.get(), backend));
+    ggml_backend_buffer_clear(bank.get(), 0);
+    void * lender = les_lend_create(empty->data, stride, slots);
+    if (!lender) return; // Before macOS 15.
+
+    ggml_context_ptr ctx(ggml_init({1024*1024, nullptr, true}));
+    auto * ids = ggml_new_tensor_2d(ctx.get(), GGML_TYPE_I32, used, 1);
+    auto * x = ggml_new_tensor_3d(ctx.get(), GGML_TYPE_F32, n, 1, 1);
+    auto * y = ggml_new_tensor_3d(ctx.get(), GGML_TYPE_F32, m, used, 1);
+    ggml_tensor weights[4], * out[4][3];
+    auto * graph = ggml_new_graph(ctx.get());
+    for (int i = 0; i < 4; ++i) {
+        const bool down = i % 2;
+        ggml_tensor * bank_tensor = i < 2 ? copied : empty;
+        auto & w = weights[i];
+        w = *ggml_new_tensor_3d(ctx.get(), type, down ? m : n, down ? n : m, slots);
+        w.buffer = bank_tensor->buffer;
+        w.data = (uint8_t *) bank_tensor->data + (down ? up_bytes : 0);
+        w.nb[2] = stride;
+        w.nb[3] = stride*slots;
+        for (int phase : {GGML_MOE_PHASE_ALL, GGML_MOE_PHASE_RESIDENT, GGML_MOE_PHASE_MISSING}) {
+            auto * r = out[i][phase] = ggml_mul_mat_id(ctx.get(), &w, down ? y : x, ids);
+            r->op_params[GGML_MOE_PHASE_PARAM] = phase;
+            ggml_build_forward_expand(graph, r);
+        }
+    }
+    ggml_backend_buffer_ptr buffer(ggml_backend_alloc_ctx_tensors(ctx.get(), backend));
+    std::vector<float> values(m*used);
+    for (size_t i = 0; i < values.size(); ++i) values[i] = std::sin(i*0.21f);
+    ggml_backend_tensor_set(x, values.data(), 0, ggml_nbytes(x));
+    ggml_backend_tensor_set(y, values.data(), 0, ggml_nbytes(y));
+
+    std::vector<int> held(slots);
+    for (int round = 0; round < 12; ++round) {
+        // Every slot at first, then three at a time, as when experts are evicted.
+        for (int k = 0; k < (round ? 3 : slots); ++k) {
+            const int slot = round ? (5*round + k) % slots : k;
+            held[slot] = (seed = seed*1664525u + 1013904223u) % experts;
+            les_lend_set(lender, slot, pages + held[slot]*stride);
+            ggml_backend_tensor_set(copied, file.data() + held[slot]*stride, slot*stride, stride);
+        }
+        for (bool pending : {false, true}) {
+            int32_t selected[used];
+            for (int k = 0; k < used; ++k) {
+                selected[k] = (round + 3*k) % slots;
+                if (pending && k % 3 == 0) selected[k] = -selected[k] - 1;
+            }
+            ggml_backend_tensor_set(ids, selected, 0, sizeof(selected));
+            if (pending) for (auto & o : out) o[GGML_MOE_PHASE_ALL]->op_params[GGML_MOE_PHASE_PARAM] = GGML_MOE_PHASE_RESIDENT;
+            else         for (auto & o : out) o[GGML_MOE_PHASE_ALL]->op_params[GGML_MOE_PHASE_PARAM] = GGML_MOE_PHASE_ALL;
+            if (ggml_backend_graph_compute(backend, graph) != GGML_STATUS_SUCCESS)
+                throw std::runtime_error("lent expert computation failed");
+            for (int i = 0; i < 2; ++i) for (int phase = 0; phase < 3; ++phase) {
+                std::vector<float> want(ggml_nelements(out[i][phase])), got(want.size());
+                ggml_backend_tensor_get(out[i][phase], want.data(), 0, ggml_nbytes(out[i][phase]));
+                ggml_backend_tensor_get(out[i + 2][phase], got.data(), 0, ggml_nbytes(out[i][phase]));
+                if (memcmp(want.data(), got.data(), want.size()*sizeof(float)))
+                    throw std::runtime_error("an expert lent from its file changed the result");
+                const bool none = std::all_of(want.begin(), want.end(), [](float v) { return v == 0; });
+                if (none != (phase == GGML_MOE_PHASE_MISSING && !pending)) throw std::runtime_error("lent expert test compares nothing");
+            }
+        }
+    }
+    les_lend_destroy(lender);
+    munmap(pages, file.size());
+    close(fd);
+}
+
 static void add_decode_marker(ggml_context * ctx, ggml_cgraph * graph, ggml_tensor * ids) {
     auto * marker = ggml_map_custom1(ctx, ids,
         [](ggml_tensor * dst, const ggml_tensor * src, int, int, void *) {
@@ -580,5 +673,6 @@ int main() {
         test_expert_projection(backend, type, 768, 4096);
         test_expert_projection(backend, type, 4096, 768);
     }
+    for (auto type : {GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ2_S}) test_lent_experts(backend, type);
     ggml_backend_free(backend);
 }

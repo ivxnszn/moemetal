@@ -1,5 +1,7 @@
 #include "ggml-metal-ops.h"
 
+#include "bridge.h"
+
 #include "ggml.h"
 #include "ggml-impl.h"
 #include "ggml-backend-impl.h"
@@ -2635,7 +2637,9 @@ int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu
     GGML_ASSERT(ne03 == 1);
     GGML_ASSERT(ne13 == 1);
 
-    ggml_metal_buffer_id bid_src0 = ggml_metal_get_buffer_id(op->src[0]);
+    size_t inside = 0;
+    void * lent = les_lend_lookup(op->src[0]->data, &inside);
+    ggml_metal_buffer_id bid_src0 = lent ? ggml_metal_buffer_id{lent, 0} : ggml_metal_get_buffer_id(op->src[0]);
     ggml_metal_buffer_id bid_src1 = ggml_metal_get_buffer_id(op->src[1]);
     ggml_metal_buffer_id bid_src2 = ctx->qwen4 && op->op_params[GGML_MOE_PHASE_PARAM]
             ? ctx->qwen4_slots : ggml_metal_get_buffer_id(op->src[2]);
@@ -2651,6 +2655,7 @@ int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu
     const int ne21_mm_id_min = 32;
 
     if (props_dev->has_simdgroup_mm && ne00 >= 64 && (ne21 >= ne21_mm_id_min)) {
+        GGML_ASSERT(!lent);
         // some Metal matrix data types require aligned pointers
         // ref: https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf (Table 2.5)
         //switch (op->src[0]->type) {
@@ -2782,6 +2787,8 @@ int ggml_metal_op_mul_mat_id(ggml_metal_op_t ctx, int idx, int mapped, bool relu
             /*.ne1  =*/ ne1,
             /*.nb1  =*/ nb1,
             /*.nr0  =*/ nr0,
+            /*.lent =*/ lent != nullptr,
+            /*.inside =*/ inside,
         };
 
         if (ggml_is_quantized(op->src[0]->type)) {

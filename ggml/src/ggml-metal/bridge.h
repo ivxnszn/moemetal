@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -8,6 +9,14 @@ __attribute__((visibility("default"))) void les_io_destroy(void * ticket);
 __attribute__((visibility("default"))) void les_io_register(void * ticket, void * data);
 __attribute__((visibility("default"))) uint64_t les_io_begin(void * ticket);
 __attribute__((visibility("default"))) void les_io_signal(void * ticket, uint64_t value);
+// Slots whose experts stay in the pages of their file. Each expert gets its own Metal buffer, without a copy.
+// The caller makes sure that the GPU is done with a slot before it changes.
+__attribute__((visibility("default"))) void * les_lend_create(void * base, size_t stride, int slots);
+__attribute__((visibility("default"))) void les_lend_destroy(void * lender);
+__attribute__((visibility("default"))) void les_lend_set(void * lender, int slot, void * expert);
+__attribute__((visibility("default"))) void les_lend_clear(void * lender);
+// Table of GPU addresses of the slots that hold this tensor, and the tensor's place inside an expert.
+void * les_lend_lookup(const void * data, size_t * offset);
 void * les_io_lookup(void * data, uint64_t * value);
 void les_io_encode_wait(void * ticket, uint64_t value, void * command_buffer);
 #ifdef __cplusplus

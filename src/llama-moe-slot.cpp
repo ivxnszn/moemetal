@@ -522,8 +522,43 @@ struct llama_moe_slot_runtime::impl {
         uint8_t * source = nullptr;
         size_t source_size = 0;
 
+        // The slots of this layer when their experts stay in the pages of the file.
+        void * lender = nullptr;
+
         ~layer_state() {
+#ifdef GGML_USE_METAL
+            les_lend_destroy(lender);
+#endif
             if (source) munmap(source, source_size);
+        }
+
+        bool resident(size_t offset, size_t bytes) const {
+            static const size_t page = getpagesize();
+            char status[513];
+            const size_t count = (bytes + page - 1)/page;
+            return count <= sizeof(status) && mincore(source + offset, bytes, status) == 0 &&
+                std::all_of(status, status + count, [](char p) { return p & MINCORE_INCORE; });
+        }
+
+        // Brings the pages of an expert into the file cache, then hands these same pages to the GPU.
+        void lend(int fd, int slot, size_t offset, size_t bytes) const {
+            if (!resident(offset, bytes)) {
+                struct radvisory hint = { (off_t) offset, (int) bytes };
+                fcntl(fd, F_RDADVISE, &hint);
+                static const size_t page = getpagesize();
+                auto touch = [&](size_t i) {
+                    const volatile uint8_t * p = source + offset;
+                    for (size_t at = i*bytes/4/page*page; at < (i+1)*bytes/4; at += page) (void) p[at];
+                };
+                dispatch_apply_f(4, DISPATCH_APPLY_AUTO, &touch, [](void * ctx, size_t i) {
+                    (*static_cast<decltype(touch) *>(ctx))(i);
+                });
+            }
+#ifdef GGML_USE_METAL
+            les_lend_set(lender, slot, source + offset);
+#else
+            GGML_UNUSED(slot);
+#endif
         }
 
         // File-backed pages stay reclaimable. A cold read goes through pread
@@ -1237,6 +1272,9 @@ install_timing start_demand(
         std::fill(st.expert_to_slot.begin(), st.expert_to_slot.end(), kSlotFree);
         std::fill(st.decode_pins.begin(), st.decode_pins.end(), 0);
         st.protected_cache.reset(st.slot_to_expert);
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+        if (st.lender) les_lend_clear(st.lender);
+#endif
     }
 
     /// 预读：把一个预测专家读进**目标层自己的窗口**，与缓存共用同一片 slot 池。
@@ -1938,7 +1976,10 @@ install_timing start_demand(
             const size_t offset = base + size_t(items[0].expert)*stride;
 #ifdef __APPLE__
             const bool direct = window_mode && direct_decode();
-            if (window_mode && count == 1 && !direct && state.copy_resident(dst[0].iov_base, offset, stride)) {
+            if (window_mode && state.lender) {
+                for (int i = 0; i < count; ++i)
+                    state.lend(fd_for(path), items[i].slot, offset + i*stride, stride);
+            } else if (window_mode && count == 1 && !direct && state.copy_resident(dst[0].iov_base, offset, stride)) {
                 io_bytes_all.fetch_add(stride, std::memory_order_relaxed);
                 io_calls_all.fetch_add(1, std::memory_order_relaxed);
             } else if (window_mode && state.source && count == 1 && model.arch == LLM_ARCH_NEMOCHONK) {
@@ -2164,6 +2205,7 @@ install_timing start_demand(
 
     size_t prompt_bytes = 0;
     size_t decode_bytes = 0;
+    int lent_layers = 0;
 
     ggml_backend_buffer_t output_buffer = nullptr;
     bool reading_prompt = false;
@@ -2253,6 +2295,14 @@ install_timing start_demand(
                     if (nemo) fcntl(fd, F_RDAHEAD, 0);
                     st.source = (uint8_t *) mapping;
                     st.source_size = size;
+#ifdef GGML_USE_METAL
+                    const char * lend = std::getenv("LLAMA_MOE_LEND");
+                    const size_t page = getpagesize();
+                    if (nemo && lend && std::atoi(lend) && st.dec_pack_base % page == 0 && st.dec_pack_stride % page == 0) {
+                        st.lender = les_lend_create(st.decode_pack, st.dec_pack_stride, st.window_width);
+                        lent_layers += st.lender != nullptr;
+                    }
+#endif
                 }
             }
 #endif
@@ -2278,7 +2328,9 @@ install_timing start_demand(
             }
             decode_bytes += overflow;
         }
-        moe_log("packed streaming: prompt=%zu decode=%zu", prompt_bytes, decode_bytes);
+        // Slots that borrow the pages of the files need no memory of their own.
+        if (lent_layers && lent_layers != n_enabled) throw std::runtime_error("LLAMA_MOE_LEND needs page-aligned experts in every layer");
+        moe_log("packed streaming: prompt=%zu decode=%zu lent layers=%d", prompt_bytes, decode_bytes, lent_layers);
     }
 
     uint8_t * prefill_data = nullptr;
@@ -3138,7 +3190,7 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
             if (decode) ranges.emplace_back(offset + discard, ggml_nbytes(base.first) - discard);
             else ranges.emplace_back(offset, pimpl->n_slots * base.second);
         }
-        if (pimpl->prompt_bytes) ranges = {{0, decode ? pimpl->decode_bytes : pimpl->prompt_bytes/2}};
+        if (pimpl->prompt_bytes) ranges = {{0, decode ? pimpl->lent_layers ? size_t(getpagesize()) : pimpl->decode_bytes : pimpl->prompt_bytes/2}};
         std::sort(ranges.begin(), ranges.end());
         std::vector<size_t> offsets, sizes;
         for (const auto & range : ranges) { offsets.push_back(range.first); sizes.push_back(range.second); }
