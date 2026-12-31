@@ -526,6 +526,10 @@ static enum ggml_status decode_layers(ggml_metal_t ctx, struct ggml_cgraph * gf,
         if (!pub.pipeline) pub = ggml_metal_library_compile_pipeline(ctx->lib, name, name, NULL);
         if (!pub.pipeline) return GGML_STATUS_FAILED;
         id<MTLCommandBuffer> prev = encode_range(ctx, gf, 0, map, false);
+        // Metal only guarantees the memory of the experts that were lent before the commit, so commit after their reads.
+        // Copied experts have fixed buffers: there, the event is enough.
+        void * lending = NULL;
+        uint64_t lent_at = 0;
         while (map < gf->n_nodes) {
             struct ggml_tensor * t = gf->nodes[map];
             struct ggml_tensor * src = t->src[0];
@@ -562,6 +566,7 @@ static enum ggml_status decode_layers(ggml_metal_t ctx, struct ggml_cgraph * gf,
             if (table) {
                 encode_ops(ctx, gf, map + 1, split, prev, 2*QWEN4_ROUTER_BYTES);
             }
+            if (lending) les_io_wait(lending, lent_at);
             [prev commit];
             [ctx->cmd_bufs_ext addObject:[prev retain]];
             id<MTLCommandBuffer> ready = prev;
@@ -634,8 +639,12 @@ static enum ggml_status decode_layers(ggml_metal_t ctx, struct ggml_cgraph * gf,
                 if (epoch == next) les_io_signal(ticket, les_io_begin(ticket));
             }
             prev = late ? late : encode_range(ctx, gf, split, end, false);
+            // Look up again: the first map of a model creates the tickets.
+            size_t inside;
+            lending = split < end && les_lend_lookup(data, gf->nodes[split]->src[0]->ne[2], &inside) ? les_io_lookup(data, &lent_at) : NULL;
             map = end;
         }
+        if (lending) les_io_wait(lending, lent_at);
         [prev commit];
         [ctx->cmd_bufs_ext addObject:[prev retain]];
         ctx->cmd_buf_last = prev;
@@ -1586,6 +1595,8 @@ void ggml_metal_set_n_cb(ggml_metal_t ctx, int n_cb) {
                 uint64_t value = 0;
                 void * ticket = les_io_lookup(op->src[0]->data, &value);
                 if (ticket && ticket != previous) {
+                    size_t inside;
+                    if (les_lend_lookup(op->src[0]->data, op->src[0]->ne[2], &inside)) les_io_wait(ticket, value); // As in decode_layers.
                     les_io_encode_wait(ticket, value, cmd_buf);
                     previous = ticket;
                 }

@@ -66,6 +66,8 @@ public:
     /// 下次 process() / llama_decode 会自动再包。页内容作废，必须清 LRU。
     void park_expert_memory();
     void ensure_unparked();
+    // Stops the engine if the GPU read an expert that was not in memory. Call it once the GPU is done, before using its results.
+    void check_lent() const;
     void start_prefill(int n_tokens);
     bool adaptive_phase_change(bool decode) const;
     void set_adaptive_phase(bool decode);

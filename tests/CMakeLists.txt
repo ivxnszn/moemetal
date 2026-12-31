@@ -352,6 +352,9 @@ llama_test(test-indexer-keys)
 
 if (GGML_METAL)
     llama_build_and_test(test-metal-moe-phases.cpp LABEL backend)
+    # Apple's validation notices experts lent after their work was committed. Without it, the result is usually right.
+    llama_test(test-metal-moe-phases NAME test-metal-lent-experts LABEL backend ARGS lent)
+    set_tests_properties(test-metal-lent-experts PROPERTIES ENVIRONMENT MTL_SHADER_VALIDATION=1)
 endif()
 
 llama_build(test-kv-state-compat.cpp)

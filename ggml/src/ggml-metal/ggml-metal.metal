@@ -11291,8 +11291,11 @@ void mmv_fn(
 
 typedef decltype(mmv_fn<kernel_mul_mv_t_t_disp<half, half, ggml_metal_kargs_mul_mv>>) mul_mv_disp_fn_t;
 
+// ggml_metal_lent_expert, with pointers.
 struct lent_expert {
     device const char * weights;
+    device uint * missing;
+    uint4 start;
 };
 
 template<mul_mv_disp_fn_t disp_fn>
@@ -11338,7 +11341,12 @@ kernel void kernel_mul_mv_id(
     const int64_t i1 = idx;
     const int64_t i2 = i12;
 
-    device const char * src0_cur = args.lent ? ((device const lent_expert *) src0s)[i02].weights + args.inside : src0s + i02*args.nb02;
+    device const char * src0_cur = src0s + i02*args.nb02;
+    if (args.lent) {
+        device const lent_expert & expert = ((device const lent_expert *) src0s)[i02];
+        if (tiitg == 0 && any(*(device const uint4 *) expert.weights != expert.start)) *expert.missing = 1;
+        src0_cur = expert.weights + args.inside;
+    }
     device const char * src1_cur = src1  + i11*args.nb11 + i12*args.nb12;
 
     device char * dst_cur = dst + (i1*args.ne0 + i2*args.ne1*args.ne0)*sizeof(float);
