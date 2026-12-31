@@ -3530,6 +3530,11 @@ void llama_moe_slot_runtime::process(
                 state.protected_cache.hit(state.expert_to_slot[expert],
                     state.slot_to_expert, state.slot_age, requested, keep);
             slots[pos] = state.expert_to_slot[expert];   // 已驻留，无需读取
+#if defined(__APPLE__) && defined(GGML_USE_METAL)
+            if (window_mode && state.lender && !les_lend_holds(state.lender, slots[pos],
+                    state.source + state.dec_pack_base + size_t(expert)*state.dec_pack_stride))
+                GGML_ABORT("layer %d: slot %d does not hold expert %d", layer, slots[pos], expert);
+#endif
             continue;
         }
 

@@ -15,6 +15,8 @@ __attribute__((visibility("default"))) void * les_lend_create(void * base, size_
 __attribute__((visibility("default"))) void les_lend_destroy(void * lender);
 __attribute__((visibility("default"))) void les_lend_set(void * lender, int slot, void * expert);
 __attribute__((visibility("default"))) void les_lend_clear(void * lender);
+// Metal reports no error when the GPU reads an expert that was not lent, so check before relying on a slot.
+__attribute__((visibility("default"))) int les_lend_holds(void * lender, int slot, const void * expert);
 // Table of GPU addresses of the slots that hold this tensor, and the tensor's place inside an expert.
 void * les_lend_lookup(const void * data, size_t * offset);
 void * les_io_lookup(void * data, uint64_t * value);

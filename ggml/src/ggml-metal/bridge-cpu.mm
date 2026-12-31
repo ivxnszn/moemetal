@@ -114,6 +114,13 @@ void les_lend_set(void * handle, int slot, void * expert) {
     }
 }
 
+int les_lend_holds(void * handle, int slot, const void * expert) {
+    auto * l = static_cast<lender *>(handle);
+    std::lock_guard<std::mutex> lock(l->mutex);
+    id<MTLBuffer> buffer = l->lent[slot];
+    return buffer && buffer.contents == expert;
+}
+
 void les_lend_clear(void * handle) {
     if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
         auto * l = static_cast<lender *>(handle);
