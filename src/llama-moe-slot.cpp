@@ -2568,8 +2568,13 @@ install_timing start_demand(
         dispatch_group_t readers = dispatch_group_create();
         std::map<std::string, int> files; // Those of fd_for() can bypass the file cache during prompts.
         std::vector<int32_t> experts;     // Those most tokens are expected to choose come first.
-        std::atomic<size_t> next{0};
+        std::vector<uint8_t> brought;     // Which of them were not in the file cache before.
+        std::vector<uint8_t *> spent;     // Those of the layer before, already copied, to drop from the file cache.
+        uint8_t * source = nullptr;       // Mapping of the experts of the target layer.
+        std::atomic<size_t> next{0}, dropped{0};
         std::atomic<bool> stop{false};
+        uint64_t steps = 0;               // Value of n_decode_step at the last prompt.
+        bool chat = false;                // An answer came before this prompt.
     } ahead;
 
     void stop_ahead() {
@@ -2577,8 +2582,18 @@ install_timing start_demand(
         dispatch_group_wait(ahead.readers, DISPATCH_TIME_FOREVER);
     }
 
-    void start_ahead(const layer_state & target, const std::vector<int32_t> & predicted) {
+    void start_ahead(const layer_state & target, const std::vector<int32_t> & predicted, int n_rows) {
         stop_ahead();
+        // In a chat, the file cache still holds many experts of the last answer that the next layers need, and new pages would push them out.
+        // So the pages read ahead for the layer that has just copied its experts leave their place to those of the next layer.
+        // From 300 tokens on, this no longer saves time, and the next answer starts with fewer experts in memory.
+        const size_t base = target.pack_base, stride = target.pack_stride, page = getpagesize();
+        ahead.spent.clear();
+        for (size_t i = 0; ahead.chat && n_rows <= 256 && ahead.source && i < ahead.brought.size(); ++i) {
+            if (ahead.brought[i]) ahead.spent.push_back(ahead.source + ahead.experts[i]*stride);
+        }
+        ahead.brought.clear();
+        ahead.dropped = 0;
         std::vector<int> votes(n_expert, 0);
         for (const int32_t e : predicted) if (e >= 0 && e < n_expert) ++votes[e];
         ahead.experts.clear();
@@ -2588,15 +2603,24 @@ install_timing start_demand(
         if (file->second < 0) file->second = open(target.pack_path.c_str(), O_RDONLY | O_CLOEXEC);
         const int fd = file->second;
         if (fd < 0) return;
+        const bool mapped = target.source && target.dec_pack_base == base && target.dec_pack_stride == stride && base % page == 0 && stride % page == 0;
+        ahead.source = mapped ? target.source + base : nullptr;
+        ahead.brought.assign(ahead.experts.size(), 0);
         ahead.next = 0;
         ahead.stop = false;
-        const size_t base = target.pack_base, stride = target.pack_stride;
         for (int i = 0; i < 4; ++i) {
             dispatch_group_async(ahead.readers, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                for (size_t k; (k = ahead.dropped++) < ahead.spent.size();) msync(ahead.spent[k], stride, MS_INVALIDATE);
                 std::vector<uint8_t> unused(stride);
+                std::vector<char> present(stride/page);
                 while (!ahead.stop) {
                     const size_t k = ahead.next++;
-                    if (k >= ahead.experts.size() || pread(fd, unused.data(), stride, base + ahead.experts[k]*stride) < 0) break;
+                    if (k >= ahead.experts.size()) break;
+                    const size_t offset = ahead.experts[k]*stride;
+                    if (ahead.source && mincore(ahead.source + offset, stride, present.data()) == 0 &&
+                            std::all_of(present.begin(), present.end(), [](char v) { return v & MINCORE_INCORE; })) continue;
+                    if (pread(fd, unused.data(), stride, base + offset) < 0) break;
+                    ahead.brought[k] = 1;
                 }
             });
         }
@@ -3323,6 +3347,13 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
     }
     pimpl->was_window = false;
     pimpl->adaptive_decode = decode;
+#ifdef __APPLE__
+    if (!decode) {
+        pimpl->ahead.chat  = pimpl->n_decode_step - pimpl->ahead.steps >= 32; // Fewer tokens leave too few experts behind.
+        pimpl->ahead.steps = pimpl->n_decode_step;
+        pimpl->ahead.brought.clear();
+    }
+#endif
     if (pimpl->prior) ggml_backend_buffer_clear(pimpl->prior_buffer.get(), 0); // The caches are empty.
     if (pimpl->prompt_bytes) pimpl->apply_experts_nocache(!decode || pimpl->direct_decode());
     if (decode) {
@@ -3843,7 +3874,7 @@ void llama_moe_slot_runtime::process(
     if (!window_mode && lookahead_pred && next >= 0 && pimpl->prompt_ahead(n_rows)) {
         std::vector<int32_t> predicted;
         pimpl->read_i32_ids(lookahead_pred, predicted);
-        pimpl->start_ahead(pimpl->layers[next], predicted);
+        pimpl->start_ahead(pimpl->layers[next], predicted, (int) n_rows);
     }
     if (window_mode && state.decode_pack && pimpl->demand_next_layer >= 0) {
         pimpl->queue_predictions(pimpl->demand_next_layer, pimpl->demand_next);
