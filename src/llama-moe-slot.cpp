@@ -1101,7 +1101,7 @@ install_timing start_demand(
 #if defined(__APPLE__) && defined(GGML_USE_METAL)
         const char * prompt_ahead = std::getenv("LLAMA_MOE_PROMPT_AHEAD");
         if (model.arch == LLM_ARCH_NEMOCHONK && n_enabled > 0 && n_pack_ok == n_enabled) {
-            prompt_ahead_max = prompt_ahead ? std::atoi(prompt_ahead) : direct_decode() ? 0 : 2048;
+            prompt_ahead_max = prompt_ahead ? std::atoi(prompt_ahead) : direct_decode() ? 0 : 2560;
         }
 #endif
         resolve_decode_window();
@@ -2411,7 +2411,7 @@ install_timing start_demand(
     }
 
     // Largest batch of a prompt that reads its likely experts ahead (LLAMA_MOE_PROMPT_AHEAD, 0 to turn it off).
-    // Larger ones choose nearly all the experts: reading whole layers is as fast on an M3 Pro at 2,560 tokens, and faster at 3,000.
+    // Larger ones choose nearly all the experts: on an M3 Pro, reading whole layers is 6% slower at 2,560 tokens and 4% faster at 3,000.
     int prompt_ahead_max = 0;
 
     bool prompt_ahead(int n_rows) const {
