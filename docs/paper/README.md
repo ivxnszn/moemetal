@@ -1,16 +1,17 @@
 # Running a 95B mixture-of-experts model on an 18 GB Mac: what each change brings
 
-*Technical report of the MoEMetal project, 31 December 2026. Every number here was measured on one Mac. Speeds and quality can be
+*Technical report of the MoEMetal project, 1 January 2027. Every number here was measured on one Mac. Speeds and quality can be
 recomputed from [the data](data) with [figures.py](figures.py); GPU times come from [the notes on the kernels](../les/nemochonk-kernels.md).
-It has not been peer reviewed. Second version: it adds change 10 (section 5.3) and measures the main results again with it. It also corrects the first one:
-the versions with 6 slots ran without change 9, which the text did not say, and the memory of the engine alone left out most of the weights.*
+It has not been peer reviewed. Third version: it adds changes 11 and 12, which shorten the reading of a prompt (section 5.8), and measures the main results again with them.
+The second one added change 10 (section 5.3) and corrected the first: the versions with 6 slots ran without change 9, which the text did not say, and the memory of the engine alone left out most of the weights.*
 
 **Summary.** We start from MoEShift, on an M3 Pro with 18 GB. On a quiet Mac and with the same text to the last character, MoEMetal
-writes 20.1 tokens per second instead of 16.0 (+26%), and 18.1 instead of 13.6 (+33%) when another program holds 2 GiB. An optional bonus for experts
-that are already in memory reaches 25.4 (+58%) or 27.3 (+70%), but the text changes; section 5.7 measures by how much. In a chat, the first visible word
-of the fourth answer comes after 5.0 s instead of 8.4, or 3.2 s if the client reads ahead (thinking capped at 40 tokens). The ideas are mostly known, and section 2 says where they come
+writes 19.6 tokens per second instead of 15.5 (+26%), and 18.0 instead of 13.3 (+35%) when another program holds 2 GiB. An optional bonus for experts
+that are already in memory reaches 25.6 (+65%) or 27.3 (+76%), but the text changes; section 5.7 measures by how much. A prompt of 60 to 1,000 tokens is read in 16% to 30% less time, and one of
+5,984 tokens in 17.5 s instead of 20.1. In a chat, the first visible word
+of the fourth answer comes after 4.8 s instead of 8.5, or 3.2 s if the client reads ahead (thinking capped at 40 tokens). The ideas are mostly known, and section 2 says where they come
 from. What this report adds is a cache that lends each
-expert to the GPU from the pages of its file instead of copying it (+12%), two GPU kernels that keep every bit, the cost of each change on one machine, and the attempts that failed.
+expert to the GPU from the pages of its file instead of copying it (+11%), two GPU kernels that keep every bit, the cost of each change on one machine, and the attempts that failed.
 
 ## 1. The problem
 
@@ -36,7 +37,7 @@ None of the main ideas below is ours. This is where they come from, and what is 
 | [CECAR](https://arxiv.org/abs/2611.20119), Kim et al., 2026 | Joint routing and cache policy | Not implemented |
 | [Expert Sniper](https://github.com/walter-grace/expert-sniper), [expertstream](https://github.com/arancool3000/expertstream) | Other Mac engines with a routing bias, or that skip light missing experts | Same family of approximations |
 | [Fast Inference of Mixture-of-Experts Language Models with Offloading](https://arxiv.org/abs/2312.17238), [FlashMoE](https://arxiv.org/abs/2601.17063), [SpecMD](https://arxiv.org/abs/2602.03921) | Early reads and cache policies on other hardware | Background |
-| [boris-timofeenko/moeshift](https://github.com/boris-timofeenko/moeshift) | Router-guided early reads in MoEShift, while reading prompts, for Qwen4 | Same idea on another model and another phase, found in the same code base |
+| [boris-timofeenko/moeshift](https://github.com/boris-timofeenko/moeshift) | Router-guided early reads in MoEShift for Qwen4, while writing and while reading prompts | Published first, in the same code base. Our changes 5 and 11 are separate versions for NemoChonk |
 | [ReLU Strikes Back](https://arxiv.org/abs/2310.04564), Mirzadeh et al., 2023; [2:4 activation sparsity](https://arxiv.org/abs/2503.16672), Haziza et al., 2025 | Use the zeros that ReLU and squared ReLU leave, to skip weights | Same idea as our change 9 |
 | [moeflux](https://docs.rs/crate/moeflux/latest/source/src/riir/io/expert_io.rs) | Lends file pages to Metal through a residency set, one buffer for the whole file of a layer | The closest to our change 10, which lends experts one by one and evicts them. This file leaves its cache of experts for later |
 | [Slipstream, compact slots](https://github.com/Schero94/slipstream/blob/main/BENCHMARKS.md) | The GPU reads experts straight from the engine's own cache, without an upload copy: +13% to +24% with 4 to 8 GiB of cache, on its test model | Removes another copy than change 10. MoEShift already reads into buffers that the GPU sees; what we remove is the second copy in the file cache of macOS |
@@ -61,11 +62,14 @@ with a 4 GiB cache. Those figures come from another model and another Mac: they 
 | 6 | Chat turns: one prompt split, resumed at the next message; short messages keep the cache warm; a client can have the finished exchange read in advance | can differ | `server-context.cpp` |
 | 7 | Optional cache prior for NemoChonk, off by default | **changes** | `llama-moe-slot.cpp`, `llama-graph.cpp` |
 | 8 | Expert kernels with no idle lanes for rows of 768 weights | same | `ggml-metal.metal`, `ggml-metal-device.cpp` |
-| 9 | The 4 dense layers skip the weights that a zero input would multiply, for 153 MiB more memory | same | `ggml-metal.metal`, `ggml-metal-device.m`, `ggml-metal-ops.cpp` |
+| 9 | The 4 dense layers skip the weights that a zero input would multiply, in a copy that replaces the original in memory | same | `ggml-metal.metal`, `ggml-metal-device.m`, `ggml-metal-ops.cpp` |
 | 10 | Experts are lent to the GPU from the pages of their file, one buffer each, instead of copied into slots | same | `bridge-cpu.mm`, `ggml-metal.metal`, `llama-moe-slot.cpp` |
+| 11 | While a prompt of up to 2,560 tokens is computed, the likely experts of the next layer are read into the file cache | same | `nemochonk.cpp`, `llama-moe-slot.cpp` |
+| 12 | In a prompt of 2,048 tokens or more, the CPU computes a part of each large product while the GPU computes the rest | same | `ggml-metal-context.m`, `ggml-metal-ops.cpp` |
 
 Changes 1, 2, 3 (the split across layers) and 6 are engineering on this code base. Change 8 is a new layout for a known
-problem. Changes 4, 5, 7 and 9 apply known ideas to this model.
+problem. Changes 4, 5, 7, 9 and 11 apply known ideas to this model. Change 12 brings to M1–M3 what MoEShift
+already does on M4 Pro with its own SME kernels: what we add is the version for chips without SME, a share that adjusts itself, and the check that no bit changes.
 Change 10 uses known building blocks (`newBufferWithBytesNoCopy`, residency sets). Caches with one Metal buffer per expert existed before. We did not find file pages lent
 one expert at a time, with eviction, but we read only a few projects closely, so we do not claim to be the first. What we add to 7 is a rule and a measurement:
 
@@ -75,7 +79,7 @@ one expert at a time, with eviction, but we read only a few projects closely, so
 - **The measurement.** `forced-decode` records what the model predicts for each token of a fixed text, with and
   without the bonus, so anyone can check the cost on their own texts.
 
-More detail: [early reads](../les/router-prefetch.md), [cache prior](../les/cache-prior.md),
+More detail: [early reads](../les/router-prefetch.md), [early reads in prompts](../les/prompt-reads.md), [prompts shared with the CPU](../les/prompt-share.md), [cache prior](../les/cache-prior.md),
 [chat turns](../les/chat-turns.md), [kernels](../les/nemochonk-kernels.md),
 [lent experts](../les/lent-experts.md).
 
@@ -85,7 +89,7 @@ More detail: [early reads](../les/router-prefetch.md), [cache prior](../les/cach
 [NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF).
 
 **Speed.** One launch is one sample: tokens inside a launch are not independent, and two launches of the same program
-differed by up to 3.3% in the series of 31 December, and by much more in some earlier ones. The gains below are therefore good to about 3 points. Versions alternate, one engine at a time, temperature 0.
+differed by up to 4.2% in the series of 31 December, and by much more in some earlier ones. Read the gains below as good to about 4 points. Versions alternate, one engine at a time, temperature 0.
 MoEShift runs with the settings of its own NemoChonk preset (context 8,192, 8 threads, GPU kept active between tokens), MoEMetal with those of its 18 GB preset (context 16,384, 5 threads, GPU not kept active).
 Both read prompts in batches of 6,144 tokens. Before each launch
 the model is removed from the macOS file cache, otherwise a repeated prompt looks faster than it is. We give the
@@ -112,12 +116,15 @@ again: six in section 5.2, three in the earlier series with the long prompt, two
 photos, four launches were rejected, and the limit on swap then stopped it.
 
 **GPU clock.** macOS lowers the clock of the GPU in some runs. `speed.csv` gives, for each launch, the share of time at the highest clock, and how many
-3-second samples spent more than 30% of their time at the lowest one. In 7 of the 216 launches this number is not zero: the slowest launch with direct reads in section 5.2, and
+3-second samples spent more than 30% of their time at the lowest one. In 7 of the 336 launches this number is not zero: the slowest launch with direct reads in section 5.2, and
 all six launches of the `memory` series with 30 or 46 slots, exact text and direct reads. A GPU that often waits for the SSD is a likely
-reason; we did not prove it. We kept these launches, because no rule set beforehand excluded them. None is in the final series.
+reason; we did not prove it. We kept these launches, because no rule set beforehand excluded them. None is in the series of 31 December.
 A first try of the chat and the long prompt, on 30 December, is not in the data. It ran on a 20 W charger with the battery at 6–8%. The GPU ran at its highest clock for
 only 2–23% of the time after the first minutes, and both engines fell to 5.4–7.5 tokens/s. We did both again on a 70 W charger, with a new rule for both engines: a launch is
 rejected if the GPU spends time at its lowest clock. No launch was rejected for this reason.
+
+**Which version ran.** The program changed during the day of 31 December. Sections 5.1, 5.4 and 5.6 ran before the last three corrections to change 11, which only act on prompts of up to
+2,560 tokens: experts of the last answer kept in memory, fewer slots for short prompts, and the limit raised from 2,048 to 2,560 tokens. Sections 5.5 and 5.8 ran with the first two, and the limit set by hand where a table goes above it.
 
 **Same text.** For changes said to keep the text, the SHA-256 of the answers must be equal.
 
@@ -131,24 +138,25 @@ predictions, on the 256 most likely tokens. The error is twice the standard erro
 
 | Version | Tokens/s | Range | Change | Read from SSD | Wired on the Mac | Same text |
 |---|---:|---:|---:|---:|---:|---|
-| MoEShift, its own settings | 16.0 | 15.6–16.1 | | 83 GiB | 9.3 GiB | yes |
-| MoEMetal, 6 slots, copied | 17.7 | 17.7–18.2 | +11% | 87 GiB | 9.3 GiB | yes |
-| MoEMetal, 6 slots (preset below 18 GB) | 18.7 | 18.6–18.9 | +17% | 88 GiB | 9.3 GiB | yes |
-| MoEMetal, 65 slots, copied | 18.0 | 17.9–18.3 | +13% | 97 GiB | 10.4 GiB | yes |
-| **MoEMetal, 65 slots (preset)** | **20.1** | 20.0–20.3 | **+26%** | 81 GiB | 10.4 GiB | yes |
-| 65 slots, cache prior 0.1 | 25.4 | 25.3–25.6 | +58% | 41 GiB | 10.3 GiB | no |
-| 65 slots, cache prior 0.2 | 27.3 | 27.3–27.3 | +70% | 29 GiB | 10.4 GiB | no |
+| MoEShift, its own settings | 15.5 | 15.2–15.6 | | 89 GiB | 9.4 GiB | yes |
+| MoEMetal, 6 slots (preset below 18 GB) | 18.5 | 18.1–18.5 | +19% | 92 GiB | 9.3 GiB | yes |
+| MoEMetal, 65 slots, copied | 17.7 | 17.6–17.9 | +14% | 100 GiB | 10.3 GiB | yes |
+| **MoEMetal, 65 slots (preset)** | **19.6** | 19.4–19.9 | **+26%** | 84 GiB | 10.3 GiB | yes |
+| 65 slots, cache prior 0.1 | 25.6 | 25.4–25.6 | +65% | 41 GiB | 10.3 GiB | no |
+| 65 slots, cache prior 0.2 | 27.3 | 27.3–27.4 | +76% | 28 GiB | 10.3 GiB | no |
 
 800 tokens after the story prompt, 3 launches each, on a quiet Mac, on a charger. All changes included, except change 9 with 6 slots, and change 10 where it says *copied*.
 The slowest exact launch of MoEMetal is faster than the fastest of MoEShift.
 
 **It lasts.** Over 4,000 tokens in one go, 2 launches each: 16.0 and 16.3 tokens/s for MoEShift, 20.0 and 20.0 for the preset with lent experts (+24%), same text. No quarter of
-a launch differs by more than 4% from the whole.
+a launch differs by more than 4% from the whole. This was measured before changes 11 and 12, which only act on prompts.
 
-**On a quiet Mac and with the same text, the large cache only pays with lent experts.** With copies, 6 and 65 slots are within the noise: what a large cache holds, the macOS file cache holds too, so part of the memory
-is used twice. Without copies, 65 slots are 8% faster than 6. Change 9, off with 6 slots, explains about one point of it.
+**On a quiet Mac and with the same text, the large cache only pays with lent experts.** With copies, 65 slots were no faster than 6 (18.0 and 17.7 tokens/s in the series before this one): what a large cache holds, the macOS file cache holds too, so part of the memory
+is used twice. Without copies, 65 slots are 6% faster than 6, and were 8% faster in the series before. Change 9, off with 6 slots, explains about one point of it.
 
-The first version of this report gave 16.4 for MoEShift and 18.2 for MoEMetal with copies, on battery. Those launches are in the data as `final`.
+**The published program**, with the last three corrections to change 11, gave 19.4 tokens/s (19.3–19.5) against 15.3 (15.2–15.4) for MoEShift, +27%, 3 launches each, same text: `final, published program` in the data.
+
+The second version of this report gave 16.0 for MoEShift and 20.1 for MoEMetal, also +26%, from a series nine hours earlier: `final, lent experts` in the data. Another one in between gave 15.6 and 19.8 (+27%): `final, dense weights kept once`. The first one gave 16.4 and 18.2, with copies and on battery: `final`.
 
 ![Tokens per second and memory of each version](final.svg)
 
@@ -208,21 +216,32 @@ its file: +0.02 ± 0.17 ms, 591 groups from three texts. In whole launches, two 
 
 ### 5.4 When other programs use the memory
 
-A program holds 2 GiB of random data and reads it again every 2 seconds. 3 launches each, all changes included except change 9 with 6 slots, same text:
+A program holds 2 GiB of random data and reads it again every 2 seconds. 3 launches each, all changes but the 12th, and without change 9 with 6 slots, same text:
 
 | Version | Tokens/s | Range | Change | Read from SSD | Wired on the Mac |
 |---|---:|---:|---:|---:|---:|
-| MoEShift, its own settings | 13.6 | 13.4–13.7 |  | 110 GiB | 9.5 GiB |
-| MoEMetal, 6 slots | 16.7 | 16.6–16.8 | +23% | 113 GiB | 9.3 GiB |
-| MoEMetal, 65 slots | 18.1 | 18.0–18.3 | +33% | 99 GiB | 10.4 GiB |
+| MoEShift, its own settings | 13.3 | 13.3–13.4 |  | 112 GiB | 9.4 GiB |
+| MoEMetal, 6 slots | 16.8 | 16.3–16.9 | +26% | 111 GiB | 9.0 GiB |
+| MoEMetal, 65 slots | 18.0 | 17.9–18.1 | +35% | 99 GiB | 10.3 GiB |
 
-The advantage over MoEShift seems larger than on a quiet Mac: against section 5.1, measured an hour earlier, MoEShift loses 15% and our preset 10%. 6 slots are 8% slower than 65. 
+The advantage over MoEShift seems larger than on a quiet Mac: against section 5.1, measured two hours later, MoEShift loses 14% and our preset 8%. 6 slots are 7% slower than 65.
+The series before gave 13.6 and 18.1 (+33%). This one ran just before change 12, which does not act on such a short prompt.
 
 **With 4 GiB in use, we have no valid measurement.** On 30 December, one trial of an earlier version, with copies and 65 slots through the file cache, was stopped by our limit on swap while the model was loading.
-The current version was not tried.
+Later versions were not tried.
 
 Two earlier choices were made in these conditions, before change 10. The macOS file cache replaced direct reads because it was at most 3% slower, as decided beforehand:
 16.4 tokens/s against 16.6. And 65 slots stayed in the preset because 6 slots lost more than 3%: 15.6 against 16.6. These series are in the data too.
+
+**Fewer slots cost little now.** Before changes 11 and 12, 3 launches each, same text, lent experts:
+
+| Slots | Quiet Mac | Wired on the Mac | 2 GiB in use | Wired on the Mac |
+|---:|---:|---:|---:|---:|
+| 30 | 19.3 (18.6–19.3) | 9.3 GiB | 17.5 (17.5–17.6) | 8.9 GiB |
+| 46 | 19.6 (19.3–19.6) | 9.3 GiB | 17.7 (17.7–17.8) | 8.9 GiB |
+| 65 | 20.0 (19.8–20.1) | 10.4 GiB | 18.0 (17.6–18.0) | 10.1 GiB |
+
+With 46 slots, the peak is that of MoEShift and the speed 1% to 2% below the preset. It is the setting to try when memory is short.
 
 ### 5.5 Waiting in a chat
 
@@ -232,31 +251,31 @@ Seconds before the first word that the person sees:
 
 | Message | MoEShift | MoEMetal | MoEMetal, read-ahead |
 |---|---:|---:|---:|
-| 1 | 7.97 s | 6.87 s | 6.83 s |
-| 2 | 7.34 s | 6.06 s | 3.25 s |
-| 3 | 8.16 s | 5.97 s | 3.32 s |
-| 4 | 8.43 s | 5.02 s | 3.23 s |
+| 1 | 8.02 s | 5.69 s | 5.68 s |
+| 2 | 7.64 s | 5.72 s | 3.30 s |
+| 3 | 8.36 s | 5.68 s | 3.46 s |
+| 4 | 8.48 s | 4.80 s | 3.23 s |
 
 Of which, seconds to read the message, before the model starts to think:
 
 | Message | MoEShift | MoEMetal | MoEMetal, read-ahead |
 |---|---:|---:|---:|
-| 1 | 3.79 s | 3.80 s | 3.81 s |
-| 2 | 3.72 s | 3.48 s | 0.93 s |
-| 3 | 4.64 s | 3.29 s | 0.66 s |
-| 4 | 5.15 s | 2.56 s | 0.63 s |
+| 1 | 3.80 s | 2.98 s | 2.99 s |
+| 2 | 3.87 s | 3.06 s | 0.96 s |
+| 3 | 4.70 s | 2.93 s | 0.67 s |
+| 4 | 5.24 s | 2.32 s | 0.64 s |
 
 ![Seconds before the first visible word at each message](chat.svg)
 
 Each answer has to be read again without its reasoning before the next one. With *read-ahead*, the client asks for it while the person is
-reading. The work is the same, but nobody waits for it. It took 2.3 to 3.3 s here: a person who answers faster than that
+reading. The work is the same, but nobody waits for it. It took 2.07 to 2.91 s here: a person who answers faster than that
 waits for the rest. A client that does not ask for it gets the middle column. With more thinking, all versions take longer.
 
-The answers themselves are written at 16.7 to 17.6 tokens/s without read-ahead (median of each message), against 12.5 to 14.5 for MoEShift.
+The answers themselves are written at 17.0 to 17.4 tokens/s without read-ahead (median of each message), against 12.3 to 13.9 for MoEShift.
 
 The three columns do not write the same answers, because MoEMetal cuts prompts in one place instead of three and the rounding differs. In the same
 program, turning this single cut on or off is enough to change the first answer. Each version repeats its own answers exactly in the 3 runs.
-Three earlier series are in the data. The last one, before change 10, gave 8.32, 6.21 and 3.73 s for the first visible word of the fourth answer.
+Five earlier series are in the data. The one before change 11 gave 8.43, 5.02 and 3.23 s for the first visible word of the fourth answer.
 
 ### 5.6 After a long prompt
 
@@ -264,10 +283,11 @@ A prompt of 5,984 tokens, then 128 tokens of text. Medians of 3 runs, all change
 
 | Engine | Tokens/s | Range | First token |
 |---|---:|---:|---:|
-| MoEShift | 12.2 | 12.2–12.2 | 20.2 s |
-| MoEMetal | 15.4 | 15.1–15.5 | 20.1 s |
+| MoEShift | 12.2 | 12.1–12.2 | 20.1 s |
+| MoEMetal | 15.6 | 15.5–15.9 | 17.5 s |
 
-+27% while writing, and the slowest launch of MoEMetal is faster than the fastest of MoEShift. Reading the prompt takes the same time.
++28% while writing, and 13% less time to read the prompt, thanks to change 12. In both cases, the slowest launch of MoEMetal is faster than the fastest of MoEShift.
+The series before change 12 gave the same time to read it, 20.2 and 20.1 s, and 12.2 and 15.4 tokens/s.
 Before change 10, three series gave +7% (12.6 and 13.4 tokens/s, with direct reads), +13% (12.6 and 14.3) and +14% (12.2 and 13.9, ranges that overlap).
 
 ### 5.7 What the cache prior costs
@@ -292,6 +312,28 @@ one of more than about 1% in perplexity at 0.2 on average over these texts, and 
 
 On 40 easy exercises, exact routing, 0.1 and 0.2 each gave 40 correct answers. That rules out a collapse, nothing finer.
 
+### 5.8 Reading a prompt
+
+Changes 11 and 12 use what waited while a prompt is read. Up to 2,560 tokens, it was the SSD, while the GPU computed: the likely experts of the next layer are now read during that time.
+From 2,048 tokens on, it was the CPU: it now computes a part of each large product. The text is the same in every case.
+
+![Time to read a prompt with and without early reads](reading.svg)
+
+With early reads, the mean of three texts goes from 3.15 to 2.65 s for 60 tokens, from 6.96 to 5.32 s for 500, from 8.86 to 6.17 s for 1,000 and from 9.85 to 8.13 s for 2,048. At 3,000 tokens they lose 4%, so they stop at 2,560.
+The 40 tokens that follow take 5% to 21% less time, because the file cache keeps the experts read early. One launch per text and version, the file cache emptied before each. [All the figures](../les/prompt-reads.md#measurements).
+
+![Time to read a long prompt with and without the CPU](sharing.svg)
+
+With the CPU, the mean of three texts goes from 8.76 to 8.14 s for 2,048 tokens (−7%), from 10.92 to 10.32 for 3,000 (−6%), from 13.85 to 12.06 for 4,096 (−13%) and from 20.32 to 17.66 for 6,000 (−13%).
+
+**In a chat, early reads were first nearly useless, and our first tests did not show it**, because they all started with an empty file cache. From the second message on, this cache holds
+experts of the last answer, and fewer of them were left when a layer needed them. The engine now leaves alone the experts that are already in memory, and after an answer
+it drops the pages read early as soon as a layer has copied them. Dropping them saves 5% to 13% of the reading time in nine messages of 78 to 1,088 new tokens, 3 chats each, with the same answers.
+[The notes](../les/prompt-reads.md#in-a-chat) give the measurements and the count of experts found in memory.
+
+**The CPU only helps when the GPU is what limits.** Under 2,048 tokens the SSD does, and sharing made prompts of 1,030 and 1,500 tokens 3.7% and 2.6% longer, so it stays off there.
+[How the bits stay the same](../les/prompt-share.md) is the harder part: the CPU has to add in the same order as the Metal kernels, with the same roundings.
+
 ## 6. What did not help
 
 These are negative results on this Mac and this model. Quality differences are in KL against exact routing, on tokens read
@@ -314,6 +356,11 @@ one at a time; lower is better.
 | Bring in the pages of an expert before taking the lock that protects its layer (change 10) | Less waiting between reads | 0.9 ± 0.2 ms more per token for early reads only, 1.8 ± 0.3 ms for all reads, over 882 tokens of two texts |
 | Early reads for the first expert layer too, from its own router run two layers before | It has no early reads, because no expert layer comes before it | Not shown to help: 19.6 tokens/s (19.6–19.9) against 19.5 (19.1–19.7), 5 launches each, less than two standard errors. Alternating the two settings token by token gave −0.42 ± 0.13 ms, but both then share one cache, so this test cannot see what wrong guesses evict |
 | Announce more predicted experts to macOS without giving them a slot (change 10) | Their pages would already be in memory if the router picks them | 2.9 ± 0.5 ms more per token with 3 announced on top of the 5 read, 4.6 ± 0.6 ms with 8 announced and none read, over 220 groups of tokens from two texts. The SSD is already busy |
+| Read the first expert layer whole while the three dense layers before it are computed, in prompts (change 11) | It has no early reads | −0.4 ± 0.4% over ten prompts of 60 to 2,048 tokens. Its own wait is shorter, the computation longer |
+| Read the real experts of a layer during its own attention, in prompts | Its router does not need the attention, so the reads could start earlier | −1.5% at 1,000 tokens, −0.3% at 500, +0.3% at 200, one launch each. The guesses of change 11 already fill that time, and the SSD never stops |
+| Skip the zeros of the second expert product in prompts, by grouping the tokens with the same ones | 85% to 87% of its inputs are zero | Same bits, but at least 42% longer: decoding the weights is 40% to 48% of the time, and smaller groups decode them again |
+| Read a short message in groups of 2, 4 or 8 tokens instead of one at a time | Experts that several tokens share are read once | 48 tokens took 3.0 to 4.3 s in groups against 2.3 to 2.7 s one at a time. As many experts are read per token, without early reads |
+| Read 3 or 4 likely experts ahead instead of 5, now that they are lent | Fewer useless reads | 4 launches each: 19.3 tokens/s with 5, 19.2 with 4, 19.3 with 3, differences ± 0.14. Nothing to gain |
 | Compress the expert files without loss | Fewer bytes to read | Not built: the entropy of each byte of the blocks, over 6 layers, is 96.6% of its size, so 3.4% fewer bytes at best, before the cost of decoding |
 | Fewer exchanges between CPU and GPU | Less waiting | 0.13 ms less per token at best, out of 36 |
 | Run the two routers of a layer side by side on the GPU | Shorter GPU time | −0.3 ± 0.5 ms per token over 7 launches each: not shown to help |
@@ -332,14 +379,15 @@ expected were about as large as the error, so these tests do not rule out a smal
   to predict and hides small losses.
 - **A small loss on a text is not a guarantee.** The prior can still change an answer to a hard question. It only acts
   while writing, so tests that only score a prompt would show no loss by construction.
-- **Memory.** At its peak, the 18 GB preset wires 1.1 GiB more than MoEShift, and the preset with 6 slots as much as MoEShift, for +17%. While writing, the difference is larger: 59 more slots per layer make up to
-  3.8 GiB. We did not record it separately yet.
+- **Memory.** At its peak, the 18 GB preset wires 0.9 GiB more than MoEShift, and the preset with 6 slots as much as MoEShift, for +19%. While writing, the
+  difference is larger: 10.2 GiB wired on the whole Mac with 65 slots, 6.4 with 6, and 6.5 with MoEShift (medians of the 3 launches of section 5.1).
 - **macOS 15 or later** is needed for change 10. Before that, the engine copies experts as before. We could not test it on an older system.
 - **Power.** The Mac was on battery or on a 20 W charger for part of the older runs. Versions alternate, so all of them were
   measured in the same conditions, and `speed.csv` gives the level of the battery when it was not full.
 - **MoEShift moves on.** Its Alpha 14 came out on 29 December. We compare with the version we started from, Alpha 13 of 25 December.
 - **Zeros left unused.** 85% to 87% of the inputs of the second expert product are exactly zero. The files store weights by row,
   so these products are still computed. Only the 4 dense layers use their zeros.
+- **Change 12 rests on something Apple does not document**: the order in which Accelerate adds. The engine checks it at startup, on one shape. We checked many more, but only on an M3 Pro.
 
 ## 8. Do it again
 
@@ -359,6 +407,7 @@ python3 docs/paper/figures.py         # redraws the figures from the data
 | [data/speed.csv](data/speed.csv) | one launch: settings, speed, time to read the prompt, bytes read, peak memory, GPU clock, hash of the text |
 | [data/chat.csv](data/chat.csv) | one message of one conversation |
 | [data/quality.csv](data/quality.csv) | one reading of a text, compared with exact routing |
+| [data/reading.csv](data/reading.csv), [data/sharing.csv](data/sharing.csv) | one reading of a prompt, with and without change 11 or 12 |
 
 This work was done with substantial help from Claude (Anthropic), which wrote most of the code and ran the measurements
 under the direction of the author.

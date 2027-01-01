@@ -1,217 +1,337 @@
-experiment,engine,protected_slots,direct_reads,early_reads,cache_prior,expert_kernels,sparse_dense_layers,lent_experts,prompt_batch,context,workload,prompt_tokens,generated_tokens,run,tokens_per_s,first_token_s,read_MiB,peak_engine_MiB,peak_wired_MiB,gpu_top_clock_percent,gpu_low_clock_samples,text_sha256,power
-settings,MoEShift,6,0,0,0,original,0,0,2048,16384,story,58,800,1,11.81,3.36,137523,1759.4,9201,100,0,97b59a1eded3,charger
-settings,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,15.62,3.51,131303,5720.7,10945,81,0,97b59a1eded3,charger
-settings,MoEMetal,77,1,5,0,original,0,0,6144,16384,story,58,800,1,16.11,3.53,118222,6512.3,11716,84,0,97b59a1eded3,charger
-settings,MoEMetal,52,1,5,0,original,0,0,6144,16384,story,58,800,1,14.08,3.5,148667,4866.6,10091,83,0,97b59a1eded3,charger
-settings,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,1,14.16,3.42,133063,1848.6,10160,84,0,97b59a1eded3,charger
-settings,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,2,13.94,3.41,139302,1848.7,9982,80,0,97b59a1eded3,charger
-settings,MoEMetal,52,1,5,0,original,0,0,6144,16384,story,58,800,2,14.81,3.36,148617,4866.7,10957,77,0,97b59a1eded3,charger
-settings,MoEMetal,77,1,5,0,original,0,0,6144,16384,story,58,800,2,16.45,3.59,118216,6500.3,11259,75,0,97b59a1eded3,charger
-settings,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,15.94,3.63,131283,5729.1,10534,78,0,97b59a1eded3,charger
-settings,MoEShift,6,0,0,0,original,0,0,2048,16384,story,58,800,2,13.8,3.24,114451,1759.1,8539,100,0,97b59a1eded3,charger
-settings,MoEShift,6,0,0,0,original,0,0,2048,16384,story,58,800,3,13.53,3.31,111177,1758.9,8487,100,0,97b59a1eded3,charger
-settings,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,15.37,3.3,131316,5722.7,10436,83,0,97b59a1eded3,charger
-settings,MoEMetal,77,1,5,0,original,0,0,6144,16384,story,58,800,3,17.27,3.38,118213,6525.2,10899,79,0,97b59a1eded3,charger
-settings,MoEMetal,52,1,5,0,original,0,0,6144,16384,story,58,800,3,15.05,3.38,148597,4850.1,9376,73,0,97b59a1eded3,charger
-settings,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,3,15.86,3.41,115254,1848.3,9419,82,0,97b59a1eded3,charger
-long prompt,MoEShift,6,0,0,0,original,0,0,2048,16384,long,5984,128,1,11.47,29.92,124335,4064.9,8308,100,0,5fd651080de0,charger
-long prompt,MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,1,13.39,20.18,60816,6565.7,10123,83,0,5fd651080de0,charger
-long prompt,MoEMetal,77,1,5,0,original,0,0,6144,16384,long,5984,128,1,13.85,20.1,58409,7399.3,10914,85,0,5fd651080de0,charger
-long prompt,MoEMetal,77,1,5,0,original,0,0,6144,16384,long,5984,128,2,13.8,20.11,58417,7080.7,11059,85,0,5fd651080de0,charger
-long prompt,MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,2,13.26,20.2,60821,6602.9,10154,83,0,5fd651080de0,charger
-long prompt,MoEShift,6,0,0,0,original,0,0,2048,16384,long,5984,128,2,11.31,30.01,124963,4083.1,8433,100,0,5fd651080de0,charger
-long prompt,MoEShift,6,0,0,0,original,0,0,2048,16384,long,5984,128,3,10.99,30.08,125155,4065.0,8468,100,0,5fd651080de0,charger
-long prompt,MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,3,13.28,20.12,60818,6560.5,10442,86,0,5fd651080de0,charger
-long prompt,MoEMetal,77,1,5,0,original,0,0,6144,16384,long,5984,128,3,13.7,20.14,58416,7398.7,11273,85,0,5fd651080de0,charger
-prior,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,15.53,3.47,131318,5729.5,10920,81,0,97b59a1eded3,charger
-prior,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,1,20.78,3.58,65667,5729.2,10897,90,0,6c63a89fbdd9,charger
-prior,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,1,22.92,3.54,45580,5728.7,10860,90,0,f2a82ac4eac1,charger
-prior,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,2,22.83,3.53,45583,5728.8,10953,90,0,f2a82ac4eac1,charger
-prior,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,2,20.96,3.63,65668,5728.5,10829,89,0,6c63a89fbdd9,charger
-prior,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,15.35,3.49,131298,5729.4,11163,82,0,97b59a1eded3,charger
-prior,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,15.33,3.51,131297,5729.4,10904,84,0,97b59a1eded3,charger
-prior,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,3,20.91,3.56,65673,5729.2,10964,90,0,6c63a89fbdd9,charger
-prior,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,3,22.89,3.54,45580,5729.0,10921,89,0,f2a82ac4eac1,charger
-ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.69,3.25,89066,1756.7,9172,100,0,97b59a1eded3,charger; battery 30%
-ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,1,13.23,3.45,104407,5668.9,10863,71,0,97b59a1eded3,charger; battery 32%
-ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,1,14.84,3.46,100367,5743.8,10616,74,0,97b59a1eded3,charger; battery 32%
-ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,1,14.05,3.46,123812,5721.1,10695,70,0,97b59a1eded3,charger; battery 33%
-ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,15.76,3.49,131303,5715.2,10700,78,0,97b59a1eded3,charger; battery 33%
-ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,1,21.61,3.5,65665,5726.1,10708,88,0,6c63a89fbdd9,charger; battery 33%
-ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,1,23.42,3.51,45578,5722.5,10610,88,0,f2a82ac4eac1,charger; battery 33%
-ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,2,23.44,3.46,45581,5705.8,10710,87,0,f2a82ac4eac1,charger; battery 33%
-ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,2,21.29,3.46,65671,5692.6,10475,87,0,6c63a89fbdd9,charger; battery 34%
-ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,15.4,3.55,131312,5729.4,10685,79,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,2,11.5,3.56,123810,5729.3,10689,26,12,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,2,16.66,3.44,92892,5744.3,10074,72,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,2,15.79,3.47,92391,5669.8,10096,72,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,16.69,3.25,84892,1756.7,9080,100,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,14.11,3.32,97923,1756.7,9334,100,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,3,14.05,3.45,99759,5669.1,10763,69,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,3,16.57,3.45,96196,5744.5,9922,72,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,3,14.68,3.43,123810,5701.4,9938,62,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,16.15,3.38,131282,5712.8,9925,76,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,3,22.84,3.41,65676,5728.6,9916,87,0,6c63a89fbdd9,charger; battery 37%
-ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,3,25.16,3.39,45583,5670.1,9919,87,0,f2a82ac4eac1,charger; battery 37%
-ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,4,25.0,3.43,45580,5670.4,10012,88,0,f2a82ac4eac1,charger; battery 37%
-ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,4,22.71,3.41,65667,5728.8,9922,87,0,6c63a89fbdd9,charger; battery 37%
-ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,4,16.09,3.4,131278,5670.8,9916,76,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,4,14.68,3.52,123809,5670.6,9919,64,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,4,16.15,3.4,98466,5744.2,9927,73,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,4,14.83,3.36,99033,5669.4,10109,67,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,4,15.49,3.25,94361,1756.8,9044,100,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,5,16.06,3.26,91972,1756.7,9080,100,0,97b59a1eded3,charger; battery 37%
-ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,5,14.87,3.46,101074,5669.4,10024,69,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,5,15.77,3.36,100602,5744.5,9935,75,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,5,14.85,3.43,123810,5704.9,10002,65,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,5,16.12,3.41,131287,5720.6,10739,77,0,97b59a1eded3,charger; battery 37%
-ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,5,22.84,3.43,65665,5670.5,9920,87,0,6c63a89fbdd9,charger; battery 37%
-ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,5,25.11,3.39,45584,5670.2,10017,87,0,f2a82ac4eac1,charger; battery 36%
-memory,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,1,17.62,3.45,90143,1848.0,8623,80,0,97b59a1eded3,charger; battery 35%
-memory,MoEMetal,6,0,5,0.1,original,0,0,6144,16384,story,58,800,1,21.11,3.44,58892,1847.6,8920,86,0,307cf3262c69,charger; battery 35%
-memory,MoEMetal,30,1,5,0,original,0,0,6144,16384,story,58,800,1,9.99,3.43,189507,3363.8,8983,12,19,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,30,1,5,0.1,original,0,0,6144,16384,story,58,800,1,18.75,3.44,111446,3363.9,8913,83,0,ac355ca2923b,charger; battery 36%
-memory,MoEMetal,46,1,5,0,original,0,0,6144,16384,story,58,800,1,11.43,3.43,159760,4426.1,8753,19,15,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,46,1,5,0.1,original,0,0,6144,16384,story,58,800,1,20.85,3.45,86642,4425.8,8661,87,0,7187c1e48ec6,charger; battery 36%
-memory,MoEMetal,46,1,5,0.1,original,0,0,6144,16384,story,58,800,2,20.97,3.4,86642,4426.0,9010,87,0,7187c1e48ec6,charger; battery 36%
-memory,MoEMetal,46,1,5,0,original,0,0,6144,16384,story,58,800,2,11.56,3.43,159751,4425.8,9004,18,15,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,30,1,5,0.1,original,0,0,6144,16384,story,58,800,2,18.71,3.45,111443,3364.0,8995,83,0,ac355ca2923b,charger; battery 36%
-memory,MoEMetal,30,1,5,0,original,0,0,6144,16384,story,58,800,2,10.98,3.44,189261,3363.9,8598,21,12,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,6,0,5,0.1,original,0,0,6144,16384,story,58,800,2,20.51,3.52,63732,1847.7,8628,82,0,307cf3262c69,charger; battery 36%
-memory,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,2,17.32,3.44,96908,1847.9,8620,81,0,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,3,16.65,3.48,100357,1848.0,8619,80,0,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,6,0,5,0.1,original,0,0,6144,16384,story,58,800,3,20.66,3.45,62570,1848.1,8620,82,0,307cf3262c69,charger; battery 36%
-memory,MoEMetal,30,1,5,0,original,0,0,6144,16384,story,58,800,3,10.57,3.49,189310,3363.8,8621,19,14,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,30,1,5,0.1,original,0,0,6144,16384,story,58,800,3,18.68,3.44,111443,3364.7,8622,83,0,ac355ca2923b,charger; battery 36%
-memory,MoEMetal,46,1,5,0,original,0,0,6144,16384,story,58,800,3,12.0,3.52,159632,4425.9,8660,26,11,97b59a1eded3,charger; battery 36%
-memory,MoEMetal,46,1,5,0.1,original,0,0,6144,16384,story,58,800,3,20.69,3.44,86642,4426.3,8767,87,0,7187c1e48ec6,charger; battery 36%
-"long prompt, own settings",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.32,19.96,54949,4540.0,9591,100,0,5fd651080de0,charger; battery 35%
-"long prompt, own settings",MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,1,13.51,19.87,60819,6544.7,9939,82,0,5fd651080de0,charger; battery 35%
-"long prompt, own settings",MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,2,13.45,19.76,60817,6563.9,9933,83,0,5fd651080de0,charger; battery 35%
-"long prompt, own settings",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.87,19.84,54065,4539.3,9567,100,0,5fd651080de0,charger; battery 35%
-"long prompt, own settings",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.59,19.85,54571,4540.1,9573,100,0,5fd651080de0,charger; battery 35%
-"long prompt, own settings",MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,3,13.42,19.81,60831,6546.5,9930,82,0,5fd651080de0,charger; battery 35%
-file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.23,3.37,96078,1756.8,9102,100,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,16.39,3.44,131284,5712.7,10184,76,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,1,17.26,3.43,105358,5744.6,9949,80,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,1,23.12,3.52,51145,5740.5,9931,85,0,6c63a89fbdd9,charger; battery 36%
-file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,1,25.09,3.43,35322,5738.7,9932,87,0,f2a82ac4eac1,charger; battery 36%
-file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,1,17.13,3.38,105219,3440.6,9014,81,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,1,21.74,3.51,58653,3439.5,9014,85,0,ac355ca2923b,charger; battery 36%
-file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,2,21.77,3.47,58709,3440.0,9015,84,0,ac355ca2923b,charger; battery 36%
-file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,2,16.94,3.42,105938,3440.5,9004,81,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,2,25.16,3.54,35284,5738.5,9930,87,0,f2a82ac4eac1,charger; battery 36%
-file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,2,23.32,3.39,50862,5740.5,9931,86,0,6c63a89fbdd9,charger; battery 36%
-file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,2,17.22,3.48,105171,5744.4,9933,80,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,16.25,3.45,131285,5729.3,9918,75,0,97b59a1eded3,charger; battery 36%
-file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.32,3.24,96504,1756.8,9048,100,0,97b59a1eded3,charger; battery 36%
-file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.42,3.25,96420,1756.7,9067,100,0,97b59a1eded3,charger; battery 36%
-file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,16.03,3.51,131276,5729.2,10000,75,0,97b59a1eded3,charger; battery 35%
-file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,3,17.39,3.4,103272,5744.8,9917,78,0,97b59a1eded3,charger; battery 35%
-file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,3,23.38,3.49,49717,5740.7,9910,84,0,6c63a89fbdd9,charger; battery 35%
-file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,3,25.53,3.43,34810,5738.9,9907,86,0,f2a82ac4eac1,charger; battery 35%
-file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,3,17.63,3.53,96517,3440.5,8614,79,0,97b59a1eded3,charger; battery 35%
-file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,3,22.32,3.43,54859,3439.7,8742,82,0,ac355ca2923b,charger; battery 35%
-file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,4,22.38,3.43,55386,3439.8,8614,82,0,ac355ca2923b,charger; battery 35%
-file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,4,17.45,3.49,99369,3440.5,8889,79,0,97b59a1eded3,charger; battery 35%
-file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,4,25.61,3.42,33992,5739.0,9906,85,0,f2a82ac4eac1,charger; battery 35%
-file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,4,23.49,3.49,48596,5741.0,10008,84,0,6c63a89fbdd9,charger; battery 35%
-file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,4,18.01,3.43,98636,5745.1,9917,82,0,97b59a1eded3,charger; battery 35%
-file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,4,16.37,3.4,131282,5670.9,9998,74,0,97b59a1eded3,charger; battery 35%
-file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,4,16.41,3.23,86512,1756.5,8703,100,0,97b59a1eded3,charger; battery 35%
-final,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.89,3.3,83613,1756.8,9139,100,0,97b59a1eded3,battery 32%
-final,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.72,3.37,99077,6055.9,10226,79,0,97b59a1eded3,battery 31%
-final,MoEMetal,65,0,5,0.1,new,1,0,6144,16384,story,58,800,1,24.22,3.4,47069,6051.8,10215,82,0,6c63a89fbdd9,battery 30%
-final,MoEMetal,65,0,5,0.2,new,1,0,6144,16384,story,58,800,1,26.68,3.41,32835,6050.2,10100,82,0,f2a82ac4eac1,battery 30%
-final,MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,1,17.9,3.5,87721,1848.4,9028,80,0,97b59a1eded3,battery 29%
-final,MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,2,18.15,3.41,86371,1848.2,9028,83,0,97b59a1eded3,battery 28%
-final,MoEMetal,65,0,5,0.2,new,1,0,6144,16384,story,58,800,2,26.43,3.39,33089,6050.1,10307,82,0,f2a82ac4eac1,battery 27%
-final,MoEMetal,65,0,5,0.1,new,1,0,6144,16384,story,58,800,2,24.53,3.41,46949,6052.0,10193,87,0,6c63a89fbdd9,battery 26%
-final,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,18.22,3.44,97770,6055.3,10104,80,0,97b59a1eded3,battery 25%
-final,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,16.63,3.24,82684,1756.8,9114,100,0,97b59a1eded3,battery 24%
-final,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,16.42,3.25,82972,1756.8,9113,100,0,97b59a1eded3,battery 23%
-final,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,18.27,3.4,97150,6055.7,10217,79,0,97b59a1eded3,battery 22%
-final,MoEMetal,65,0,5,0.1,new,1,0,6144,16384,story,58,800,3,24.54,3.42,47002,6052.0,10213,88,0,6c63a89fbdd9,battery 21%
-final,MoEMetal,65,0,5,0.2,new,1,0,6144,16384,story,58,800,3,26.43,3.48,32869,6050.1,10097,82,0,f2a82ac4eac1,battery 20%
-final,MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,3,18.06,3.41,86377,1848.4,9006,84,0,97b59a1eded3,battery 20%
-"final, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,14.0,3.26,110077,1756.8,9161,100,0,97b59a1eded3,battery 52%
-"final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,0,6144,16384,story,58,800,1,16.57,3.44,131283,5729.8,10086,74,0,97b59a1eded3,battery 51%
-"final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,0,6144,16384,story,58,800,1,16.4,3.41,113419,5744.3,10066,75,0,97b59a1eded3,battery 50%
-"final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,0,6144,16384,story,58,800,2,16.73,3.39,112278,5744.4,10050,77,0,97b59a1eded3,battery 48%
-"final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,0,6144,16384,story,58,800,2,16.34,3.45,131284,5729.7,10034,72,0,97b59a1eded3,battery 48%
-"final, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,14.19,3.25,107576,1757.0,9099,100,0,97b59a1eded3,battery 46%
-"final, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,14.43,3.27,105827,1756.9,9094,100,0,97b59a1eded3,battery 45%
-"final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,0,6144,16384,story,58,800,3,16.56,3.41,131284,5729.1,10024,73,0,97b59a1eded3,battery 44%
-"final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,0,6144,16384,story,58,800,3,16.42,3.48,111553,5744.3,10029,74,0,97b59a1eded3,battery 43%
-"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,16.53,3.43,115181,6054.2,10227,74,0,97b59a1eded3,battery 17%
-"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,1,15.52,3.41,114250,1848.5,9023,76,0,97b59a1eded3,battery 16%
-"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,2,15.57,3.43,113060,1848.6,9020,76,0,97b59a1eded3,battery 15%
-"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,16.58,3.41,113915,6051.6,10205,75,0,97b59a1eded3,battery 14%
-"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,16.62,3.41,113721,6049.0,10179,74,0,97b59a1eded3,battery 13%
-"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,3,15.6,3.42,113377,1848.7,9041,76,0,97b59a1eded3,battery 12%
-"long prompt, file cache",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.6,20.21,53469,4539.9,9591,100,0,5fd651080de0,battery 96%
-"long prompt, file cache",MoEMetal,65,0,5,0,original,0,0,6144,16384,long,5984,128,1,14.27,20.25,55954,6616.2,9977,86,0,5fd651080de0,battery 95%
-"long prompt, file cache",MoEMetal,65,0,5,0,original,0,0,6144,16384,long,5984,128,2,14.32,19.94,55753,6616.5,9982,84,0,5fd651080de0,battery 94%
-"long prompt, file cache",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.71,19.96,53688,4540.0,9583,100,0,5fd651080de0,battery 94%
-"long prompt, file cache",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.51,20.2,53745,4540.0,9681,100,0,5fd651080de0,battery 93%
-"long prompt, file cache",MoEMetal,65,0,5,0,original,0,0,6144,16384,long,5984,128,3,14.16,20.07,55656,6615.8,9981,85,0,5fd651080de0,battery 92%
-"long prompt, final",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.21,20.46,54279,4594.9,9750,100,0,5fd651080de0,charger; battery 17%
-"long prompt, final",MoEMetal,65,0,5,0,new,1,0,6144,16384,long,5984,128,1,13.92,20.08,56182,6773.5,10250,85,0,5fd651080de0,charger; battery 18%
-"long prompt, final",MoEMetal,65,0,5,0,new,1,0,6144,16384,long,5984,128,2,14.22,19.9,56092,6773.4,10167,83,0,5fd651080de0,charger; battery 19%
-"long prompt, final",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.66,19.94,54096,4539.9,9730,100,0,5fd651080de0,charger; battery 20%
-"long prompt, final",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,10.65,20.78,56561,4597.9,10685,100,0,5fd651080de0,charger; battery 34%
-"long prompt, final",MoEMetal,65,0,5,0,new,1,0,6144,16384,long,5984,128,3,11.92,20.67,57768,6771.3,11104,81,0,5fd651080de0,charger; battery 35%
-"lent experts, first version",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.87,3.3,99809,6055.6,10754,82,0,97b59a1eded3,charger
-"lent experts, first version",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,18.48,3.27,84325,1747.4,10712,78,0,97b59a1eded3,charger
-"lent experts, first version",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.39,3.31,85404,1747.4,10704,78,0,97b59a1eded3,charger
-"lent experts, first version",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,18.31,3.28,98863,6055.4,10598,82,0,97b59a1eded3,charger
-"lent experts, first version",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.96,3.29,99040,6055.6,10831,83,0,97b59a1eded3,charger
-"lent experts, first version",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.52,3.29,84197,1747.4,10621,78,0,97b59a1eded3,charger
-lent experts,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.81,3.28,100919,6055.4,10595,77,0,97b59a1eded3,charger
-lent experts,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.94,3.29,84719,1747.3,10704,81,0,97b59a1eded3,charger
-lent experts,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.9,3.28,84639,1747.4,10578,82,0,97b59a1eded3,charger
-lent experts,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,17.92,3.31,100749,6055.2,10755,83,0,97b59a1eded3,charger
-lent experts,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.92,3.28,99905,6055.4,10593,83,0,97b59a1eded3,charger
-lent experts,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,20.02,3.28,85413,1747.3,10702,82,0,97b59a1eded3,charger
-"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,16.28,3.27,117113,6058.2,10735,77,0,97b59a1eded3,charger
-"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,18.1,3.37,100588,1747.3,10693,81,0,97b59a1eded3,charger
-"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.11,3.29,100489,1747.3,10689,81,0,97b59a1eded3,charger
-"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,16.56,3.3,115832,6046.5,10691,76,0,97b59a1eded3,charger
-"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,16.35,3.33,115977,6051.9,10681,76,0,97b59a1eded3,charger
-"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.15,3.29,100127,1747.3,10671,82,0,97b59a1eded3,charger
-"final, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,16.03,3.28,85187,1756.5,9571,100,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,18.04,3.29,99223,6055.2,10565,82,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,20.14,3.32,82337,1747.3,10660,81,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,1,25.4,3.33,41692,1747.4,10549,86,0,6c63a89fbdd9,charger
-"final, lent experts",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,1,27.28,3.29,29615,1747.5,10658,89,0,f2a82ac4eac1,charger
-"final, lent experts",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,1,18.16,3.3,87426,1848.2,9599,85,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,18.87,3.37,89220,1747.3,9474,81,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,18.64,3.29,90477,1747.1,9477,81,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,2,17.73,3.31,89375,1848.2,9472,82,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,2,27.27,3.29,30752,1747.2,10665,89,0,f2a82ac4eac1,charger
-"final, lent experts",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,2,25.56,3.29,42293,1747.3,10540,86,0,6c63a89fbdd9,charger
-"final, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,20.32,3.3,82455,1747.2,10540,80,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,18.28,3.29,98687,6055.1,10678,82,0,97b59a1eded3,charger
-"final, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,16.15,3.27,84338,1756.7,9604,100,0,97b59a1eded3,charger
-"final, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.63,3.26,86320,1756.6,9560,100,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.85,3.28,100443,6055.4,10750,81,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.96,3.29,83517,1747.0,10723,81,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,3,25.34,3.41,42411,1747.3,10564,86,0,6c63a89fbdd9,charger
-"final, lent experts",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,3,27.31,3.29,30069,1747.4,10658,89,0,f2a82ac4eac1,charger
-"final, lent experts",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,3,17.72,3.28,90136,1848.1,9487,81,0,97b59a1eded3,charger
-"final, lent experts",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,18.73,3.3,91883,1747.3,9490,82,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,13.39,3.28,114569,1756.6,9582,100,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,18.1,3.3,100943,1804.2,10573,82,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,16.74,3.38,115377,1747.3,9504,76,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,16.58,3.29,115543,1747.2,9620,76,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.27,3.29,100248,1747.2,10684,81,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,13.62,3.28,112157,1756.6,9696,100,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,13.69,3.35,112110,1756.8,9712,100,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.01,3.38,101130,1747.3,10686,82,0,97b59a1eded3,charger
-"final, lent experts, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,16.79,3.37,113173,1747.3,9504,81,0,97b59a1eded3,charger
-"long prompt, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.17,20.46,54438,4540.5,10121,100,0,5fd651080de0,charger
-"long prompt, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,1,15.42,20.42,54246,4689.0,10634,84,0,5fd651080de0,charger
-"long prompt, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,2,15.05,20.14,54420,4630.3,10778,85,0,5fd651080de0,charger
-"long prompt, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.15,20.14,54634,4540.1,10286,100,0,5fd651080de0,charger
-"long prompt, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.22,20.17,54502,4539.9,10286,100,0,5fd651080de0,charger
-"long prompt, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,3,15.52,20.1,53930,4630.4,10625,85,0,5fd651080de0,charger
+experiment,engine,protected_slots,direct_reads,early_reads,cache_prior,expert_kernels,sparse_dense_layers,lent_experts,prompt_batch,context,workload,prompt_tokens,generated_tokens,run,tokens_per_s,first_token_s,read_MiB,peak_engine_MiB,peak_wired_MiB,writing_wired_MiB,gpu_top_clock_percent,gpu_low_clock_samples,text_sha256,power
+settings,MoEShift,6,0,0,0,original,0,0,2048,16384,story,58,800,1,11.81,3.36,137523,1759.4,9201,,100,0,97b59a1eded3,charger
+settings,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,15.62,3.51,131303,5720.7,10945,,81,0,97b59a1eded3,charger
+settings,MoEMetal,77,1,5,0,original,0,0,6144,16384,story,58,800,1,16.11,3.53,118222,6512.3,11716,,84,0,97b59a1eded3,charger
+settings,MoEMetal,52,1,5,0,original,0,0,6144,16384,story,58,800,1,14.08,3.5,148667,4866.6,10091,,83,0,97b59a1eded3,charger
+settings,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,1,14.16,3.42,133063,1848.6,10160,,84,0,97b59a1eded3,charger
+settings,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,2,13.94,3.41,139302,1848.7,9982,,80,0,97b59a1eded3,charger
+settings,MoEMetal,52,1,5,0,original,0,0,6144,16384,story,58,800,2,14.81,3.36,148617,4866.7,10957,,77,0,97b59a1eded3,charger
+settings,MoEMetal,77,1,5,0,original,0,0,6144,16384,story,58,800,2,16.45,3.59,118216,6500.3,11259,,75,0,97b59a1eded3,charger
+settings,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,15.94,3.63,131283,5729.1,10534,,78,0,97b59a1eded3,charger
+settings,MoEShift,6,0,0,0,original,0,0,2048,16384,story,58,800,2,13.8,3.24,114451,1759.1,8539,,100,0,97b59a1eded3,charger
+settings,MoEShift,6,0,0,0,original,0,0,2048,16384,story,58,800,3,13.53,3.31,111177,1758.9,8487,,100,0,97b59a1eded3,charger
+settings,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,15.37,3.3,131316,5722.7,10436,,83,0,97b59a1eded3,charger
+settings,MoEMetal,77,1,5,0,original,0,0,6144,16384,story,58,800,3,17.27,3.38,118213,6525.2,10899,,79,0,97b59a1eded3,charger
+settings,MoEMetal,52,1,5,0,original,0,0,6144,16384,story,58,800,3,15.05,3.38,148597,4850.1,9376,,73,0,97b59a1eded3,charger
+settings,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,3,15.86,3.41,115254,1848.3,9419,,82,0,97b59a1eded3,charger
+long prompt,MoEShift,6,0,0,0,original,0,0,2048,16384,long,5984,128,1,11.47,29.92,124335,4064.9,8308,,100,0,5fd651080de0,charger
+long prompt,MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,1,13.39,20.18,60816,6565.7,10123,,83,0,5fd651080de0,charger
+long prompt,MoEMetal,77,1,5,0,original,0,0,6144,16384,long,5984,128,1,13.85,20.1,58409,7399.3,10914,,85,0,5fd651080de0,charger
+long prompt,MoEMetal,77,1,5,0,original,0,0,6144,16384,long,5984,128,2,13.8,20.11,58417,7080.7,11059,,85,0,5fd651080de0,charger
+long prompt,MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,2,13.26,20.2,60821,6602.9,10154,,83,0,5fd651080de0,charger
+long prompt,MoEShift,6,0,0,0,original,0,0,2048,16384,long,5984,128,2,11.31,30.01,124963,4083.1,8433,,100,0,5fd651080de0,charger
+long prompt,MoEShift,6,0,0,0,original,0,0,2048,16384,long,5984,128,3,10.99,30.08,125155,4065.0,8468,,100,0,5fd651080de0,charger
+long prompt,MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,3,13.28,20.12,60818,6560.5,10442,,86,0,5fd651080de0,charger
+long prompt,MoEMetal,77,1,5,0,original,0,0,6144,16384,long,5984,128,3,13.7,20.14,58416,7398.7,11273,,85,0,5fd651080de0,charger
+prior,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,15.53,3.47,131318,5729.5,10920,,81,0,97b59a1eded3,charger
+prior,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,1,20.78,3.58,65667,5729.2,10897,,90,0,6c63a89fbdd9,charger
+prior,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,1,22.92,3.54,45580,5728.7,10860,,90,0,f2a82ac4eac1,charger
+prior,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,2,22.83,3.53,45583,5728.8,10953,,90,0,f2a82ac4eac1,charger
+prior,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,2,20.96,3.63,65668,5728.5,10829,,89,0,6c63a89fbdd9,charger
+prior,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,15.35,3.49,131298,5729.4,11163,,82,0,97b59a1eded3,charger
+prior,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,15.33,3.51,131297,5729.4,10904,,84,0,97b59a1eded3,charger
+prior,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,3,20.91,3.56,65673,5729.2,10964,,90,0,6c63a89fbdd9,charger
+prior,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,3,22.89,3.54,45580,5729.0,10921,,89,0,f2a82ac4eac1,charger
+ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.69,3.25,89066,1756.7,9172,,100,0,97b59a1eded3,charger; battery 30%
+ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,1,13.23,3.45,104407,5668.9,10863,,71,0,97b59a1eded3,charger; battery 32%
+ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,1,14.84,3.46,100367,5743.8,10616,,74,0,97b59a1eded3,charger; battery 32%
+ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,1,14.05,3.46,123812,5721.1,10695,,70,0,97b59a1eded3,charger; battery 33%
+ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,15.76,3.49,131303,5715.2,10700,,78,0,97b59a1eded3,charger; battery 33%
+ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,1,21.61,3.5,65665,5726.1,10708,,88,0,6c63a89fbdd9,charger; battery 33%
+ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,1,23.42,3.51,45578,5722.5,10610,,88,0,f2a82ac4eac1,charger; battery 33%
+ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,2,23.44,3.46,45581,5705.8,10710,,87,0,f2a82ac4eac1,charger; battery 33%
+ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,2,21.29,3.46,65671,5692.6,10475,,87,0,6c63a89fbdd9,charger; battery 34%
+ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,15.4,3.55,131312,5729.4,10685,,79,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,2,11.5,3.56,123810,5729.3,10689,,26,12,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,2,16.66,3.44,92892,5744.3,10074,,72,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,2,15.79,3.47,92391,5669.8,10096,,72,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,16.69,3.25,84892,1756.7,9080,,100,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,14.11,3.32,97923,1756.7,9334,,100,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,3,14.05,3.45,99759,5669.1,10763,,69,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,3,16.57,3.45,96196,5744.5,9922,,72,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,3,14.68,3.43,123810,5701.4,9938,,62,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,16.15,3.38,131282,5712.8,9925,,76,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,3,22.84,3.41,65676,5728.6,9916,,87,0,6c63a89fbdd9,charger; battery 37%
+ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,3,25.16,3.39,45583,5670.1,9919,,87,0,f2a82ac4eac1,charger; battery 37%
+ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,4,25.0,3.43,45580,5670.4,10012,,88,0,f2a82ac4eac1,charger; battery 37%
+ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,4,22.71,3.41,65667,5728.8,9922,,87,0,6c63a89fbdd9,charger; battery 37%
+ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,4,16.09,3.4,131278,5670.8,9916,,76,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,4,14.68,3.52,123809,5670.6,9919,,64,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,4,16.15,3.4,98466,5744.2,9927,,73,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,4,14.83,3.36,99033,5669.4,10109,,67,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,4,15.49,3.25,94361,1756.8,9044,,100,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,5,16.06,3.26,91972,1756.7,9080,,100,0,97b59a1eded3,charger; battery 37%
+ablation,MoEShift,65,0,0,0,original,0,0,6144,16384,story,58,800,5,14.87,3.46,101074,5669.4,10024,,69,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,0,0,0,original,0,0,6144,16384,story,58,800,5,15.77,3.36,100602,5744.5,9935,,75,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,0,0,original,0,0,6144,16384,story,58,800,5,14.85,3.43,123810,5704.9,10002,,65,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,5,16.12,3.41,131287,5720.6,10739,,77,0,97b59a1eded3,charger; battery 37%
+ablation,MoEMetal,65,1,5,0.1,original,0,0,6144,16384,story,58,800,5,22.84,3.43,65665,5670.5,9920,,87,0,6c63a89fbdd9,charger; battery 37%
+ablation,MoEMetal,65,1,5,0.2,original,0,0,6144,16384,story,58,800,5,25.11,3.39,45584,5670.2,10017,,87,0,f2a82ac4eac1,charger; battery 36%
+memory,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,1,17.62,3.45,90143,1848.0,8623,,80,0,97b59a1eded3,charger; battery 35%
+memory,MoEMetal,6,0,5,0.1,original,0,0,6144,16384,story,58,800,1,21.11,3.44,58892,1847.6,8920,,86,0,307cf3262c69,charger; battery 35%
+memory,MoEMetal,30,1,5,0,original,0,0,6144,16384,story,58,800,1,9.99,3.43,189507,3363.8,8983,,12,19,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,30,1,5,0.1,original,0,0,6144,16384,story,58,800,1,18.75,3.44,111446,3363.9,8913,,83,0,ac355ca2923b,charger; battery 36%
+memory,MoEMetal,46,1,5,0,original,0,0,6144,16384,story,58,800,1,11.43,3.43,159760,4426.1,8753,,19,15,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,46,1,5,0.1,original,0,0,6144,16384,story,58,800,1,20.85,3.45,86642,4425.8,8661,,87,0,7187c1e48ec6,charger; battery 36%
+memory,MoEMetal,46,1,5,0.1,original,0,0,6144,16384,story,58,800,2,20.97,3.4,86642,4426.0,9010,,87,0,7187c1e48ec6,charger; battery 36%
+memory,MoEMetal,46,1,5,0,original,0,0,6144,16384,story,58,800,2,11.56,3.43,159751,4425.8,9004,,18,15,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,30,1,5,0.1,original,0,0,6144,16384,story,58,800,2,18.71,3.45,111443,3364.0,8995,,83,0,ac355ca2923b,charger; battery 36%
+memory,MoEMetal,30,1,5,0,original,0,0,6144,16384,story,58,800,2,10.98,3.44,189261,3363.9,8598,,21,12,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,6,0,5,0.1,original,0,0,6144,16384,story,58,800,2,20.51,3.52,63732,1847.7,8628,,82,0,307cf3262c69,charger; battery 36%
+memory,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,2,17.32,3.44,96908,1847.9,8620,,81,0,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,6,0,5,0,original,0,0,6144,16384,story,58,800,3,16.65,3.48,100357,1848.0,8619,,80,0,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,6,0,5,0.1,original,0,0,6144,16384,story,58,800,3,20.66,3.45,62570,1848.1,8620,,82,0,307cf3262c69,charger; battery 36%
+memory,MoEMetal,30,1,5,0,original,0,0,6144,16384,story,58,800,3,10.57,3.49,189310,3363.8,8621,,19,14,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,30,1,5,0.1,original,0,0,6144,16384,story,58,800,3,18.68,3.44,111443,3364.7,8622,,83,0,ac355ca2923b,charger; battery 36%
+memory,MoEMetal,46,1,5,0,original,0,0,6144,16384,story,58,800,3,12.0,3.52,159632,4425.9,8660,,26,11,97b59a1eded3,charger; battery 36%
+memory,MoEMetal,46,1,5,0.1,original,0,0,6144,16384,story,58,800,3,20.69,3.44,86642,4426.3,8767,,87,0,7187c1e48ec6,charger; battery 36%
+"long prompt, own settings",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.32,19.96,54949,4540.0,9591,,100,0,5fd651080de0,charger; battery 35%
+"long prompt, own settings",MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,1,13.51,19.87,60819,6544.7,9939,,82,0,5fd651080de0,charger; battery 35%
+"long prompt, own settings",MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,2,13.45,19.76,60817,6563.9,9933,,83,0,5fd651080de0,charger; battery 35%
+"long prompt, own settings",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.87,19.84,54065,4539.3,9567,,100,0,5fd651080de0,charger; battery 35%
+"long prompt, own settings",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.59,19.85,54571,4540.1,9573,,100,0,5fd651080de0,charger; battery 35%
+"long prompt, own settings",MoEMetal,65,1,5,0,original,0,0,6144,16384,long,5984,128,3,13.42,19.81,60831,6546.5,9930,,82,0,5fd651080de0,charger; battery 35%
+file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.23,3.37,96078,1756.8,9102,,100,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,1,16.39,3.44,131284,5712.7,10184,,76,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,1,17.26,3.43,105358,5744.6,9949,,80,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,1,23.12,3.52,51145,5740.5,9931,,85,0,6c63a89fbdd9,charger; battery 36%
+file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,1,25.09,3.43,35322,5738.7,9932,,87,0,f2a82ac4eac1,charger; battery 36%
+file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,1,17.13,3.38,105219,3440.6,9014,,81,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,1,21.74,3.51,58653,3439.5,9014,,85,0,ac355ca2923b,charger; battery 36%
+file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,2,21.77,3.47,58709,3440.0,9015,,84,0,ac355ca2923b,charger; battery 36%
+file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,2,16.94,3.42,105938,3440.5,9004,,81,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,2,25.16,3.54,35284,5738.5,9930,,87,0,f2a82ac4eac1,charger; battery 36%
+file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,2,23.32,3.39,50862,5740.5,9931,,86,0,6c63a89fbdd9,charger; battery 36%
+file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,2,17.22,3.48,105171,5744.4,9933,,80,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,2,16.25,3.45,131285,5729.3,9918,,75,0,97b59a1eded3,charger; battery 36%
+file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.32,3.24,96504,1756.8,9048,,100,0,97b59a1eded3,charger; battery 36%
+file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.42,3.25,96420,1756.7,9067,,100,0,97b59a1eded3,charger; battery 36%
+file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,3,16.03,3.51,131276,5729.2,10000,,75,0,97b59a1eded3,charger; battery 35%
+file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,3,17.39,3.4,103272,5744.8,9917,,78,0,97b59a1eded3,charger; battery 35%
+file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,3,23.38,3.49,49717,5740.7,9910,,84,0,6c63a89fbdd9,charger; battery 35%
+file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,3,25.53,3.43,34810,5738.9,9907,,86,0,f2a82ac4eac1,charger; battery 35%
+file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,3,17.63,3.53,96517,3440.5,8614,,79,0,97b59a1eded3,charger; battery 35%
+file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,3,22.32,3.43,54859,3439.7,8742,,82,0,ac355ca2923b,charger; battery 35%
+file cache,MoEMetal,30,0,5,0.1,original,0,0,6144,16384,story,58,800,4,22.38,3.43,55386,3439.8,8614,,82,0,ac355ca2923b,charger; battery 35%
+file cache,MoEMetal,30,0,5,0,original,0,0,6144,16384,story,58,800,4,17.45,3.49,99369,3440.5,8889,,79,0,97b59a1eded3,charger; battery 35%
+file cache,MoEMetal,65,0,5,0.2,original,0,0,6144,16384,story,58,800,4,25.61,3.42,33992,5739.0,9906,,85,0,f2a82ac4eac1,charger; battery 35%
+file cache,MoEMetal,65,0,5,0.1,original,0,0,6144,16384,story,58,800,4,23.49,3.49,48596,5741.0,10008,,84,0,6c63a89fbdd9,charger; battery 35%
+file cache,MoEMetal,65,0,5,0,original,0,0,6144,16384,story,58,800,4,18.01,3.43,98636,5745.1,9917,,82,0,97b59a1eded3,charger; battery 35%
+file cache,MoEMetal,65,1,5,0,original,0,0,6144,16384,story,58,800,4,16.37,3.4,131282,5670.9,9998,,74,0,97b59a1eded3,charger; battery 35%
+file cache,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,4,16.41,3.23,86512,1756.5,8703,,100,0,97b59a1eded3,charger; battery 35%
+final,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.89,3.3,83613,1756.8,9139,,100,0,97b59a1eded3,battery 32%
+final,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.72,3.37,99077,6055.9,10226,,79,0,97b59a1eded3,battery 31%
+final,MoEMetal,65,0,5,0.1,new,1,0,6144,16384,story,58,800,1,24.22,3.4,47069,6051.8,10215,,82,0,6c63a89fbdd9,battery 30%
+final,MoEMetal,65,0,5,0.2,new,1,0,6144,16384,story,58,800,1,26.68,3.41,32835,6050.2,10100,,82,0,f2a82ac4eac1,battery 30%
+final,MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,1,17.9,3.5,87721,1848.4,9028,,80,0,97b59a1eded3,battery 29%
+final,MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,2,18.15,3.41,86371,1848.2,9028,,83,0,97b59a1eded3,battery 28%
+final,MoEMetal,65,0,5,0.2,new,1,0,6144,16384,story,58,800,2,26.43,3.39,33089,6050.1,10307,,82,0,f2a82ac4eac1,battery 27%
+final,MoEMetal,65,0,5,0.1,new,1,0,6144,16384,story,58,800,2,24.53,3.41,46949,6052.0,10193,,87,0,6c63a89fbdd9,battery 26%
+final,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,18.22,3.44,97770,6055.3,10104,,80,0,97b59a1eded3,battery 25%
+final,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,16.63,3.24,82684,1756.8,9114,,100,0,97b59a1eded3,battery 24%
+final,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,16.42,3.25,82972,1756.8,9113,,100,0,97b59a1eded3,battery 23%
+final,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,18.27,3.4,97150,6055.7,10217,,79,0,97b59a1eded3,battery 22%
+final,MoEMetal,65,0,5,0.1,new,1,0,6144,16384,story,58,800,3,24.54,3.42,47002,6052.0,10213,,88,0,6c63a89fbdd9,battery 21%
+final,MoEMetal,65,0,5,0.2,new,1,0,6144,16384,story,58,800,3,26.43,3.48,32869,6050.1,10097,,82,0,f2a82ac4eac1,battery 20%
+final,MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,3,18.06,3.41,86377,1848.4,9006,,84,0,97b59a1eded3,battery 20%
+"final, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,14.0,3.26,110077,1756.8,9161,,100,0,97b59a1eded3,battery 52%
+"final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,0,6144,16384,story,58,800,1,16.57,3.44,131283,5729.8,10086,,74,0,97b59a1eded3,battery 51%
+"final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,0,6144,16384,story,58,800,1,16.4,3.41,113419,5744.3,10066,,75,0,97b59a1eded3,battery 50%
+"final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,0,6144,16384,story,58,800,2,16.73,3.39,112278,5744.4,10050,,77,0,97b59a1eded3,battery 48%
+"final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,0,6144,16384,story,58,800,2,16.34,3.45,131284,5729.7,10034,,72,0,97b59a1eded3,battery 48%
+"final, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,14.19,3.25,107576,1757.0,9099,,100,0,97b59a1eded3,battery 46%
+"final, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,14.43,3.27,105827,1756.9,9094,,100,0,97b59a1eded3,battery 45%
+"final, 2 GiB in use",MoEMetal,65,1,5,0,new,0,0,6144,16384,story,58,800,3,16.56,3.41,131284,5729.1,10024,,73,0,97b59a1eded3,battery 44%
+"final, 2 GiB in use",MoEMetal,65,0,5,0,new,0,0,6144,16384,story,58,800,3,16.42,3.48,111553,5744.3,10029,,74,0,97b59a1eded3,battery 43%
+"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,16.53,3.43,115181,6054.2,10227,,74,0,97b59a1eded3,battery 17%
+"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,1,15.52,3.41,114250,1848.5,9023,,76,0,97b59a1eded3,battery 16%
+"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,2,15.57,3.43,113060,1848.6,9020,,76,0,97b59a1eded3,battery 15%
+"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,16.58,3.41,113915,6051.6,10205,,75,0,97b59a1eded3,battery 14%
+"cache size, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,16.62,3.41,113721,6049.0,10179,,74,0,97b59a1eded3,battery 13%
+"cache size, 2 GiB in use",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,3,15.6,3.42,113377,1848.7,9041,,76,0,97b59a1eded3,battery 12%
+"long prompt, file cache",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.6,20.21,53469,4539.9,9591,,100,0,5fd651080de0,battery 96%
+"long prompt, file cache",MoEMetal,65,0,5,0,original,0,0,6144,16384,long,5984,128,1,14.27,20.25,55954,6616.2,9977,,86,0,5fd651080de0,battery 95%
+"long prompt, file cache",MoEMetal,65,0,5,0,original,0,0,6144,16384,long,5984,128,2,14.32,19.94,55753,6616.5,9982,,84,0,5fd651080de0,battery 94%
+"long prompt, file cache",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.71,19.96,53688,4540.0,9583,,100,0,5fd651080de0,battery 94%
+"long prompt, file cache",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.51,20.2,53745,4540.0,9681,,100,0,5fd651080de0,battery 93%
+"long prompt, file cache",MoEMetal,65,0,5,0,original,0,0,6144,16384,long,5984,128,3,14.16,20.07,55656,6615.8,9981,,85,0,5fd651080de0,battery 92%
+"long prompt, final",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.21,20.46,54279,4594.9,9750,,100,0,5fd651080de0,charger; battery 17%
+"long prompt, final",MoEMetal,65,0,5,0,new,1,0,6144,16384,long,5984,128,1,13.92,20.08,56182,6773.5,10250,,85,0,5fd651080de0,charger; battery 18%
+"long prompt, final",MoEMetal,65,0,5,0,new,1,0,6144,16384,long,5984,128,2,14.22,19.9,56092,6773.4,10167,,83,0,5fd651080de0,charger; battery 19%
+"long prompt, final",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.66,19.94,54096,4539.9,9730,,100,0,5fd651080de0,charger; battery 20%
+"long prompt, final",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,10.65,20.78,56561,4597.9,10685,,100,0,5fd651080de0,charger; battery 34%
+"long prompt, final",MoEMetal,65,0,5,0,new,1,0,6144,16384,long,5984,128,3,11.92,20.67,57768,6771.3,11104,,81,0,5fd651080de0,charger; battery 35%
+"lent experts, first version",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.87,3.3,99809,6055.6,10754,,82,0,97b59a1eded3,charger
+"lent experts, first version",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,18.48,3.27,84325,1747.4,10712,,78,0,97b59a1eded3,charger
+"lent experts, first version",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.39,3.31,85404,1747.4,10704,,78,0,97b59a1eded3,charger
+"lent experts, first version",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,18.31,3.28,98863,6055.4,10598,,82,0,97b59a1eded3,charger
+"lent experts, first version",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.96,3.29,99040,6055.6,10831,,83,0,97b59a1eded3,charger
+"lent experts, first version",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.52,3.29,84197,1747.4,10621,,78,0,97b59a1eded3,charger
+lent experts,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.81,3.28,100919,6055.4,10595,,77,0,97b59a1eded3,charger
+lent experts,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.94,3.29,84719,1747.3,10704,,81,0,97b59a1eded3,charger
+lent experts,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.9,3.28,84639,1747.4,10578,,82,0,97b59a1eded3,charger
+lent experts,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,17.92,3.31,100749,6055.2,10755,,83,0,97b59a1eded3,charger
+lent experts,MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.92,3.28,99905,6055.4,10593,,83,0,97b59a1eded3,charger
+lent experts,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,20.02,3.28,85413,1747.3,10702,,82,0,97b59a1eded3,charger
+"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,16.28,3.27,117113,6058.2,10735,,77,0,97b59a1eded3,charger
+"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,18.1,3.37,100588,1747.3,10693,,81,0,97b59a1eded3,charger
+"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.11,3.29,100489,1747.3,10689,,81,0,97b59a1eded3,charger
+"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,16.56,3.3,115832,6046.5,10691,,76,0,97b59a1eded3,charger
+"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,16.35,3.33,115977,6051.9,10681,,76,0,97b59a1eded3,charger
+"lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.15,3.29,100127,1747.3,10671,,82,0,97b59a1eded3,charger
+"final, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,16.03,3.28,85187,1756.5,9571,,100,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,18.04,3.29,99223,6055.2,10565,,82,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,20.14,3.32,82337,1747.3,10660,,81,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,1,25.4,3.33,41692,1747.4,10549,,86,0,6c63a89fbdd9,charger
+"final, lent experts",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,1,27.28,3.29,29615,1747.5,10658,,89,0,f2a82ac4eac1,charger
+"final, lent experts",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,1,18.16,3.3,87426,1848.2,9599,,85,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,18.87,3.37,89220,1747.3,9474,,81,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,18.64,3.29,90477,1747.1,9477,,81,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,2,17.73,3.31,89375,1848.2,9472,,82,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,2,27.27,3.29,30752,1747.2,10665,,89,0,f2a82ac4eac1,charger
+"final, lent experts",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,2,25.56,3.29,42293,1747.3,10540,,86,0,6c63a89fbdd9,charger
+"final, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,20.32,3.3,82455,1747.2,10540,,80,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,18.28,3.29,98687,6055.1,10678,,82,0,97b59a1eded3,charger
+"final, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,16.15,3.27,84338,1756.7,9604,,100,0,97b59a1eded3,charger
+"final, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.63,3.26,86320,1756.6,9560,,100,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.85,3.28,100443,6055.4,10750,,81,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.96,3.29,83517,1747.0,10723,,81,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,3,25.34,3.41,42411,1747.3,10564,,86,0,6c63a89fbdd9,charger
+"final, lent experts",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,3,27.31,3.29,30069,1747.4,10658,,89,0,f2a82ac4eac1,charger
+"final, lent experts",MoEMetal,6,0,5,0,new,0,0,6144,16384,story,58,800,3,17.72,3.28,90136,1848.1,9487,,81,0,97b59a1eded3,charger
+"final, lent experts",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,18.73,3.3,91883,1747.3,9490,,82,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,13.39,3.28,114569,1756.6,9582,,100,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,18.1,3.3,100943,1804.2,10573,,82,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,16.74,3.38,115377,1747.3,9504,,76,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,16.58,3.29,115543,1747.2,9620,,76,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.27,3.29,100248,1747.2,10684,,81,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,13.62,3.28,112157,1756.6,9696,,100,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,13.69,3.35,112110,1756.8,9712,,100,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.01,3.38,101130,1747.3,10686,,82,0,97b59a1eded3,charger
+"final, lent experts, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,16.79,3.37,113173,1747.3,9504,,81,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,30,0,5,0,new,1,1,6144,16384,story,58,800,1,18.61,3.39,94128,1747.1,9655,,80,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,46,0,5,0,new,1,1,6144,16384,story,58,800,1,19.32,3.4,90364,1747.3,9518,,83,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.79,3.29,87150,1747.4,10694,,82,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.99,3.36,83851,1747.4,10694,,81,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,46,0,5,0,new,1,1,6144,16384,story,58,800,2,19.6,3.32,86684,1747.2,9500,,83,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,30,0,5,0,new,1,1,6144,16384,story,58,800,2,19.33,3.28,89581,1747.3,9500,,84,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,30,0,5,0,new,1,1,6144,16384,story,58,800,3,19.26,3.38,88903,1747.1,9499,,84,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,46,0,5,0,new,1,1,6144,16384,story,58,800,3,19.56,3.3,86887,1747.4,9501,,82,0,97b59a1eded3,charger
+"slots, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,20.12,3.3,84397,1747.3,10569,,81,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,30,0,5,0,new,1,1,6144,16384,story,58,800,1,17.51,3.38,110596,1747.3,9500,,78,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,46,0,5,0,new,1,1,6144,16384,story,58,800,1,17.74,3.3,105631,1805.5,9632,,78,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,17.64,3.31,103284,1747.2,11219,,80,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.03,3.38,98656,1747.4,10354,,83,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,46,0,5,0,new,1,1,6144,16384,story,58,800,2,17.78,3.3,103144,1747.3,9145,,79,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,30,0,5,0,new,1,1,6144,16384,story,58,800,2,17.6,3.27,106161,1747.3,9132,,80,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,30,0,5,0,new,1,1,6144,16384,story,58,800,3,17.54,3.28,106542,1747.2,9140,,79,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,46,0,5,0,new,1,1,6144,16384,story,58,800,3,17.73,3.37,103659,1747.4,9128,,78,0,97b59a1eded3,charger
+"slots, lent experts, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,17.97,3.28,100276,1747.3,10358,,83,0,97b59a1eded3,charger
+"4,000 tokens",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,4000,1,15.99,3.26,348028,1790.3,9237,,100,0,e2b21ea27798,charger
+"4,000 tokens",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,4000,1,19.99,3.35,350710,1747.3,10338,,92,0,e2b21ea27798,charger
+"4,000 tokens",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,4000,2,19.96,3.32,350596,1747.4,10320,,92,0,e2b21ea27798,charger
+"4,000 tokens",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,4000,2,16.26,3.25,336434,1789.9,9214,,100,0,e2b21ea27798,charger
+order of read and computation,"MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.8,3.29,85833,1747.4,10364,10208,84,0,97b59a1eded3,charger
+order of read and computation,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.16,3.29,89751,1747.7,10237,10209,83,0,97b59a1eded3,charger
+order of read and computation,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.8,3.3,84531,1747.4,10232,10205,82,0,97b59a1eded3,charger
+order of read and computation,"MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.93,3.27,84067,1747.4,10216,10189,81,0,97b59a1eded3,charger
+order of read and computation,"MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.66,3.3,85764,1747.3,10446,10195,82,0,97b59a1eded3,charger
+order of read and computation,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.72,3.26,86948,1747.5,10319,10210,83,0,97b59a1eded3,charger
+order of read and computation,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.55,3.28,85851,1747.4,10241,10206,82,0,97b59a1eded3,charger
+order of read and computation,"MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.79,3.26,84436,1747.3,10328,10194,82,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.47,3.29,88371,1747.3,10703,10575,83,0,97b59a1eded3,charger
+"order of read and computation, second series",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.68,3.27,86858,1747.4,10716,10588,82,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, first expert layer read ahead too",65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.55,3.27,88454,1747.5,10726,10589,82,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, first expert layer read ahead too",65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.85,3.28,88150,1747.5,10599,10589,82,0,97b59a1eded3,charger
+"order of read and computation, second series",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.12,3.37,89399,1747.5,10722,10593,78,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.36,3.29,89312,1747.5,10584,10575,83,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.34,3.28,89173,1747.3,10704,10574,83,0,97b59a1eded3,charger
+"order of read and computation, second series",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.41,3.36,88033,1747.3,10719,10591,83,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, first expert layer read ahead too",65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.63,3.37,88521,1747.4,10716,10590,82,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, first expert layer read ahead too",65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.6,3.28,88989,1747.6,10722,10591,82,0,97b59a1eded3,charger
+"order of read and computation, second series",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.65,3.28,86842,1747.2,10610,10592,82,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.76,3.28,87813,1747.5,10703,10574,82,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, work sent before the read ends",65,0,5,0,new,1,1,6144,16384,story,58,800,5,19.78,3.28,87117,1747.4,10679,10574,83,0,97b59a1eded3,charger
+"order of read and computation, second series",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,5,19.39,3.26,88048,1747.3,10721,10591,84,0,97b59a1eded3,charger
+"order of read and computation, second series","MoEMetal, first expert layer read ahead too",65,0,5,0,new,1,1,6144,16384,story,58,800,5,19.59,3.3,89543,1747.4,10725,10590,83,0,97b59a1eded3,charger
+dense weights kept once,"MoEMetal, dense weights kept twice",65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.19,3.29,90039,1747.7,10243,10220,84,0,97b59a1eded3,charger
+dense weights kept once,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.78,3.28,84820,1747.6,10105,10065,82,0,97b59a1eded3,charger
+dense weights kept once,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.89,3.38,84550,1747.7,10073,10063,82,0,97b59a1eded3,charger
+dense weights kept once,"MoEMetal, dense weights kept twice",65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.69,3.28,84765,1747.5,10240,10217,82,0,97b59a1eded3,charger
+dense weights kept once,"MoEMetal, dense weights kept twice",65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.98,3.3,85296,1747.7,10243,10208,81,0,97b59a1eded3,charger
+dense weights kept once,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.88,3.29,84140,1747.7,10085,10053,82,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.45,3.28,90486,1747.4,10863,10592,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,4,0,new,1,1,6144,16384,story,58,800,1,19.2,3.31,87332,1747.3,10667,10590,84,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,3,0,new,1,1,6144,16384,story,58,800,1,19.11,3.29,87409,1747.4,10762,10606,84,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,3,0,new,1,1,6144,16384,story,58,800,2,19.58,3.3,85423,1747.4,10764,10587,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,4,0,new,1,1,6144,16384,story,58,800,2,18.94,3.27,90496,1747.4,10964,10750,79,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.18,3.28,90285,1747.5,10724,10591,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.14,3.27,90635,1747.4,10604,10589,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,4,0,new,1,1,6144,16384,story,58,800,3,19.39,3.29,87531,1747.4,10719,10591,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,3,0,new,1,1,6144,16384,story,58,800,3,19.31,3.27,84919,1747.3,10682,10589,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,3,0,new,1,1,6144,16384,story,58,800,4,19.3,3.27,85185,1747.3,10718,10588,83,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,4,0,new,1,1,6144,16384,story,58,800,4,19.16,3.27,87302,1747.5,11330,10586,85,0,97b59a1eded3,charger
+experts read ahead,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.58,3.29,86900,1747.3,10255,10235,83,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.62,3.27,89164,1756.8,9245,6262,100,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.99,3.29,101043,6055.5,10083,10071,83,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.78,3.28,84783,1747.4,10106,10081,82,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,1,25.06,3.29,43235,1747.5,10082,10068,88,0,6c63a89fbdd9,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,1,27.03,3.3,30251,1747.5,10085,10068,90,0,f2a82ac4eac1,charger
+"final, dense weights kept once",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,18.46,3.28,93090,1747.2,9133,6174,83,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,18.13,3.35,94406,1747.2,9125,6174,84,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,2,26.8,3.3,31223,1747.4,10108,10082,83,0,f2a82ac4eac1,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,2,25.08,3.37,43790,1747.4,10088,10076,88,0,6c63a89fbdd9,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.49,3.27,87032,1747.3,10089,10074,83,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,17.9,3.35,101104,6055.4,10101,10074,84,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.4,3.36,92697,1756.8,9609,6620,100,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.56,3.26,89645,1756.7,9251,6253,100,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.82,3.3,101093,6055.2,10083,10072,79,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.91,3.26,85456,1747.4,10088,10075,82,0,97b59a1eded3,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,3,25.14,3.29,43482,1747.4,10102,10075,88,0,6c63a89fbdd9,charger
+"final, dense weights kept once",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,3,27.17,3.28,30364,1747.5,10088,10072,90,0,f2a82ac4eac1,charger
+"final, dense weights kept once",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,18.26,3.29,94564,1747.3,9160,6181,84,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.25,3.31,92879,1756.9,9799,6641,100,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,1,17.72,2.57,102672,6089.4,10565,10435,83,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.85,2.57,84695,2961.3,10544,10436,84,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,1,25.62,2.58,41416,2963.2,10558,10433,87,0,6c63a89fbdd9,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,1,27.32,2.57,27989,2963.2,10562,10433,89,0,f2a82ac4eac1,charger
+"final, prompts read ahead",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,18.48,2.6,93234,2961.3,9622,6528,85,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,18.08,2.58,94799,2961.3,9513,6529,86,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,2,27.39,2.66,28448,2963.1,10534,10434,89,0,f2a82ac4eac1,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,2,25.59,2.57,42027,2963.2,10563,10434,87,0,6c63a89fbdd9,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.42,2.71,86957,2963.0,10568,10434,85,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,2,17.63,2.61,102217,6089.6,10566,10432,83,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.57,3.27,90681,1756.6,9598,6614,100,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.54,3.26,90874,1756.6,9600,6613,100,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0,new,1,0,6144,16384,story,58,800,3,17.86,2.56,102842,6089.6,10554,10435,84,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.63,2.65,85797,2961.2,10565,10437,84,0,97b59a1eded3,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0.1,new,1,1,6144,16384,story,58,800,3,25.35,2.66,41854,2963.2,10441,10434,87,0,6c63a89fbdd9,charger
+"final, prompts read ahead",MoEMetal,65,0,5,0.2,new,1,1,6144,16384,story,58,800,3,27.27,2.67,28390,2963.1,10564,10432,89,0,f2a82ac4eac1,charger
+"final, prompts read ahead",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,18.48,2.57,93894,2962.9,9510,6529,85,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,13.35,3.28,116686,1757.2,9234,6248,100,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,17.86,2.67,101008,3019.6,10097,10073,84,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,1,16.91,2.63,109972,3020.7,9148,6163,82,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,2,16.28,2.63,120228,3020.8,9172,6546,78,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,18.09,2.68,102328,3021.2,10585,10445,83,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,13.35,3.26,115158,1756.8,9607,6614,100,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,13.41,3.27,114984,1757.1,9599,6613,100,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,18.02,2.66,101411,3019.5,10563,10434,83,0,97b59a1eded3,charger
+"final, prompts read ahead, 2 GiB in use",MoEMetal,6,0,5,0,new,0,1,6144,16384,story,58,800,3,16.76,2.63,113633,3019.2,9513,6530,81,0,97b59a1eded3,charger
+"final, published program",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.29,3.31,93259,1756.8,9618,6630,100,0,97b59a1eded3,charger
+"final, published program",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.46,2.56,86690,1781.5,10571,10443,85,0,97b59a1eded3,charger
+"final, published program",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.44,2.55,87070,1783.3,10574,10441,85,0,97b59a1eded3,charger
+"final, published program",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.37,3.25,93934,1756.9,9603,6619,100,0,97b59a1eded3,charger
+"final, published program",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.22,3.28,94394,1756.6,9607,6630,100,0,97b59a1eded3,charger
+"final, published program",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.26,2.52,91243,1783.3,10575,10441,85,0,97b59a1eded3,charger
+"long prompt, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.17,20.15,54886,4539.7,10142,6652,100,0,5fd651080de0,charger
+"long prompt, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,1,15.5,17.59,52193,5801.8,10599,10476,85,0,5fd651080de0,charger
+"long prompt, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,2,15.88,17.5,52223,5805.8,10480,10478,85,0,5fd651080de0,charger
+"long prompt, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.09,20.13,54803,4540.3,10262,6652,100,0,5fd651080de0,charger
+"long prompt, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.22,20.14,54790,4540.0,10146,6657,100,0,5fd651080de0,charger
+"long prompt, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,3,15.59,17.51,51862,5804.6,10487,10481,86,0,5fd651080de0,charger
+"long prompt, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.17,20.46,54438,4540.5,10121,,100,0,5fd651080de0,charger
+"long prompt, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,1,15.42,20.42,54246,4689.0,10634,,84,0,5fd651080de0,charger
+"long prompt, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,2,15.05,20.14,54420,4630.3,10778,,85,0,5fd651080de0,charger
+"long prompt, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,2,12.15,20.14,54634,4540.1,10286,,100,0,5fd651080de0,charger
+"long prompt, lent experts",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,3,12.22,20.17,54502,4539.9,10286,,100,0,5fd651080de0,charger
+"long prompt, lent experts",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,3,15.52,20.1,53930,4630.4,10625,,85,0,5fd651080de0,charger

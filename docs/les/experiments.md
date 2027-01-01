@@ -26,6 +26,9 @@ a Mac with more memory or a faster SSD.
 | Read each expert in 16 parts instead of 4 with a hint to macOS, when several are missing | 10% to 12% faster for 2 to 4 experts read on their own, but **+6.2 ± 0.7 ms per token** in the engine, over 2,076 tokens of three texts. A gain on isolated reads says little about the engine |
 | Treat urgent reads and early reads differently | Nothing better than now, over 970 tokens of two texts: urgent reads in 16 parts +5.2 ± 1.6 ms per token, early reads in 16 parts +2.3 ± 1.6, early reads at a low disk priority +3.0 ± 2.1, early reads in one part +1.1 ± 2.1 |
 | Bring in the pages of a lent expert before taking the lock of its layer | +0.9 ± 0.2 ms per token for early reads only and +1.8 ± 0.3 for all reads, over 882 tokens of two texts. Touching each page costs more than the wait it avoids. [Lent experts](lent-experts.md) |
+| Read the real experts of a layer during its own attention, in prompts | −1.5% at 1,000 tokens, −0.3% at 500, +0.3% at 200, one launch each. [Early reads](prompt-reads.md) already fill that time |
+| Share a prompt with the CPU under 2,048 tokens | 3.7% longer at 1,030 tokens and 2.6% at 1,500, two texts: the SSD limits there, not the GPU. [From 2,048 tokens on](prompt-share.md), it helps |
+| Drop the pages read early for a prompt also when no answer came before it | A 50-token first message took 2.80 s instead of 2.53 (one launch each): with free memory left, keeping them is better |
 | Lossless compression of the expert files | Not built. Order-0 entropy of each byte position of the blocks, 24 experts in each of 6 layers: 96.6% of the size on average, 92.8% in the best matrix |
 | Store experts by column to skip zero inputs | 42% faster on its own, but experts are stored by row in their files. [Details](nemochonk-kernels.md#next) |
 | Draft several tokens at once | Not built: this GGUF has no draft layers. A replay of recorded routes needs 1.7 times as many experts for two tokens, and twice the reads |
@@ -41,3 +44,7 @@ launches of the same binary differed by 2 ms per token (3%), with an apparent er
 Treat the launch as the sample and alternate the versions, or switch the option every few tokens
 within one launch. Empty the file cache before each launch, for the model files only, with
 `msync(MS_INVALIDATE)` on a shared mapping.
+
+Two blind spots of these methods cost us a day. Versions that rotate at every token share one file cache, so what one version evicts slows the others too:
+use whole launches for anything that changes what stays in memory. And with a file cache emptied before each launch, nothing shows what happens at the second
+message of a chat, where the cache is full: [early reads in prompts](prompt-reads.md#in-a-chat) looked good until we measured that.

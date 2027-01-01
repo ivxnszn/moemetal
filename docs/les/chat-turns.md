@@ -43,12 +43,12 @@ has worked a few seconds for nothing.
 Seconds to read each message, before the model starts to think, on an M3 Pro with 18 GB, medians of three runs, answers of up to
 150 tokens. [The report](../paper/README.md#55-waiting-in-a-chat) also gives the time to the first visible word:
 
-| Message | Upstream | One split | One split and reading ahead |
+| Message | Upstream | MoEMetal | MoEMetal, read-ahead |
 |---|---:|---:|---:|
-| 1st | 3.79 | 3.80 | 3.81 |
-| 2nd | 3.72 | 3.48 | **0.93** |
-| 3rd | 4.64 | 3.29 | **0.66** |
-| 4th | 5.15 | 2.56 | **0.63** |
+| 1st | 3.80 | 2.98 | 2.99 |
+| 2nd | 3.87 | 3.06 | **0.96** |
+| 3rd | 4.70 | 2.93 | **0.67** |
+| 4th | 5.24 | 2.32 | **0.64** |
 
-Each read-ahead took 2.29 to 3.25 s. Without it, the first message waits as long as
-upstream, and the gain grows with the chat.
+Each read-ahead took 2.07 to 2.91 s. The first message gains from [early reads in prompts](prompt-reads.md) only. The next ones also resume from a later point
+than upstream, so the gain grows with the chat.

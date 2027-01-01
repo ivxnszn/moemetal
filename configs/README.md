@@ -229,7 +229,9 @@ The policy scores actual router demand with a 32-step half-life.
 | `env.LLAMA_MOE_PREFILL_PIPELINE` | `1`; overlap prefill reads with computation |
 | `env.LLAMA_MOE_F_NOCACHE` | Unset. On NemoChonk, `1` reads missing experts straight from the SSD during decode instead of through the macOS file cache. It also turns `LLAMA_MOE_LEND` off. [Slower or equal](../docs/les/router-prefetch.md#related-changes) on the Mac tested, so no preset sets it. |
 | `env.LLAMA_MOE_ROUTER_PREFETCH` | `0`; experts read ahead on NemoChonk from what the next router would pick, `0` to `16`. [How it works](../docs/les/router-prefetch.md) |
-| `env.LLAMA_MOE_SPARSE_FFN` | `1`; on NemoChonk, skip the weights that a zero input would multiply in the dense layers, for 153 MiB more memory. `0` disables it. Same bits. [How it works](../docs/les/nemochonk-kernels.md#dense-layers-skip-the-zeros) |
+| `env.LLAMA_MOE_PROMPT_AHEAD` | `2560`; on NemoChonk, the largest prompt batch, in tokens, that reads its likely experts while the GPU computes. Larger ones read whole layers. `0` disables it, and so does `LLAMA_MOE_F_NOCACHE=1` unless this is set. Same text. [How it works](../docs/les/prompt-reads.md) |
+| `env.LLAMA_MOE_PROMPT_SHARE` | `2048` on M1 to M3, off on later chips; on NemoChonk, the smallest prompt batch, in tokens, whose large products the CPU and the GPU compute together. `0` disables it. Same text. [How it works](../docs/les/prompt-share.md) |
+| `env.LLAMA_MOE_SPARSE_FFN` | `1`; on NemoChonk, skip the weights that a zero input would multiply in the dense layers. `0` disables it. Same bits. [How it works](../docs/les/nemochonk-kernels.md#dense-layers-skip-the-zeros) |
 | `env.LLAMA_MOE_LEND` | `1`; on NemoChonk, the GPU reads experts in the pages of their files instead of copies. `0` copies them. Same bits. Needs macOS 15. [How it works](../docs/les/lent-experts.md) |
 | `env.LLAMA_GPU_KEEPALIVE` | `1`; keep the GPU active while the worker exists; `0` disables it |
 | `env.LLAMA_MOE_QUIET` | `1` suppress expert diagnostics; `0` enables them. |

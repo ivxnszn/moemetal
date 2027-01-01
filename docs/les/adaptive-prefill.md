@@ -37,9 +37,10 @@ for the tested GSQ-RCO IQ3_S file. The latter mixes IQ3_S, IQ3_XXS, IQ2_S
 and IQ2_XXS experts. The reader uses each layer's actual stride.
 With the pipeline enabled, 512 prompt slots, zero retained slots and enough
 space in the shared Metal allocation, prefill alternates the two buffers.
-At 1,024 tokens or more the SSD reader loads the next routed layer
+Above 2,560 tokens the SSD reader loads the whole next routed layer
 while Metal uses the current one. It skips dense layers. Shorter batches
-read selected experts. The second region reuses space reserved for decode.
+read selected experts, and [the likely ones of the next layer](prompt-reads.md)
+ahead of time. The second region reuses space reserved for decode.
 Setting `LLAMA_MOE_PREFILL_PIPELINE` to `0` keeps the single-bank reader.
 
 On M4 Pro with shared storage and 512-bit SME, Nano batches of 1,024–8,192
@@ -47,7 +48,8 @@ tokens can split dense and routed IQ projections between Metal and the CPU.
 Metal prepares the same half-precision inputs for both. SME accumulates in
 FP32 and skips a column of a down projection only when all 32 activations
 in the tile are zero. If no expert has 32 rows, Metal handles all routes.
-The shared workspace is released at the start of streamed decode.
+The shared workspace is released at the start of streamed decode. M1 to M3, without SME, share batches of 2,048 tokens or more
+[through Accelerate](prompt-share.md).
 
 Metal skips the empty half of partial expert tiles, applies the F16 attention
 mask while combining the indexer scores and shares keys and queries across

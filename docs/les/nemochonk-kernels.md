@@ -5,7 +5,7 @@ Two changes to the Metal code that multiplies weights. Both give exactly the sam
 | | GPU time per token | Extra memory |
 |---|---:|---:|
 | [Expert kernels with no idle lanes](#expert-kernels-with-no-idle-lanes) | −1.22 ± 0.11 ms | none |
-| [Dense layers skip the zeros](#dense-layers-skip-the-zeros) | −0.51 ± 0.09 ms | 153 MiB |
+| [Dense layers skip the zeros](#dense-layers-skip-the-zeros) | −0.51 ± 0.09 ms | None: the copy replaces the original in memory |
 
 ## Expert kernels with no idle lanes
 
@@ -92,7 +92,8 @@ are missing. `test-metal-moe-phases` checks this for inputs with no zero, some, 
 Alone, with real weights and the real positions of the zeros: 289.7 µs → 151.4 µs per layer (−48%). In the model, alternating token by token
 over three launches and 348 comparisons: **−0.51 ± 0.09 ms per token** (trimmed mean, two standard errors, median −0.55), 1.6% of the GPU time.
 
-The copy takes 153 MiB, about as much as 2.3 protected slots. `LLAMA_MOE_SPARSE_FFN=0` turns it off. Prompts still use the original weights.
+The copy takes 153 MiB. Only prompts still read the original, so it then leaves the residency set: its pages can go, and Metal brings them back for a prompt. Before that,
+both stayed wired, which cost as much as 2.3 protected slots. Over 3 launches each, same text, medians, the Mac keeps 9.8 GiB wired while writing instead of 10.0, and reads 82.6 GiB from the SSD instead of 83.3. `LLAMA_MOE_SPARSE_FFN=0` turns it off. Prompts still use the original weights.
 
 ## What did not help
 

@@ -42,9 +42,9 @@ What this page adds is an implementation for NemoChonk in this engine, and the m
 
 | Prior | Speed | Range | Read from SSD |
 |---:|---:|---:|---:|
-| 0 | 20.1 tok/s | 20.0–20.3 | 81 GiB |
-| 0.1 | **25.4 tok/s** | 25.3–25.6 | 41 GiB |
-| 0.2 | **27.3 tok/s** | 27.3–27.3 | 29 GiB |
+| 0 | 19.6 tok/s | 19.4–19.9 | 84 GiB |
+| 0.1 | **25.6 tok/s** | 25.4–25.6 | 41 GiB |
+| 0.2 | **27.3 tok/s** | 27.3–27.4 | 28 GiB |
 
 ## Quality
 

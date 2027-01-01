@@ -1,0 +1,25 @@
+prompt_tokens,text,changed,seconds,next_40_tokens_s,experts,identical_tokens_of_40
+2048,C++ code,0,8.785,2.651,11103,40
+2048,C++ code,1,8.167,2.544,11103,40
+2048,English benchmark prompt,0,8.582,3.261,10292,40
+2048,English benchmark prompt,1,7.905,3.225,10292,40
+2048,documentation of the chat parser,0,8.925,2.861,11655,40
+2048,documentation of the chat parser,1,8.354,2.842,11655,40
+3000,C++ code,0,11.062,2.583,0,40
+3000,C++ code,1,10.266,2.554,0,40
+3000,English benchmark prompt,0,10.83,3.184,0,40
+3000,English benchmark prompt,1,10.382,3.191,0,40
+3000,documentation of the chat parser,0,10.869,3.359,0,40
+3000,documentation of the chat parser,1,10.305,3.337,0,40
+4096,C++ code,0,13.865,3.124,0,40
+4096,C++ code,1,12.075,3.074,0,40
+4096,English benchmark prompt,0,13.793,3.507,0,40
+4096,English benchmark prompt,1,12.021,3.463,0,40
+4096,documentation of the chat parser,0,13.887,3.155,0,40
+4096,documentation of the chat parser,1,12.093,3.132,0,40
+6000,C++ code,0,20.294,2.757,0,40
+6000,C++ code,1,17.64,2.752,0,40
+6000,documentation of the chat parser,0,20.294,3.081,0,40
+6000,documentation of the chat parser,1,17.613,3.017,0,40
+6000,"technical English, then Python code",0,20.358,2.656,0,40
+6000,"technical English, then Python code",1,17.716,2.63,0,40

@@ -33,7 +33,7 @@ eviction.
 
 Running the next router early is not a new idea. [Slipstream](https://github.com/Schero94/slipstream) does it by
 default for other models, and [boris-timofeenko/moeshift](https://github.com/boris-timofeenko/moeshift) did it for Qwen4 in
-MoEShift, while reading prompts.
+MoEShift, while reading prompts and while writing. For NemoChonk, [prompts](prompt-reads.md) have their own version.
 
 ## Choosing a value
 

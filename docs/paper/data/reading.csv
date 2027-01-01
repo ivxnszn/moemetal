@@ -1,0 +1,43 @@
+prompt_tokens,text,changed,seconds,next_40_tokens_s,experts,identical_tokens_of_40
+60,English benchmark prompt,0,3.301,3.228,4691,40
+60,English benchmark prompt,1,2.793,2.818,4691,40
+60,French,0,2.888,3.052,4146,40
+60,French,1,2.414,2.635,4146,40
+60,technical English,0,3.262,3.021,4757,40
+60,technical English,1,2.755,2.622,4757,40
+200,English benchmark prompt,0,5.096,3.159,7344,40
+200,English benchmark prompt,1,4.306,2.448,7344,40
+200,French,0,5.434,3.179,7624,40
+200,French,1,4.465,2.561,7624,40
+200,technical English,0,5.482,3.067,7933,40
+200,technical English,1,4.577,2.444,7933,40
+500,English benchmark prompt,0,6.658,3.366,8582,40
+500,English benchmark prompt,1,5.026,2.817,8582,40
+500,French,0,6.936,2.982,8767,40
+500,French,1,5.29,2.49,8767,40
+500,technical English,0,7.286,3.175,9593,40
+500,technical English,1,5.648,2.869,9593,40
+1000,English benchmark prompt,0,8.535,3.246,9420,40
+1000,English benchmark prompt,1,5.986,2.919,9420,40
+1000,French,0,8.625,3.241,9519,40
+1000,French,1,5.998,3.001,9519,40
+1000,technical English,0,9.41,3.153,10838,40
+1000,technical English,1,6.541,2.72,10838,40
+2048,English benchmark prompt,0,9.743,3.407,0,40
+2048,English benchmark prompt,1,7.963,3.263,10292,40
+2048,French,0,10.007,3.0,0,40
+2048,French,1,8.055,2.753,10961,40
+2048,technical English,0,9.801,2.691,0,40
+2048,technical English,1,8.371,2.536,11499,40
+2560,English benchmark prompt,0,9.93,3.311,0,40
+2560,English benchmark prompt,1,9.265,3.125,10645,40
+2560,French,0,9.939,2.604,0,40
+2560,French,1,9.395,2.517,11375,40
+2560,technical English,0,10.321,3.207,0,40
+2560,technical English,1,9.632,3.032,11789,40
+3000,English benchmark prompt,0,10.291,3.228,0,40
+3000,English benchmark prompt,1,10.618,3.08,10875,40
+3000,French,0,10.3,2.73,0,40
+3000,French,1,10.655,2.568,11555,40
+3000,technical English,0,10.41,3.068,0,40
+3000,technical English,1,10.877,2.867,11938,40

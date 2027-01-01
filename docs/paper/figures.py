@@ -131,7 +131,8 @@ IN_USE = [  # Measured before the dense layers skipped their zeros.
 ]
 SERIES = [("final", FINAL), ("final, 2 GiB in use", IN_USE), ("cache size, 2 GiB in use", FINAL),
           ("lent experts, first version", LENT), ("lent experts", LENT), ("lent experts, 2 GiB in use", LENT),
-          ("final, lent experts", LENT), ("final, lent experts, 2 GiB in use", LENT)]
+          ("final, lent experts", LENT), ("final, lent experts, 2 GiB in use", LENT),
+          ("final, prompts read ahead", LENT), ("final, prompts read ahead, 2 GiB in use", LENT)]
 COLUMNS = ("engine", "protected_slots", "direct_reads", "early_reads", "cache_prior", "expert_kernels", "sparse_dense_layers",
            "lent_experts")
 
@@ -167,11 +168,11 @@ def bars(name, title, experiment, steps, memory=False):
 
 
 def final():
-    bars("final", "Before and after", "final, lent experts", LENT, memory=True)
+    bars("final", "Before and after", "final, prompts read ahead", LENT, memory=True)
 
 
 def ablation():
-    bars("ablation", "One change at a time, before the last three", "ablation", STEPS)
+    bars("ablation", "One change at a time, before changes 8 to 12", "ablation", STEPS)
 
 
 def prior():
@@ -204,13 +205,49 @@ def chat():
                "Seconds before the first visible word, thinking capped at 40 tokens. Median of 3 runs, line from lowest to highest.")
     p = Panel(f, (60, 104, 480, 210), (0.8, 4.2), (0, 10), (1, 2, 3, 4), (0, 2, 4, 6, 8, 10), "Message in the conversation", "Seconds")
     for version, color in (("MoEShift", GRAY), ("MoEMetal", BLUE), ("MoEMetal, read-ahead", AQUA)):
-        data = rows("chat.csv", experiment="own settings, lent experts", version=version)
+        data = rows("chat.csv", experiment="own settings, prompts read ahead", version=version)
         if not data:
             return
         points = [(m, *spread(r["first_visible_word_s"] for r in data if r["message"] == str(m))) for m in (1, 2, 3, 4)]
         p.series(points, color, version + ", message {x:g}: {y:.2f} s")
         f.text(p.px(4) + 14, p.py(points[-1][1]) + 4, f"{points[-1][1]:.1f} s  {version}")
     f.save()
+
+
+def reading(name="reading", title="Reading a prompt while the GPU computes", after="Likely experts read ahead", scale=42.0):
+    """Two bars per length of prompt: before and after."""
+    data = rows(f"{name}.csv")
+    if not data:
+        return
+    lengths = sorted({int(r["prompt_tokens"]) for r in data})
+    f = Figure(name, 760, 112 + 52*len(lengths), title,
+               "Seconds to read a prompt with an empty cache. Mean of three texts, one launch each, line from lowest to highest.")
+    f.legend(24, 82, [(GRAY, "Before"), (BLUE, after)])
+    left = 130
+    for i, length in enumerate(lengths):
+        y, means, end = 100 + 52*i, [], 0
+        f.text(left - 12, y + 24, f"{length:,} tokens", anchor="end")
+        for j, (ahead, color) in enumerate((("0", GRAY), ("1", BLUE))):
+            values = [float(r["seconds"]) for r in data if int(r["prompt_tokens"]) == length and r["changed"] == ahead]
+            means.append(statistics.mean(values))
+            end = max(end, max(values))
+            f.bar(left, y + 20*j, means[-1]*scale, 18, color, ", ".join(f"{v:.2f} s" for v in values))
+            f.line(left + min(values)*scale, y + 20*j + 9, left + max(values)*scale, y + 20*j + 9, INK, 1.5)
+        f.text(left + end*scale + 14, y + 24, f"{means[0]:.1f} → {means[1]:.1f} s, {100*(means[1]/means[0] - 1):+.0f}%".replace("-", "−"), weight=600)
+    f.line(left, 94, left, 100 + 52*len(lengths) - 8, MUTED)
+    f.save()
+
+
+def reading_table(name, after):
+    data = rows(f"{name}.csv")
+    print(f"\n{name}\n\n| Tokens | Before | {after} | Change, by text | Next 40 tokens | Experts read |\n|---:|---:|---:|---:|---:|---:|")
+    for length in sorted({int(r["prompt_tokens"]) for r in data}):
+        old, new = ({r["text"]: r for r in data if int(r["prompt_tokens"]) == length and r["changed"] == a} for a in "01")
+        changes = [100*(float(new[t]["seconds"])/float(old[t]["seconds"]) - 1) for t in old]
+        error = statistics.stdev(changes)/len(changes)**.5
+        mean = lambda side, column: statistics.mean(float(r[column]) for r in side.values())
+        print(f"| {length:,} | {mean(old, 'seconds'):.2f} s | {mean(new, 'seconds'):.2f} s | {statistics.mean(changes):+.1f} ± {error:.1f}% | "
+              f"{mean(old, 'next_40_tokens_s'):.2f} → {mean(new, 'next_40_tokens_s'):.2f} s | {mean(new, 'experts'):,.0f} |")
 
 
 def median(selection, column, scale=1.0):
@@ -246,7 +283,8 @@ def tables():
         print(f"| {r['text']} | {r['tokens']} | {r['cache_prior']} | {1000/float(r['ms_per_token']):.1f} | "
               + (f"reference, {float(r['loss']):.3f} | | |" if exact else
                  f"{change} | {float(r['kl']):.4f} | {float(r['same_first_choice_percent']):.1f}% |"))
-    for experiment in ("own settings", "own settings, file cache", "own settings, final", "own settings, lent experts"):
+    for experiment in ("own settings", "own settings, file cache", "own settings, final", "own settings, lent experts",
+                       "own settings, prompts read ahead"):
         print(f"\n{experiment}\n\n| Message | MoEShift | MoEMetal | MoEMetal, read-ahead | Speeds |\n|---|---:|---:|---:|---|")
         chats = rows("chat.csv", experiment=experiment)
         for message in ("1", "2", "3", "4") if chats else ():
@@ -254,7 +292,10 @@ def tables():
                       for v in ("MoEShift", "MoEMetal", "MoEMetal, read-ahead")]
             print(f"| {message} | " + " | ".join(f"{median(g, 'first_token_s'):.2f} s" for g in groups)
                   + " | " + ", ".join(f"{median(g, 'tokens_per_s'):.1f}" for g in groups) + " |")
-    for experiment in ("long prompt, own settings", "long prompt, file cache", "long prompt, final", "long prompt, lent experts"):
+    reading_table("reading", "Read ahead")
+    reading_table("sharing", "Shared")
+    for experiment in ("long prompt, own settings", "long prompt, file cache", "long prompt, final", "long prompt, lent experts",
+                       "long prompt, prompts read ahead"):
         print(f"\n{experiment}\n\n| Engine | Tokens/s | Range | First token | Peak memory |\n|---|---:|---:|---:|---:|")
         data = rows("speed.csv", experiment=experiment)
         for engine in dict.fromkeys(r["engine"] for r in data):
@@ -267,5 +308,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--tables"]:
         tables()
         sys.exit()
-    for draw in (final, ablation, prior, chat):
+    for draw in (final, ablation, prior, chat, reading):
         draw()
+    reading("sharing", "Computing a long prompt on the GPU and the CPU", "GPU and CPU together", 22.0)
