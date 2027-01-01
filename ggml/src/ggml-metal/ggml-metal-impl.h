@@ -612,12 +612,13 @@ typedef struct {
     uint64_t inside; // place of this matrix inside each lent expert
 } ggml_metal_kargs_mul_mv_id;
 
-// One slot of a table of lent experts. The GPU compares the first bytes with those of the file: reading an expert that is not in
-// memory raises no error in Metal. When they differ, it writes 1 at the address `missing`.
+// One slot of a table of lent experts. Reading an expert that is not in memory raises no error in Metal, it gives zeros. So the GPU
+// compares 12 bytes that are not all zero with those of the file, and writes 1 at the address `missing` when they differ.
 typedef struct {
     uint64_t weights;
     uint64_t missing;
-    uint32_t start[4];
+    uint32_t sample[3];
+    uint32_t place; // of the sample, in bytes from the start of the expert
 } ggml_metal_lent_expert;
 
 // NORM
