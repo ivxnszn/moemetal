@@ -3350,7 +3350,9 @@ void llama_moe_slot_runtime::set_adaptive_phase(bool decode) {
     pimpl->adaptive_decode = decode;
 #ifdef __APPLE__
     if (!decode) {
-        pimpl->ahead.chat  = pimpl->n_decode_step - pimpl->ahead.steps >= 32; // Counts the tokens of short messages too. Fewer leave too few experts behind.
+        // Counts the tokens of short messages too. Fewer leave too few experts behind. Once true it stays so: a client may have the
+        // exchange read between an answer and the next message.
+        pimpl->ahead.chat |= pimpl->n_decode_step - pimpl->ahead.steps >= 32;
         pimpl->ahead.steps = pimpl->n_decode_step;
         pimpl->ahead.brought.clear();
     }
