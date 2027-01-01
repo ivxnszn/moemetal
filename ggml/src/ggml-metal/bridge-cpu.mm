@@ -12,6 +12,7 @@
 #include <cstring>
 #include <cassert>
 #include <cstdio>
+#include <unistd.h>
 // As in ggml-metal-device.m: older SDKs do not know residency sets.
 #if !TARGET_CPU_X86_64 && TARGET_OS_OSX && __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000 || \
     TARGET_OS_IOS && __IPHONE_OS_VERSION_MAX_ALLOWED >= 180000 || \
@@ -152,7 +153,13 @@ void les_lend_set(void * handle, const int * slots, void * const * experts, int 
             auto & entry = ((ggml_metal_lent_expert *) l->table.contents)[slots[i]];
             entry.weights = buffers[i].gpuAddress;
             entry.missing = l->table.gpuAddress + ((const char *) missing_word(l) - (const char *) l->table.contents);
-            memcpy(entry.start, experts[i], sizeof(entry.start));
+            // Some experts start with zeros, which is also what the GPU reads where there is no page.
+            const auto * words = (const uint32_t *) experts[i];
+            const size_t last = sysconf(_SC_PAGESIZE)/sizeof(uint32_t) - 3;
+            size_t k = 0;
+            while (k < last && !words[k]) ++k;
+            memcpy(entry.sample, words + k, sizeof(entry.sample));
+            entry.place = k*sizeof(uint32_t);
             replaced[i] = l->lent[slots[i]];
             l->lent[slots[i]] = buffers[i];
             l->held[slots[i]].store(experts[i], std::memory_order_release);

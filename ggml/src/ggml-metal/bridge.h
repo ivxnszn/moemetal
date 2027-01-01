@@ -22,7 +22,7 @@ __attribute__((visibility("default"))) void les_lend_clear(void * lender);
 // Whether this expert is the last one lent to this slot. Check it before relying on a slot. Never waits.
 __attribute__((visibility("default"))) int les_lend_holds(void * lender, int slot, const void * expert);
 // Whether the GPU ever found something else than the expert at its address, since the last clear. Residency is only a request, and Metal
-// reports no error when an expert is not in memory: the GPU compares its first 16 bytes with those of the file at each use.
+// reports no error when an expert is not in memory: the GPU compares 12 of its bytes with those of the file at each use.
 __attribute__((visibility("default"))) int les_lend_missing(void * lender);
 // Table of the slots that hold this tensor, and the tensor's place inside an expert.
 // Prompts use the same addresses at another time, with one slot per expert: the number of slots tells them apart.

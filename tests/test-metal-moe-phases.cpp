@@ -285,6 +285,8 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
     for (auto & b : file) b = (seed = seed*1664525u + 1013904223u) >> 24;
     for (int e = 0; e < experts; ++e)
         for (size_t i = 0; i < bytes; i += ggml_type_size(type)) file[e*stride + i + 1] = 0x20;
+    // In NemoChonk's IQ3_S file, 209 experts of 14,336 start with 64 to 288 zero bytes.
+    for (int e = 1; e < experts; e += 2) std::fill_n(file.begin() + e*stride, 288, 0);
     char path[] = "/tmp/moemetal-lent-XXXXXX";
     const int fd = mkstemp(path);
     if (fd < 0 || unlink(path) || write(fd, file.data(), file.size()) != (ssize_t) file.size())
@@ -377,9 +379,11 @@ static void test_lent_experts(ggml_backend_t backend, ggml_type type) {
         les_lend_retire(lender, replaced.data(), (int) replaced.size());
     }
     if (les_lend_missing(lender)) throw std::runtime_error("a lent expert was reported missing");
-    // Other bytes at the address of an expert must be noticed: here, its file changes after the loan.
-    const uint8_t other[16] = {1, 2, 3};
-    if (pwrite(fd, other, sizeof(other), held[0]*stride) != sizeof(other)) throw std::runtime_error("cannot change the expert file");
+    // The GPU reads zeros where an expert is not in memory, and must notice it even for one that starts with zeros.
+    const int slot = (int) (std::find_if(held.begin(), held.begin() + used, [](int e) { return e % 2; }) - held.begin());
+    if (slot == used) throw std::runtime_error("no expert that starts with zeros was lent");
+    const std::vector<uint8_t> absent(page);
+    if (pwrite(fd, absent.data(), page, held[slot]*stride) != (ssize_t) page) throw std::runtime_error("cannot change the expert file");
     int32_t selected[used];
     for (int k = 0; k < used; ++k) selected[k] = k;
     ggml_backend_tensor_set(ids, selected, 0, sizeof(selected));
