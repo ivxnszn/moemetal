@@ -601,6 +601,25 @@ class ReadAheadTest(RouterFixture):
         self.chat([{"role": "user", "content": "Autre sujet"}], say=[])
         self.assertLess(time.monotonic() - start, 1.5)
 
+    def test_other_tools_stop_the_reading(self):
+        question = [{"role": "user", "content": "Salut"}]
+        count = 0
+        for more, other in (({"tools": [{"type": "function", "function": {"name": "f"}}]}, None), ({}, {"role": "user", "content": "Tu es l\u00e0 ?"})):
+            self.chat(question, read_delay=3)
+            self.wait(count + 2)
+            start = time.monotonic()
+            self.chat(question + [other or {"role": "assistant", "content": "Bonjour"}, {"role": "user", "content": "Et toi ?"}], say=[], **more)
+            self.assertLess(time.monotonic() - start, 1.5)
+            count = 3
+
+    def test_a_client_that_reads_another_chat_replaces_the_reading(self):
+        self.chat([{"role": "user", "content": "Salut"}], read_delay=2)
+        self.wait(2)
+        other = {"model": "a", "max_tokens": 0, "messages": [{"role": "user", "content": "Autre sujet"}]}
+        self.assertEqual(self.request("POST", "/v1/chat/completions", other)[0], 200)
+        time.sleep(1)
+        self.assertEqual(len(self.seen()), 3)
+
     def test_stops_while_reading(self):
         self.chat([{"role": "user", "content": "Salut"}], read_delay=3)
         self.wait(2)
@@ -620,6 +639,7 @@ class NoReadAheadTest(ReadAheadTest):
         self.assertEqual(len(self.seen()), 1)
 
     test_a_title_goes_first = test_the_next_message_waits_but_another_chat_does_not = test_stops_while_reading = None
+    test_other_tools_stop_the_reading = test_a_client_that_reads_another_chat_replaces_the_reading = None
     test_reads_nothing_when_no_message_can_follow = test_leaves_it_to_a_client_that_reads_ahead = None
 
 

@@ -11,8 +11,9 @@ For NemoChonk with SSD experts, the server now does three things when `cache_pro
   taken there. The next turn resumes from that point. Before, a prompt could be cut in three,
   and in a short chat the only checkpoint stayed near the first message, so the wait grew
   with every turn.
-- **Two checkpoints.** With `ctx-checkpoints` set to `2`, the previous one is kept, which
-  serves an edited last message. Each takes about 54 MiB of ordinary memory.
+- **Older checkpoints.** With `ctx-checkpoints` set to `2`, the previous one is kept, which
+  serves an edited last message. Reading ahead makes one more per turn, so it needs `3`, as in
+  the 18 GB preset. Each takes about 54 MiB of ordinary memory.
 - **Short messages one token at a time.** Up to 48 new tokens, and the last four of any
   prompt, go through the decode cache instead of a batch. This takes no longer, and the
   answer starts with a warm cache.
@@ -26,7 +27,7 @@ This can be done while the person is still reading, in two ways.
 [the 18 GB preset](../../configs/nemochonk-18gb.json) does. Once an answer is complete and nothing else has come for 0.3 s, the
 server reads the exchange by itself. It only does so after streamed answers, because applications ask for titles and
 tags without streaming, and not after a call to a tool. A title goes first. The next message of the same
-chat waits for the end of the reading, which it needs anyway. A message from another chat stops it.
+chat waits for the end of the reading, which it needs anyway. A message from another chat, or with other tools, stops it.
 
 Seconds before the first visible word, thinking capped at 40 tokens, medians of 3 chats on an M3 Pro with 18 GB, 8 s between messages:
 
@@ -38,9 +39,25 @@ Seconds before the first visible word, thinking capped at 40 tokens, medians of 
 | Another subject, 0.6 s after an answer | 4.12 | 4.12 | 5.53 |
 
 The last line is the price: a question that has nothing to do with the chat, sent just after an answer, waits 1.4 s more, because the
-GPU has to finish the work it was given. Each reading also costs 2 to 3 s of work, for nothing if no message follows. The answers are the
+engine finishes the batch that it has begun. Stopping sooner, 0.4 s after the start of the reading instead of 1 s, did not shorten the wait.
+Each reading also costs 2 to 3 s of work, for nothing if no message follows. The answers are the
 same whether the client or the server asks. They can differ from those without reading ahead, as the 3rd and 4th did here:
 the prompt is cut elsewhere and the rounding changes.
+
+**An edited message.** The first version of this option kept two checkpoints. The one that serves an edited last message was then erased by the reading,
+and the whole chat was read again. Seconds before the first visible word, medians of 3 chats each
+([data](../paper/data/edited-message.csv)):
+
+| Request, after an exchange read ahead | 2 checkpoints | 3 checkpoints |
+|---|---:|---:|
+| The last message, changed | 6.92 | **3.80** |
+| The same message again | 2.78 | 3.06 |
+| The next message | 3.34 | 3.37 |
+
+The chat was about 300 tokens long. A longer one has more to read again, so the difference should grow; we did not measure it.
+The answers to the changed message differ between the columns, because the prompt is cut elsewhere, and so does the chat after it:
+the small differences in the other two lines are not comparisons at equal work. The price is memory: 54 MiB for the chat in use, and a
+chat of this length set aside takes about 220 MiB instead of 166. One then fits in the 384 MiB kept for them, or one and a short one, instead of two.
 
 **By the client**, if the option is off: send the conversation with
 the answer, an empty user message and `max_tokens` set to `0`.

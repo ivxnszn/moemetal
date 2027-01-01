@@ -273,7 +273,7 @@ reading. The work is the same, but nobody waits for it. It took 2.07 to 2.91 s h
 waits for the rest. Without it, the wait is that of the middle column. With more thinking, all versions take longer.
 
 The server can also do it by itself, so that any chat application gains. In a separate series, with streamed answers and 8 s between messages, the first visible word of messages 2 to 4 came after 3.35, 3.15 and 3.29 s when
-the server read ahead, 3.39, 3.20 and 3.27 s when the client asked, and 6.61, 5.13 and 4.88 s without ([data](data/read-ahead.csv), 3 chats each). The price: a question on another subject, sent 0.6 s after an answer, waited 5.53 s instead of 4.12.
+the server read ahead, 3.39, 3.20 and 3.27 s when the client asked, and 6.61, 5.13 and 4.88 s without ([data](data/read-ahead.csv), 3 chats each). The price: a question on another subject, sent 0.6 s after an answer, waited 5.53 s instead of 4.12. The first version also made an edited last message slow, 6.92 s instead of 3.80 (medians of 3 chats, [data](data/edited-message.csv)): a second reading of the code showed it, and the preset now keeps [one more checkpoint](../les/chat-turns.md#reading-ahead).
 
 The answers themselves are written at 17.0 to 17.4 tokens/s without read-ahead (median of each message), against 12.3 to 13.9 for MoEShift.
 
@@ -414,6 +414,7 @@ python3 docs/paper/figures.py         # redraws the figures from the data
 | [data/chat.csv](data/chat.csv) | one message of one conversation |
 | [data/quality.csv](data/quality.csv) | one reading of a text, compared with exact routing |
 | [data/read-ahead.csv](data/read-ahead.csv) | one message of a chat with the exchange read ahead by nobody, the client or the server, and before and after the correction of change 11 that follows a read-ahead |
+| [data/edited-message.csv](data/edited-message.csv) | one message of a chat read ahead by the server, with the last message changed or sent again, with 2 and 3 checkpoints. The program with 3 also looked for a cancelled request every 0.1 s instead of 1, which we removed since it changed nothing |
 | [data/reading.csv](data/reading.csv), [data/sharing.csv](data/sharing.csv) | one reading of a prompt, with and without change 11 or 12 |
 
 This work was done with substantial help from Claude (Anthropic), which wrote most of the code and ran the measurements

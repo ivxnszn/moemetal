@@ -9,7 +9,7 @@
         "model": "/path/to/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf",
         "moe-experts": "/path/to/experts",
         "ctx-size": 16384,
-        "ctx-checkpoints": 2,
+        "ctx-checkpoints": 3,
         "prefill-max-tokens": 6144,
         "moe-prefill-bank": 512,
         "moe-decode-bank": 0,

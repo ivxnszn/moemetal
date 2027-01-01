@@ -218,12 +218,17 @@ struct chat_answer {
     }
 
     // Whether a request goes on with the exchange of next_request(). That one ends with the answer, which the application may have
-    // tidied up, and with an empty message.
+    // tidied up, and with an empty message. Other tools or template settings change the start of the prompt: nothing is shared then.
     static bool continues(const json & body, const json & read) {
         const auto messages = body.find("messages");
-        if (messages == body.end() || !messages->is_array() || body.value("model", json()) != read["model"]) return false;
+        if (messages == body.end() || !messages->is_array()) return false;
+        for (const auto & key : {"model", "tools", "chat_template_kwargs", "reasoning_effort"}) {
+            if (body.value(key, json()) != read.value(key, json())) return false;
+        }
         const auto & known = read["messages"];
-        return messages->size() >= known.size() && std::equal(known.begin(), known.end() - 2, messages->begin());
+        if (messages->size() < known.size() || !std::equal(known.begin(), known.end() - 2, messages->begin())) return false;
+        const auto & answer = (*messages)[known.size() - 2];
+        return answer.is_object() && answer.value("role", json()) == json("assistant");
     }
 };
 
@@ -437,12 +442,14 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             const bool chat = read_ahead && req.path == "/v1/chat/completions";
             const bool streamed = chat && chat_answer::may_continue(body);
             // A client that reads ahead by itself needs no help, and a new message makes the last exchange old.
-            if (streamed || (chat && body.value("max_tokens", json()) == json(0))) to_read = nullptr;
-            if (reading && !(chat && chat_answer::continues(body, being_read))) {
-                if (!streamed) to_read = being_read; // Again after the title: the worker keeps one conversation at a time.
-                reading->stop();
+            const bool replaced = streamed || (chat && body.value("max_tokens", json()) == json(0));
+            if (replaced) to_read = nullptr;
+            const auto unwanted = reading && !(chat && chat_answer::continues(body, being_read)) ? reading : nullptr;
+            if (unwanted && !replaced) to_read = being_read; // Again after the title: the worker keeps one conversation at a time.
+            while (busy && !cancelled()) {
+                if (unwanted && unwanted == reading) unwanted->stop(); // Has no effect until the connection is open.
+                cv.wait_for(lock, 100ms);
             }
-            while (busy && !cancelled()) { cv.wait_for(lock, 100ms); }
             if (cancelled()) { return error(503, "Request cancelled or server stopping"); }
             busy = true;
             // The lease survives until the complete HTTP response, including SSE, is released.
@@ -500,7 +507,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
                 const auto now = std::chrono::steady_clock::now();
                 if (busy) quiet = now;
                 // Applications ask for a title just after the answer. Let it go first.
-                if (busy || !to_read.is_object() || now - quiet < 300ms) continue;
+                if (stop_requested || busy || !to_read.is_object() || now - quiet < 300ms) continue;
                 busy = true;
                 being_read = std::move(to_read);
                 to_read = nullptr;
@@ -514,6 +521,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
                     lock.lock();
                     reading.reset();
                 }
+                being_read = nullptr;
                 busy = false;
                 cv.notify_all();
             }
@@ -523,8 +531,10 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         http.stop();
         {
             std::unique_lock<std::mutex> lock(mutex);
-            if (reading) reading->stop();
-            cv.wait(lock, [&] { return !busy; });
+            while (busy) {
+                if (reading) reading->stop();
+                cv.wait_for(lock, 100ms);
+            }
         }
         if (reader.joinable()) reader.join();
         worker.stop();
