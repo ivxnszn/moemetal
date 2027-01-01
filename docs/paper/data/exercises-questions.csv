@@ -1,0 +1,409 @@
+number,kind,question,right_answer
+1,arithmetic,"Calcule 2775 × 8604 − 20431 + 114 × 6284.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",24572045
+2,stock,"A warehouse holds 7992 crates. Then, in order: as many crates as 1/4 of the stock (rounded down) arrive ; as many crates as 1/9 of the stock (rounded down) arrive ; 325 crates arrive ; 23% of the stock is sold (number of crates sold rounded down) ; 1/6 of the stock (rounded down) is shipped ; as many crates as 1/4 of the stock (rounded down) arrive ; 1/4 of the stock (rounded down) is shipped ; as many crates as 1/4 of the stock (rounded down) arrive ; as many crates as 1/6 of the stock (rounded down) arrive ; 35% of the stock is sold (number of crates sold rounded down) ; 1/9 of the stock (rounded down) is shipped. How many crates are left?
+End with a single line in this exact format: RÉPONSE: value",5792
+3,order,"7 personnes (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ont fait une course, sans ex æquo. Indices : Gina est arrivé avant Farid ; exactement 2 personne(s) sont arrivées entre Bruno et Farid ; exactement 4 personne(s) sont arrivées entre Alice et Hugo ; Alice et David sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; Emma est arrivé avant Alice ; exactement 2 personne(s) sont arrivées entre Emma et Hugo ; exactement 2 personne(s) sont arrivées entre David et Gina. Qui est arrivé 6e ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",David
+4,program,"What does this Python program print?
+x, y, z = 7, 3, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 8 + i) % 83
+    elif x > y:
+        y = (y + x * 2) % 83
+    else:
+        x = (x + y + 3) % 83
+    z += x % 5
+print(x + y + z)
+End with a single line in this exact format: RÉPONSE: value",207
+5,letters,"Classe ces mots par ordre alphabétique : marteau, escalier, village, papillon, chocolat, parapluie, horloge, montagne, cerise, rivage, violon. Dans la liste classée, prends la 2e lettre du 1er mot, la 3e lettre du 2e mot, la 4e lettre du 3e mot, puis recommence (2e lettre du 4e mot, 3e du 5e, 4e du 6e, et ainsi de suite). Écris les 11 lettres obtenues, dans l'ordre et collées.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",eoaortaraio
+6,dates,"Start from 2030-04-03 (year-month-day). Go 5677 days later, then 3354 days earlier, then 1858 days later. Which date do you reach? Answer in the format DD/MM/YYYY.
+End with a single line in this exact format: RÉPONSE: value",13/09/2041
+7,divisors,"Combien y a-t-il d'entiers de 1 à 73187 inclus divisibles par au moins un des nombres 9, 10, 14, mais pas par 7 ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",12546
+8,equations,"Solve this system: 4a + 9b + 9c + 1d = 417 ; 8a + 3b + 3c + 8d = 405 ; 8a + 4b + 2c + 4d = 328 ; 5a + 9b + 2c + 4d = 463. What is 1a + 2b + 3c + 4d?
+End with a single line in this exact format: RÉPONSE: value",198
+9,bases,"Calcule (314100)₍base 5₎ + 7 × (26213)₍base 9₎ + (150121)₍base 7₎, où A, B et C valent 10, 11 et 12 comme chiffres. Donne le résultat en base 3.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",22021201102
+10,filter,"In the list [591, 308, 468, 783, 937, 783, 61, 725, 208, 916, 407, 667, 174, 590, 606, 205, 280, 94, 271, 51, 450, 155, 888, 902, 629, 284, 283, 430, 676, 492, 311, 148, 177, 161, 918, 684, 658, 703, 927, 29], add up the numbers that meet at least one of these two conditions, counting each only once: (1) being a multiple of 3; (2) being odd and strictly greater than 318.
+End with a single line in this exact format: RÉPONSE: value",12060
+11,paths,"Une grille a 7 lignes et 7 colonnes. On part de la case (1,1) et on va à la case (7,7), en avançant à chaque pas d'une case vers la droite ou vers le bas. Les cases (ligne,colonne) suivantes sont interdites : (2,1), (2,5), (5,6), (5,7), (6,2), (6,7), (7,1), (7,4). Combien y a-t-il de chemins ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",102
+12,boxes,"Four boxes are numbered 1 to 4. At the start, box number of each object: key : 2, coin : 3, ring : 4, marble : 2, card : 4, watch : 3. Then, in order: the coin goes to box 2 ; the watch goes to box 1 ; the watch goes to box 4 ; swap the whole contents of boxes 1 and 4 ; swap the whole contents of boxes 4 and 2 ; the key goes to box 2 ; the coin goes to box 2 ; the coin goes to box 4 ; swap the whole contents of boxes 4 and 2 ; swap the whole contents of boxes 3 and 4 ; swap the whole contents of boxes 1 and 3 ; swap the whole contents of boxes 1 and 4 ; swap the whole contents of boxes 4 and 1 ; the coin goes to box 3 ; the watch goes to box 1 ; the card goes to box 1 ; swap the whole contents of boxes 3 and 2 ; the ring goes to box 3 ; the key goes to box 3 ; the marble goes to box 2. Write, joined together, the final box numbers of: key, coin, ring, marble, card, watch (in this order).
+End with a single line in this exact format: RÉPONSE: value",323211
+13,arithmetic,"Compute 7482 × 7419 − 43655 + 148 × 3145.
+End with a single line in this exact format: RÉPONSE: value",55930763
+14,stock,"Un dépôt contient 5579 caisses. Ensuite, dans l'ordre : on envoie 1/3 du stock (arrondi à l'entier inférieur) ; on envoie 1/3 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/3 du stock (arrondi à l'entier inférieur) ; on vend 23 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on reçoit 563 caisses ; on reçoit autant de caisses que 1/3 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/3 du stock (arrondi à l'entier inférieur) ; on envoie 1/7 du stock (arrondi à l'entier inférieur) ; on vend 23 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on envoie 1/7 du stock (arrondi à l'entier inférieur) ; on envoie 1/9 du stock (arrondi à l'entier inférieur). Combien de caisses reste-t-il ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",2780
+15,order,"7 people (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ran a race, without ties. Clues: David and Hugo finished right next to each other (in unknown order) ; Gina finished before Farid ; Hugo is not number 4 ; exactly 3 person(s) finished between David and Farid ; exactly 1 person(s) finished between Gina and Hugo ; exactly 2 person(s) finished between Emma and Hugo ; Alice finished before David. Who finished in position 5?
+End with a single line in this exact format: RÉPONSE: value",Emma
+16,program,"Qu'affiche ce programme Python ?
+x, y, z = 20, 5, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 7 + i) % 101
+    elif x > y:
+        y = (y + x * 2) % 101
+    else:
+        x = (x + y + 8) % 101
+    z += x % 5
+print(x + y + z)
+Termine par une seule ligne au format exact : RÉPONSE: valeur",150
+17,letters,"Sort these words alphabetically: elephant, clock, bottle, lemon, picture, carrot, river, lantern, dolphin, umbrella, keyboard. In the sorted list, take the 2nd letter of word 1, the 3rd letter of word 2, the 4th letter of word 3, then start again (2nd letter of word 4, 3rd of word 5, 4th of word 6, and so on). Write the 11 letters obtained, in order and joined together.
+End with a single line in this exact format: RÉPONSE: value",orcoebamtib
+18,dates,"On part du 13/10/2036 (jour/mois/année). On va 2846 jours plus tard, puis 1764 jours plus tôt, puis 6636 jours plus tard. À quelle date arrive-t-on ? Réponds au format JJ/MM/AAAA.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",30/11/2057
+19,divisors,"How many integers from 1 to 14931 inclusive are divisible by at least one of the numbers 15, 22, 14, but not by 11?
+End with a single line in this exact format: RÉPONSE: value",1810
+20,equations,"Résous ce système : 8a + 7b + 4c + 1d = 490 ; 6a + 1b + 2c + 2d = 327 ; 2a + 4b + 3c + 7d = 483 ; 3a + 9b + 2c + 1d = 308. Que vaut 1a + 2b + 3c + 4d ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",312
+21,bases,"Compute (42141)₍base 7₎ + 9 × (23537)₍base 9₎ + (103155)₍base 6₎, where the digits A, B and C are worth 10, 11 and 12. Give the result in base 3.
+End with a single line in this exact format: RÉPONSE: value",22011021222
+22,filter,"Dans la liste [736, 550, 94, 367, 504, 922, 934, 518, 957, 339, 906, 264, 842, 362, 691, 286, 852, 964, 344, 889, 468, 676, 984, 271, 428, 41, 320, 206, 858, 838, 640, 68, 264, 718, 236, 653, 430, 617, 910, 355], additionne les nombres qui remplissent au moins une de ces deux conditions, chacun compté une seule fois : (1) être multiple de 7 ; (2) être impair et strictement plus grand que 415.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",5739
+23,paths,"A grid has 7 rows and 7 columns. You go from cell (1,1) to cell (7,7), moving one cell right or one cell down at each step. The following cells (row,column) are forbidden: (2,3), (2,6), (2,7), (3,7), (4,2), (5,7), (7,2), (7,4). How many paths are there?
+End with a single line in this exact format: RÉPONSE: value",209
+24,boxes,"Quatre boîtes sont numérotées de 1 à 4. Au départ, numéro de la boîte de chaque objet : clé : 4, pièce : 1, bague : 2, bille : 1, carte : 2, montre : 4. Ensuite, dans l'ordre : échange de tout le contenu des boîtes 2 et 1 ; échange de tout le contenu des boîtes 3 et 1 ; l'objet « bille » va dans la boîte 3 ; l'objet « bague » va dans la boîte 4 ; l'objet « bague » va dans la boîte 3 ; échange de tout le contenu des boîtes 3 et 2 ; l'objet « montre » va dans la boîte 1 ; échange de tout le contenu des boîtes 4 et 3 ; échange de tout le contenu des boîtes 1 et 4 ; l'objet « montre » va dans la boîte 3 ; l'objet « clé » va dans la boîte 1 ; échange de tout le contenu des boîtes 3 et 4 ; échange de tout le contenu des boîtes 3 et 4 ; échange de tout le contenu des boîtes 1 et 4 ; l'objet « montre » va dans la boîte 1 ; l'objet « carte » va dans la boîte 4 ; échange de tout le contenu des boîtes 3 et 2 ; l'objet « clé » va dans la boîte 2 ; l'objet « bague » va dans la boîte 4 ; l'objet « pièce » va dans la boîte 3. Écris, collés, les numéros des boîtes finales de : clé, pièce, bague, bille, carte, montre (dans cet ordre).
+Termine par une seule ligne au format exact : RÉPONSE: valeur",234341
+25,arithmetic,"Calcule 7704 × 3424 − 44214 + 467 × 6243.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",29249763
+26,stock,"A warehouse holds 2977 crates. Then, in order: 1/6 of the stock (rounded down) is shipped ; 260 crates arrive ; 1/7 of the stock (rounded down) is shipped ; 666 crates arrive ; 545 crates arrive ; 1/4 of the stock (rounded down) is shipped ; 35% of the stock is sold (number of crates sold rounded down) ; 15% of the stock is sold (number of crates sold rounded down) ; 1/3 of the stock (rounded down) is shipped ; 35% of the stock is sold (number of crates sold rounded down) ; 610 crates arrive. How many crates are left?
+End with a single line in this exact format: RÉPONSE: value",1251
+27,order,"7 personnes (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ont fait une course, sans ex æquo. Indices : exactement 5 personne(s) sont arrivées entre Alice et Hugo ; David et Emma sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; exactement 3 personne(s) sont arrivées entre Alice et Bruno ; Gina est arrivé avant Emma ; Alice et Emma sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; exactement 2 personne(s) sont arrivées entre Farid et Hugo. Qui est arrivé 5e ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",David
+28,program,"What does this Python program print?
+x, y, z = 9, 4, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 3 + i) % 83
+    elif x > y:
+        y = (y + x * 2) % 83
+    else:
+        x = (x + y + 9) % 83
+    z += x % 5
+print(x + y + z)
+End with a single line in this exact format: RÉPONSE: value",170
+29,letters,"Classe ces mots par ordre alphabétique : cerise, citron, violon, cravate, escalier, baleine, parapluie, jardin, marteau, carotte, bouteille. Dans la liste classée, prends la 2e lettre du 1er mot, la 3e lettre du 2e mot, la 4e lettre du 3e mot, puis recommence (2e lettre du 4e mot, 3e du 5e, 4e du 6e, et ainsi de suite). Écris les 11 lettres obtenues, dans l'ordre et collées.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",auoetvsrtao
+30,dates,"Start from 2027-06-12 (year-month-day). Go 862 days later, then 5308 days earlier, then 665 days later. Which date do you reach? Answer in the format DD/MM/YYYY.
+End with a single line in this exact format: RÉPONSE: value",03/02/2017
+31,divisors,"Combien y a-t-il d'entiers de 1 à 6949 inclus divisibles par au moins un des nombres 15, 10, 14, mais pas par 7 ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",794
+32,equations,"Solve this system: 5a + 6b + 7c + 3d = 410 ; 7a + 8b + 9c + 7d = 584 ; 2a + 2b + 9c + 1d = 258 ; 3a + 6b + 9c + 1d = 410. What is 1a + 2b + 3c + 4d?
+End with a single line in this exact format: RÉPONSE: value",188
+33,bases,"Calcule (122434)₍base 6₎ + 8 × (63123)₍base 7₎ + (27554)₍base 9₎, où A, B et C valent 10, 11 et 12 comme chiffres. Donne le résultat en base 5.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",14404103
+34,filter,"In the list [291, 388, 159, 527, 683, 750, 688, 590, 408, 223, 607, 397, 769, 159, 437, 208, 717, 228, 199, 949, 322, 80, 209, 83, 596, 396, 658, 913, 686, 388, 939, 494, 884, 915, 253, 19, 494, 250, 677, 265], add up the numbers that meet at least one of these two conditions, counting each only once: (1) being a multiple of 7; (2) being odd and strictly greater than 315.
+End with a single line in this exact format: RÉPONSE: value",10196
+35,paths,"Une grille a 7 lignes et 7 colonnes. On part de la case (1,1) et on va à la case (7,7), en avançant à chaque pas d'une case vers la droite ou vers le bas. Les cases (ligne,colonne) suivantes sont interdites : (1,5), (1,6), (2,6), (3,2), (4,1), (4,7), (6,4), (7,3). Combien y a-t-il de chemins ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",300
+36,boxes,"Four boxes are numbered 1 to 4. At the start, box number of each object: key : 2, coin : 4, ring : 3, marble : 1, card : 2, watch : 4. Then, in order: the marble goes to box 3 ; swap the whole contents of boxes 4 and 3 ; the ring goes to box 3 ; the watch goes to box 4 ; swap the whole contents of boxes 4 and 1 ; swap the whole contents of boxes 2 and 4 ; swap the whole contents of boxes 2 and 3 ; swap the whole contents of boxes 2 and 1 ; the ring goes to box 3 ; the key goes to box 1 ; swap the whole contents of boxes 3 and 4 ; the key goes to box 4 ; swap the whole contents of boxes 2 and 4 ; swap the whole contents of boxes 1 and 3 ; swap the whole contents of boxes 1 and 2 ; the key goes to box 4 ; swap the whole contents of boxes 3 and 1 ; the marble goes to box 1 ; swap the whole contents of boxes 2 and 4 ; the marble goes to box 3. Write, joined together, the final box numbers of: key, coin, ring, marble, card, watch (in this order).
+End with a single line in this exact format: RÉPONSE: value",213342
+37,arithmetic,"Compute 5009 × 3963 − 78952 + 410 × 3900.
+End with a single line in this exact format: RÉPONSE: value",21370715
+38,stock,"Un dépôt contient 5991 caisses. Ensuite, dans l'ordre : on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on vend 23 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/9 du stock (arrondi à l'entier inférieur) ; on vend 23 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on reçoit 618 caisses ; on reçoit 172 caisses ; on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/7 du stock (arrondi à l'entier inférieur) ; on reçoit 463 caisses. Combien de caisses reste-t-il ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",4241
+39,order,"7 people (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ran a race, without ties. Clues: Alice and David finished right next to each other (in unknown order) ; exactly 2 person(s) finished between Emma and Hugo ; David and Gina finished right next to each other (in unknown order) ; David finished before Alice ; Gina and Hugo finished right next to each other (in unknown order) ; exactly 2 person(s) finished between David and Farid. Who finished in position 5?
+End with a single line in this exact format: RÉPONSE: value",Gina
+40,program,"Qu'affiche ce programme Python ?
+x, y, z = 3, 7, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 4 + i) % 89
+    elif x > y:
+        y = (y + x * 2) % 89
+    else:
+        x = (x + y + 7) % 89
+    z += x % 5
+print(x + y + z)
+Termine par une seule ligne au format exact : RÉPONSE: valeur",124
+41,letters,"Sort these words alphabetically: feather, clock, umbrella, window, hammer, garden, picture, blanket, whale, chocolate, lemon. In the sorted list, take the 2nd letter of word 1, the 3rd letter of word 2, the 4th letter of word 3, then start again (2nd letter of word 4, 3rd of word 5, 4th of word 6, and so on). Write the 11 letters obtained, in order and joined together.
+End with a single line in this exact format: RÉPONSE: value",locermecrhn
+42,dates,"On part du 28/03/2009 (jour/mois/année). On va 1137 jours plus tard, puis 2475 jours plus tôt, puis 2179 jours plus tard. À quelle date arrive-t-on ? Réponds au format JJ/MM/AAAA.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",17/07/2011
+43,divisors,"How many integers from 1 to 51546 inclusive are divisible by at least one of the numbers 6, 14, 22, but not by 8?
+End with a single line in this exact format: RÉPONSE: value",9289
+44,equations,"Résous ce système : 9a + 7b + 3c + 1d = 791 ; 6a + 1b + 6c + 9d = 1089 ; 1a + 7b + 7c + 4d = 695 ; 4a + 1b + 7c + 7d = 944. Que vaut 1a + 2b + 3c + 4d ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",422
+45,bases,"Compute (7104)₍base 11₎ + 5 × (1002000210)₍base 3₎ + (6522)₍base 13₎, where the digits A, B and C are worth 10, 11 and 12. Give the result in base 7.
+End with a single line in this exact format: RÉPONSE: value",1045663
+46,filter,"Dans la liste [381, 603, 442, 257, 932, 402, 440, 941, 916, 953, 446, 677, 905, 216, 10, 495, 517, 878, 487, 306, 546, 250, 451, 934, 904, 210, 497, 553, 229, 902, 318, 843, 930, 274, 761, 683, 867, 273, 259, 904], additionne les nombres qui remplissent au moins une de ces deux conditions, chacun compté une seule fois : (1) être multiple de 3 ; (2) être impair et strictement plus grand que 538.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",11863
+47,paths,"A grid has 7 rows and 7 columns. You go from cell (1,1) to cell (7,7), moving one cell right or one cell down at each step. The following cells (row,column) are forbidden: (1,4), (2,6), (3,1), (3,6), (5,6), (6,5), (6,6), (7,3). How many paths are there?
+End with a single line in this exact format: RÉPONSE: value",61
+48,boxes,"Quatre boîtes sont numérotées de 1 à 4. Au départ, numéro de la boîte de chaque objet : clé : 4, pièce : 1, bague : 4, bille : 1, carte : 3, montre : 1. Ensuite, dans l'ordre : l'objet « clé » va dans la boîte 2 ; échange de tout le contenu des boîtes 1 et 4 ; l'objet « bille » va dans la boîte 2 ; l'objet « clé » va dans la boîte 4 ; échange de tout le contenu des boîtes 1 et 3 ; l'objet « clé » va dans la boîte 3 ; échange de tout le contenu des boîtes 2 et 4 ; l'objet « clé » va dans la boîte 2 ; échange de tout le contenu des boîtes 1 et 3 ; échange de tout le contenu des boîtes 1 et 3 ; l'objet « bague » va dans la boîte 1 ; l'objet « bille » va dans la boîte 2 ; l'objet « carte » va dans la boîte 2 ; échange de tout le contenu des boîtes 1 et 4 ; l'objet « carte » va dans la boîte 4 ; l'objet « montre » va dans la boîte 1 ; échange de tout le contenu des boîtes 1 et 2 ; l'objet « carte » va dans la boîte 3 ; échange de tout le contenu des boîtes 3 et 1 ; échange de tout le contenu des boîtes 2 et 3. Écris, collés, les numéros des boîtes finales de : clé, pièce, bague, bille, carte, montre (dans cet ordre).
+Termine par une seule ligne au format exact : RÉPONSE: valeur",224213
+49,arithmetic,"Calcule 9368 × 3860 − 49552 + 384 × 8919.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",39535824
+50,stock,"A warehouse holds 8533 crates. Then, in order: 1/3 of the stock (rounded down) is shipped ; as many crates as 1/9 of the stock (rounded down) arrive ; 1/7 of the stock (rounded down) is shipped ; 162 crates arrive ; as many crates as 1/3 of the stock (rounded down) arrive ; 7% of the stock is sold (number of crates sold rounded down) ; as many crates as 1/3 of the stock (rounded down) arrive ; 1/3 of the stock (rounded down) is shipped ; 35% of the stock is sold (number of crates sold rounded down) ; 1/4 of the stock (rounded down) is shipped ; 444 crates arrive. How many crates are left?
+End with a single line in this exact format: RÉPONSE: value",3444
+51,order,"7 personnes (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ont fait une course, sans ex æquo. Indices : exactement 1 personne(s) sont arrivées entre Alice et Gina ; exactement 1 personne(s) sont arrivées entre Alice et David ; Bruno et David sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; Gina est arrivé avant Farid ; exactement 4 personne(s) sont arrivées entre Bruno et Farid ; Emma est arrivé avant Gina. Qui est arrivé 5e ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",Gina
+52,program,"What does this Python program print?
+x, y, z = 18, 5, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 3 + i) % 101
+    elif x > y:
+        y = (y + x * 2) % 101
+    else:
+        x = (x + y + 6) % 101
+    z += x % 5
+print(x + y + z)
+End with a single line in this exact format: RÉPONSE: value",108
+53,letters,"Classe ces mots par ordre alphabétique : citron, papillon, soleil, ordinateur, violon, tambour, voiture, jardin, cerise, escalier, maison. Dans la liste classée, prends la 2e lettre du 1er mot, la 3e lettre du 2e mot, la 4e lettre du 3e mot, puis recommence (2e lettre du 4e mot, 3e du 5e, 4e du 6e, et ainsi de suite). Écris les 11 lettres obtenues, dans l'ordre et collées.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",etaaiialbii
+54,dates,"Start from 2020-02-08 (year-month-day). Go 2517 days later, then 5075 days earlier, then 1985 days later. Which date do you reach? Answer in the format DD/MM/YYYY.
+End with a single line in this exact format: RÉPONSE: value",15/07/2018
+55,divisors,"Combien y a-t-il d'entiers de 1 à 81034 inclus divisibles par au moins un des nombres 10, 6, 15, mais pas par 7 ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",18521
+56,equations,"Solve this system: 1a + 8b + 7c + 8d = 804 ; 5a + 4b + 9c + 9d = 829 ; 4a + 2b + 7c + 2d = 462 ; 2a + 2b + 1c + 2d = 278. What is 1a + 2b + 3c + 4d?
+End with a single line in this exact format: RÉPONSE: value",306
+57,bases,"Calcule (21122212)₍base 3₎ + 8 × (101051)₍base 7₎ + (512A)₍base 13₎, où A, B et C valent 10, 11 et 12 comme chiffres. Donne le résultat en base 11.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",A599A
+58,filter,"In the list [812, 563, 786, 475, 874, 485, 980, 695, 185, 304, 338, 975, 450, 483, 301, 207, 16, 444, 570, 685, 382, 194, 214, 219, 81, 800, 108, 918, 219, 206, 625, 810, 254, 293, 25, 308, 539, 484, 967, 242], add up the numbers that meet at least one of these two conditions, counting each only once: (1) being a multiple of 3; (2) being odd and strictly greater than 522.
+End with a single line in this exact format: RÉPONSE: value",10344
+59,paths,"Une grille a 7 lignes et 7 colonnes. On part de la case (1,1) et on va à la case (7,7), en avançant à chaque pas d'une case vers la droite ou vers le bas. Les cases (ligne,colonne) suivantes sont interdites : (1,2), (1,7), (3,1), (5,1), (6,1), (6,5), (6,6), (7,5). Combien y a-t-il de chemins ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",56
+60,boxes,"Four boxes are numbered 1 to 4. At the start, box number of each object: key : 4, coin : 4, ring : 1, marble : 1, card : 4, watch : 2. Then, in order: the watch goes to box 1 ; the coin goes to box 3 ; swap the whole contents of boxes 1 and 2 ; swap the whole contents of boxes 2 and 4 ; the ring goes to box 2 ; swap the whole contents of boxes 4 and 2 ; swap the whole contents of boxes 2 and 4 ; swap the whole contents of boxes 1 and 3 ; the marble goes to box 1 ; the key goes to box 3 ; the marble goes to box 3 ; the watch goes to box 1 ; swap the whole contents of boxes 3 and 4 ; swap the whole contents of boxes 4 and 1 ; the ring goes to box 3 ; the ring goes to box 2 ; the key goes to box 2 ; swap the whole contents of boxes 1 and 2 ; the watch goes to box 1 ; the coin goes to box 1. Write, joined together, the final box numbers of: key, coin, ring, marble, card, watch (in this order).
+End with a single line in this exact format: RÉPONSE: value",111211
+61,arithmetic,"Compute 5614 × 7756 − 41988 + 285 × 4798.
+End with a single line in this exact format: RÉPONSE: value",44867626
+62,stock,"Un dépôt contient 3673 caisses. Ensuite, dans l'ordre : on envoie 1/7 du stock (arrondi à l'entier inférieur) ; on envoie 1/3 du stock (arrondi à l'entier inférieur) ; on envoie 1/7 du stock (arrondi à l'entier inférieur) ; on reçoit 192 caisses ; on reçoit 819 caisses ; on vend 17 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/3 du stock (arrondi à l'entier inférieur) ; on reçoit 123 caisses ; on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/4 du stock (arrondi à l'entier inférieur). Combien de caisses reste-t-il ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",2830
+63,order,"7 people (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ran a race, without ties. Clues: exactly 1 person(s) finished between David and Hugo ; Emma finished before Farid ; Hugo is not number 2 ; exactly 1 person(s) finished between David and Farid ; Farid and Gina finished right next to each other (in unknown order) ; exactly 3 person(s) finished between Bruno and Emma ; David finished before Farid. Who finished in position 2?
+End with a single line in this exact format: RÉPONSE: value",Emma
+64,program,"Qu'affiche ce programme Python ?
+x, y, z = 5, 2, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 7 + i) % 97
+    elif x > y:
+        y = (y + x * 2) % 97
+    else:
+        x = (x + y + 6) % 97
+    z += x % 5
+print(x + y + z)
+Termine par une seule ligne au format exact : RÉPONSE: valeur",180
+65,letters,"Sort these words alphabetically: window, blanket, river, thunder, keyboard, violin, lantern, bottle, dolphin, staircase, garden. In the sorted list, take the 2nd letter of word 1, the 3rd letter of word 2, the 4th letter of word 3, then start again (2nd letter of word 4, 3rd of word 5, 4th of word 6, and so on). Write the 11 letters obtained, in order and joined together.
+End with a single line in this exact format: RÉPONSE: value",ltpaytianin
+66,dates,"On part du 24/01/2023 (jour/mois/année). On va 3040 jours plus tard, puis 8844 jours plus tôt, puis 2486 jours plus tard. À quelle date arrive-t-on ? Réponds au format JJ/MM/AAAA.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",24/12/2013
+67,divisors,"How many integers from 1 to 69244 inclusive are divisible by at least one of the numbers 6, 9, 15, but not by 5?
+End with a single line in this exact format: RÉPONSE: value",12310
+68,equations,"Résous ce système : 9a + 7b + 8c + 2d = 381 ; 9a + 5b + 3c + 2d = 291 ; 2a + 7b + 5c + 6d = 491 ; 9a + 9b + 3c + 7d = 611. Que vaut 1a + 2b + 3c + 4d ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",256
+69,bases,"Compute (42C6)₍base 13₎ + 5 × (434341)₍base 5₎ + (16288)₍base 9₎, where the digits A, B and C are worth 10, 11 and 12. Give the result in base 6.
+End with a single line in this exact format: RÉPONSE: value",2013144
+70,filter,"Dans la liste [660, 493, 208, 102, 854, 553, 151, 723, 339, 773, 846, 623, 321, 242, 95, 757, 863, 384, 608, 769, 431, 236, 234, 121, 759, 441, 368, 141, 251, 730, 75, 880, 575, 456, 761, 760, 267, 725, 236, 602], additionne les nombres qui remplissent au moins une de ces deux conditions, chacun compté une seule fois : (1) être multiple de 7 ; (2) être impair et strictement plus grand que 389.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",10702
+71,paths,"A grid has 7 rows and 7 columns. You go from cell (1,1) to cell (7,7), moving one cell right or one cell down at each step. The following cells (row,column) are forbidden: (1,4), (2,6), (3,4), (3,6), (4,3), (6,4), (7,3), (7,5). How many paths are there?
+End with a single line in this exact format: RÉPONSE: value",52
+72,boxes,"Quatre boîtes sont numérotées de 1 à 4. Au départ, numéro de la boîte de chaque objet : clé : 3, pièce : 3, bague : 4, bille : 1, carte : 1, montre : 2. Ensuite, dans l'ordre : échange de tout le contenu des boîtes 3 et 2 ; l'objet « pièce » va dans la boîte 4 ; l'objet « montre » va dans la boîte 4 ; échange de tout le contenu des boîtes 4 et 2 ; échange de tout le contenu des boîtes 2 et 1 ; l'objet « bille » va dans la boîte 4 ; l'objet « carte » va dans la boîte 4 ; échange de tout le contenu des boîtes 2 et 1 ; échange de tout le contenu des boîtes 3 et 4 ; l'objet « bague » va dans la boîte 1 ; l'objet « montre » va dans la boîte 3 ; échange de tout le contenu des boîtes 1 et 3 ; l'objet « bille » va dans la boîte 2 ; échange de tout le contenu des boîtes 4 et 2 ; l'objet « montre » va dans la boîte 4 ; échange de tout le contenu des boîtes 2 et 3 ; l'objet « carte » va dans la boîte 2 ; l'objet « clé » va dans la boîte 3 ; échange de tout le contenu des boîtes 1 et 3 ; échange de tout le contenu des boîtes 1 et 2. Écris, collés, les numéros des boîtes finales de : clé, pièce, bague, bille, carte, montre (dans cet ordre).
+Termine par une seule ligne au format exact : RÉPONSE: valeur",241414
+73,arithmetic,"Calcule 5224 × 4391 − 35333 + 834 × 2396.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",24901515
+74,stock,"A warehouse holds 7880 crates. Then, in order: as many crates as 1/4 of the stock (rounded down) arrive ; 15% of the stock is sold (number of crates sold rounded down) ; 7% of the stock is sold (number of crates sold rounded down) ; 1/7 of the stock (rounded down) is shipped ; 23% of the stock is sold (number of crates sold rounded down) ; 450 crates arrive ; as many crates as 1/4 of the stock (rounded down) arrive ; 212 crates arrive ; 711 crates arrive ; 35% of the stock is sold (number of crates sold rounded down) ; 543 crates arrive. How many crates are left?
+End with a single line in this exact format: RÉPONSE: value",5685
+75,order,"7 personnes (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ont fait une course, sans ex æquo. Indices : Emma et Farid sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; Alice n'est pas 5e ; exactement 2 personne(s) sont arrivées entre Bruno et Gina ; exactement 3 personne(s) sont arrivées entre David et Emma ; David est arrivé avant Emma ; exactement 5 personne(s) sont arrivées entre Bruno et Farid. Qui est arrivé 2e ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",David
+76,program,"What does this Python program print?
+x, y, z = 17, 7, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 7 + i) % 101
+    elif x > y:
+        y = (y + x * 2) % 101
+    else:
+        x = (x + y + 9) % 101
+    z += x % 5
+print(x + y + z)
+End with a single line in this exact format: RÉPONSE: value",234
+77,letters,"Classe ces mots par ordre alphabétique : village, domaine, papillon, cravate, montagne, carotte, chocolat, citron, soleil, horloge, maison. Dans la liste classée, prends la 2e lettre du 1er mot, la 3e lettre du 2e mot, la 4e lettre du 3e mot, puis recommence (2e lettre du 4e mot, 3e du 5e, 4e du 6e, et ainsi de suite). Écris les 11 lettres obtenues, dans l'ordre et collées.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",aorrmlaniol
+78,dates,"Start from 1991-01-12 (year-month-day). Go 7223 days later, then 4706 days earlier, then 8939 days later. Which date do you reach? Answer in the format DD/MM/YYYY.
+End with a single line in this exact format: RÉPONSE: value",25/05/2022
+79,divisors,"Combien y a-t-il d'entiers de 1 à 49909 inclus divisibles par au moins un des nombres 14, 4, 9, mais pas par 11 ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",16564
+80,equations,"Solve this system: 3a + 8b + 4c + 2d = 422 ; 2a + 8b + 1c + 5d = 310 ; 7a + 2b + 4c + 5d = 654 ; 8a + 4b + 4c + 1d = 606. What is 1a + 2b + 3c + 4d?
+End with a single line in this exact format: RÉPONSE: value",304
+81,bases,"Calcule (97CB)₍base 13₎ + 9 × (13348)₍base 11₎ + (1301223)₍base 5₎, où A, B et C valent 10, 11 et 12 comme chiffres. Donne le résultat en base 3.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",102001200220
+82,filter,"In the list [263, 124, 518, 701, 301, 667, 226, 984, 314, 806, 103, 246, 557, 352, 948, 377, 872, 245, 738, 365, 652, 225, 245, 50, 218, 52, 177, 256, 205, 574, 310, 14, 994, 171, 742, 409, 79, 476, 799, 94], add up the numbers that meet at least one of these two conditions, counting each only once: (1) being a multiple of 4; (2) being odd and strictly greater than 326.
+End with a single line in this exact format: RÉPONSE: value",8591
+83,paths,"Une grille a 7 lignes et 7 colonnes. On part de la case (1,1) et on va à la case (7,7), en avançant à chaque pas d'une case vers la droite ou vers le bas. Les cases (ligne,colonne) suivantes sont interdites : (1,3), (1,6), (2,4), (2,7), (3,2), (4,2), (6,5), (6,7). Combien y a-t-il de chemins ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",41
+84,boxes,"Four boxes are numbered 1 to 4. At the start, box number of each object: key : 1, coin : 2, ring : 1, marble : 1, card : 4, watch : 3. Then, in order: the key goes to box 4 ; swap the whole contents of boxes 4 and 3 ; the card goes to box 2 ; the card goes to box 4 ; the ring goes to box 3 ; swap the whole contents of boxes 2 and 1 ; the key goes to box 4 ; swap the whole contents of boxes 2 and 4 ; swap the whole contents of boxes 4 and 3 ; swap the whole contents of boxes 1 and 4 ; swap the whole contents of boxes 4 and 1 ; swap the whole contents of boxes 3 and 4 ; the ring goes to box 1 ; swap the whole contents of boxes 1 and 3 ; the ring goes to box 4 ; swap the whole contents of boxes 4 and 1 ; the watch goes to box 1 ; the marble goes to box 2 ; the key goes to box 3 ; swap the whole contents of boxes 3 and 2. Write, joined together, the final box numbers of: key, coin, ring, marble, card, watch (in this order).
+End with a single line in this exact format: RÉPONSE: value",221331
+85,arithmetic,"Compute 4254 × 6765 − 25694 + 642 × 7979.
+End with a single line in this exact format: RÉPONSE: value",33875134
+86,stock,"Un dépôt contient 8724 caisses. Ensuite, dans l'ordre : on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/3 du stock (arrondi à l'entier inférieur) ; on envoie 1/4 du stock (arrondi à l'entier inférieur) ; on vend 15 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on reçoit 602 caisses ; on vend 11 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on vend 11 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on reçoit 662 caisses ; on reçoit 426 caisses ; on envoie 1/3 du stock (arrondi à l'entier inférieur). Combien de caisses reste-t-il ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",4851
+87,order,"7 people (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ran a race, without ties. Clues: exactly 1 person(s) finished between Bruno and Gina ; Alice finished before Farid ; David is not number 4 ; exactly 4 person(s) finished between Alice and Emma ; exactly 3 person(s) finished between Alice and Hugo ; exactly 2 person(s) finished between Bruno and David. Who finished in position 1?
+End with a single line in this exact format: RÉPONSE: value",Alice
+88,program,"Qu'affiche ce programme Python ?
+x, y, z = 5, 4, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 3 + i) % 89
+    elif x > y:
+        y = (y + x * 2) % 89
+    else:
+        x = (x + y + 11) % 89
+    z += x % 5
+print(x + y + z)
+Termine par une seule ligne au format exact : RÉPONSE: valeur",184
+89,letters,"Sort these words alphabetically: lantern, elephant, bottle, blanket, feather, dolphin, window, picture, carrot, thunder, violin. In the sorted list, take the 2nd letter of word 1, the 3rd letter of word 2, the 4th letter of word 3, then start again (2nd letter of word 4, 3rd of word 5, 4th of word 6, and so on). Write the 11 letters obtained, in order and joined together.
+End with a single line in this exact format: RÉPONSE: value",ltroetacnin
+90,dates,"On part du 18/08/2018 (jour/mois/année). On va 3996 jours plus tard, puis 2607 jours plus tôt, puis 4312 jours plus tard. À quelle date arrive-t-on ? Réponds au format JJ/MM/AAAA.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",28/03/2034
+91,divisors,"How many integers from 1 to 79342 inclusive are divisible by at least one of the numbers 21, 4, 6, but not by 7?
+End with a single line in this exact format: RÉPONSE: value",22669
+92,equations,"Résous ce système : 1a + 3b + 1c + 2d = 252 ; 4a + 5b + 6c + 3d = 673 ; 1a + 1b + 7c + 8d = 776 ; 6a + 1b + 7c + 2d = 644. Que vaut 1a + 2b + 3c + 4d ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",419
+93,bases,"Compute (17063)₍base 11₎ + 8 × (5929)₍base 13₎ + (1334304)₍base 5₎, where the digits A, B and C are worth 10, 11 and 12. Give the result in base 3.
+End with a single line in this exact format: RÉPONSE: value",21201020120
+94,filter,"Dans la liste [293, 655, 356, 759, 385, 539, 988, 231, 862, 758, 505, 65, 822, 967, 776, 728, 262, 209, 423, 15, 131, 127, 17, 802, 446, 175, 522, 83, 807, 322, 764, 325, 277, 403, 257, 150, 970, 514, 936, 95], additionne les nombres qui remplissent au moins une de ces deux conditions, chacun compté une seule fois : (1) être multiple de 3 ; (2) être impair et strictement plus grand que 454.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",7331
+95,paths,"A grid has 7 rows and 7 columns. You go from cell (1,1) to cell (7,7), moving one cell right or one cell down at each step. The following cells (row,column) are forbidden: (3,1), (3,5), (3,6), (5,6), (6,3), (6,6), (7,1), (7,6). How many paths are there?
+End with a single line in this exact format: RÉPONSE: value",23
+96,boxes,"Quatre boîtes sont numérotées de 1 à 4. Au départ, numéro de la boîte de chaque objet : clé : 2, pièce : 1, bague : 1, bille : 4, carte : 1, montre : 3. Ensuite, dans l'ordre : échange de tout le contenu des boîtes 2 et 1 ; l'objet « bague » va dans la boîte 4 ; l'objet « carte » va dans la boîte 3 ; échange de tout le contenu des boîtes 4 et 3 ; échange de tout le contenu des boîtes 3 et 1 ; échange de tout le contenu des boîtes 3 et 1 ; échange de tout le contenu des boîtes 4 et 3 ; l'objet « carte » va dans la boîte 2 ; échange de tout le contenu des boîtes 1 et 2 ; échange de tout le contenu des boîtes 2 et 4 ; échange de tout le contenu des boîtes 1 et 2 ; l'objet « bille » va dans la boîte 3 ; échange de tout le contenu des boîtes 1 et 3 ; échange de tout le contenu des boîtes 3 et 2 ; échange de tout le contenu des boîtes 3 et 4 ; l'objet « montre » va dans la boîte 3 ; échange de tout le contenu des boîtes 1 et 4 ; échange de tout le contenu des boîtes 1 et 3 ; échange de tout le contenu des boîtes 3 et 2 ; échange de tout le contenu des boîtes 1 et 2. Écris, collés, les numéros des boîtes finales de : clé, pièce, bague, bille, carte, montre (dans cet ordre).
+Termine par une seule ligne au format exact : RÉPONSE: valeur",213412
+97,arithmetic,"Calcule 2069 × 2061 − 42390 + 807 × 5074.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",8316537
+98,stock,"A warehouse holds 3800 crates. Then, in order: 239 crates arrive ; 536 crates arrive ; 1/7 of the stock (rounded down) is shipped ; 1/3 of the stock (rounded down) is shipped ; 35% of the stock is sold (number of crates sold rounded down) ; 553 crates arrive ; 11% of the stock is sold (number of crates sold rounded down) ; 15% of the stock is sold (number of crates sold rounded down) ; 7% of the stock is sold (number of crates sold rounded down) ; as many crates as 1/3 of the stock (rounded down) arrive ; as many crates as 1/4 of the stock (rounded down) arrive. How many crates are left?
+End with a single line in this exact format: RÉPONSE: value",2645
+99,order,"7 personnes (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ont fait une course, sans ex æquo. Indices : Bruno n'est pas 6e ; exactement 2 personne(s) sont arrivées entre David et Emma ; Hugo est arrivé avant David ; Alice n'est pas 4e ; David est arrivé avant Bruno ; Bruno n'est pas 5e ; exactement 3 personne(s) sont arrivées entre Emma et Gina ; exactement 1 personne(s) sont arrivées entre Alice et Gina. Qui est arrivé 3e ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",Alice
+100,program,"What does this Python program print?
+x, y, z = 7, 3, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 7 + i) % 83
+    elif x > y:
+        y = (y + x * 2) % 83
+    else:
+        x = (x + y + 5) % 83
+    z += x % 5
+print(x + y + z)
+End with a single line in this exact format: RÉPONSE: value",117
+101,letters,"Classe ces mots par ordre alphabétique : cravate, tambour, tonnerre, montagne, violon, carotte, soleil, jardin, citron, village, horloge. Dans la liste classée, prends la 2e lettre du 1er mot, la 3e lettre du 2e mot, la 4e lettre du 3e mot, puis recommence (2e lettre du 4e mot, 3e du 5e, 4e du 6e, et ainsi de suite). Écris les 11 lettres obtenues, dans l'ordre et collées.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",atvortomnio
+102,dates,"Start from 2015-01-26 (year-month-day). Go 8016 days later, then 2983 days earlier, then 8959 days later. Which date do you reach? Answer in the format DD/MM/YYYY.
+End with a single line in this exact format: RÉPONSE: value",18/05/2053
+103,divisors,"Combien y a-t-il d'entiers de 1 à 65449 inclus divisibles par au moins un des nombres 6, 14, 22, mais pas par 7 ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",11050
+104,equations,"Solve this system: 1a + 4b + 6c + 3d = 341 ; 7a + 6b + 9c + 5d = 537 ; 3a + 4b + 9c + 9d = 587 ; 8a + 2b + 9c + 9d = 592. What is 1a + 2b + 3c + 4d?
+End with a single line in this exact format: RÉPONSE: value",217
+105,bases,"Calcule (21605)₍base 7₎ + 4 × (14366)₍base 9₎ + (C2A3)₍base 13₎, où A, B et C valent 10, 11 et 12 comme chiffres. Donne le résultat en base 5.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",4241044
+106,filter,"In the list [379, 393, 315, 192, 893, 808, 653, 320, 842, 266, 307, 317, 229, 243, 966, 61, 563, 541, 874, 233, 982, 998, 851, 669, 633, 492, 376, 250, 279, 429, 701, 589, 462, 327, 39, 612, 962, 56, 641, 903], add up the numbers that meet at least one of these two conditions, counting each only once: (1) being a multiple of 3; (2) being odd and strictly greater than 576.
+End with a single line in this exact format: RÉPONSE: value",11282
+107,paths,"Une grille a 7 lignes et 7 colonnes. On part de la case (1,1) et on va à la case (7,7), en avançant à chaque pas d'une case vers la droite ou vers le bas. Les cases (ligne,colonne) suivantes sont interdites : (1,7), (3,1), (3,3), (4,3), (5,2), (5,3), (5,5), (6,5). Combien y a-t-il de chemins ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",137
+108,boxes,"Four boxes are numbered 1 to 4. At the start, box number of each object: key : 1, coin : 2, ring : 3, marble : 2, card : 2, watch : 1. Then, in order: swap the whole contents of boxes 1 and 3 ; the ring goes to box 4 ; swap the whole contents of boxes 2 and 1 ; the key goes to box 2 ; the watch goes to box 4 ; the key goes to box 3 ; the key goes to box 1 ; swap the whole contents of boxes 2 and 4 ; swap the whole contents of boxes 1 and 4 ; swap the whole contents of boxes 3 and 4 ; the coin goes to box 1 ; the watch goes to box 3 ; swap the whole contents of boxes 4 and 3 ; swap the whole contents of boxes 2 and 3 ; the key goes to box 1 ; swap the whole contents of boxes 4 and 1 ; swap the whole contents of boxes 4 and 3 ; swap the whole contents of boxes 3 and 2 ; the marble goes to box 4 ; swap the whole contents of boxes 2 and 3. Write, joined together, the final box numbers of: key, coin, ring, marble, card, watch (in this order).
+End with a single line in this exact format: RÉPONSE: value",334411
+109,arithmetic,"Compute 4215 × 4073 − 25114 + 746 × 4326.
+End with a single line in this exact format: RÉPONSE: value",20369777
+110,stock,"Un dépôt contient 8369 caisses. Ensuite, dans l'ordre : on reçoit 890 caisses ; on reçoit autant de caisses que 1/6 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/6 du stock (arrondi à l'entier inférieur) ; on vend 7 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on vend 23 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on envoie 1/4 du stock (arrondi à l'entier inférieur) ; on envoie 1/6 du stock (arrondi à l'entier inférieur) ; on envoie 1/3 du stock (arrondi à l'entier inférieur) ; on envoie 1/4 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/4 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/6 du stock (arrondi à l'entier inférieur). Combien de caisses reste-t-il ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",4113
+111,order,"7 people (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ran a race, without ties. Clues: exactly 1 person(s) finished between Bruno and Farid ; exactly 2 person(s) finished between Alice and Bruno ; Emma and Farid finished right next to each other (in unknown order) ; exactly 4 person(s) finished between David and Farid ; David and Hugo finished right next to each other (in unknown order) ; Gina is not number 5. Who finished in position 1?
+End with a single line in this exact format: RÉPONSE: value",David
+112,program,"Qu'affiche ce programme Python ?
+x, y, z = 19, 3, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 6 + i) % 89
+    elif x > y:
+        y = (y + x * 2) % 89
+    else:
+        x = (x + y + 5) % 89
+    z += x % 5
+print(x + y + z)
+Termine par une seule ligne au format exact : RÉPONSE: valeur",197
+113,letters,"Sort these words alphabetically: chocolate, whale, dolphin, river, blanket, thunder, violin, lemon, garden, bottle, hammer. In the sorted list, take the 2nd letter of word 1, the 3rd letter of word 2, the 4th letter of word 3, then start again (2nd letter of word 4, 3rd of word 5, 4th of word 6, and so on). Write the 11 letters obtained, in order and joined together.
+End with a single line in this exact format: RÉPONSE: value",ltcormevnia
+114,dates,"On part du 17/05/1987 (jour/mois/année). On va 7278 jours plus tard, puis 3916 jours plus tôt, puis 2890 jours plus tard. À quelle date arrive-t-on ? Réponds au format JJ/MM/AAAA.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",28/06/2004
+115,divisors,"How many integers from 1 to 60169 inclusive are divisible by at least one of the numbers 4, 9, 10, but not by 11?
+End with a single line in this exact format: RÉPONSE: value",20664
+116,equations,"Résous ce système : 5a + 7b + 1c + 3d = 490 ; 7a + 2b + 5c + 3d = 335 ; 3a + 3b + 9c + 4d = 284 ; 4a + 2b + 9c + 1d = 261. Que vaut 1a + 2b + 3c + 4d ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",147
+117,bases,"Compute (4533)₍base 13₎ + 4 × (202212012)₍base 3₎ + (1231123)₍base 5₎, where the digits A, B and C are worth 10, 11 and 12. Give the result in base 11.
+End with a single line in this exact format: RÉPONSE: value",64A2A
+118,filter,"Dans la liste [468, 912, 194, 885, 153, 325, 69, 172, 200, 771, 33, 310, 670, 122, 292, 23, 679, 253, 777, 952, 203, 63, 134, 183, 853, 710, 613, 901, 439, 408, 979, 662, 819, 107, 666, 145, 37, 443, 149, 29], additionne les nombres qui remplissent au moins une de ces deux conditions, chacun compté une seule fois : (1) être multiple de 4 ; (2) être impair et strictement plus grand que 430.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",11563
+119,paths,"A grid has 7 rows and 7 columns. You go from cell (1,1) to cell (7,7), moving one cell right or one cell down at each step. The following cells (row,column) are forbidden: (1,3), (3,1), (3,3), (4,3), (4,7), (5,4), (6,3), (6,7). How many paths are there?
+End with a single line in this exact format: RÉPONSE: value",32
+120,boxes,"Quatre boîtes sont numérotées de 1 à 4. Au départ, numéro de la boîte de chaque objet : clé : 3, pièce : 1, bague : 1, bille : 1, carte : 1, montre : 2. Ensuite, dans l'ordre : l'objet « montre » va dans la boîte 4 ; échange de tout le contenu des boîtes 2 et 3 ; l'objet « bague » va dans la boîte 4 ; l'objet « carte » va dans la boîte 4 ; l'objet « montre » va dans la boîte 2 ; échange de tout le contenu des boîtes 4 et 3 ; l'objet « carte » va dans la boîte 4 ; échange de tout le contenu des boîtes 2 et 1 ; échange de tout le contenu des boîtes 3 et 2 ; échange de tout le contenu des boîtes 4 et 3 ; l'objet « bille » va dans la boîte 3 ; échange de tout le contenu des boîtes 4 et 3 ; échange de tout le contenu des boîtes 1 et 2 ; l'objet « bille » va dans la boîte 1 ; l'objet « bague » va dans la boîte 2 ; échange de tout le contenu des boîtes 3 et 4 ; échange de tout le contenu des boîtes 3 et 4 ; échange de tout le contenu des boîtes 3 et 4 ; échange de tout le contenu des boîtes 1 et 2 ; l'objet « bague » va dans la boîte 3. Écris, collés, les numéros des boîtes finales de : clé, pièce, bague, bille, carte, montre (dans cet ordre).
+Termine par une seule ligne au format exact : RÉPONSE: valeur",143231
+121,arithmetic,"Calcule 4523 × 3090 − 86789 + 951 × 5701.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",19310932
+122,stock,"A warehouse holds 5165 crates. Then, in order: 517 crates arrive ; as many crates as 1/6 of the stock (rounded down) arrive ; 496 crates arrive ; 459 crates arrive ; 1/4 of the stock (rounded down) is shipped ; 862 crates arrive ; as many crates as 1/9 of the stock (rounded down) arrive ; 23% of the stock is sold (number of crates sold rounded down) ; 1/9 of the stock (rounded down) is shipped ; 71 crates arrive ; 1/6 of the stock (rounded down) is shipped. How many crates are left?
+End with a single line in this exact format: RÉPONSE: value",4211
+123,order,"7 personnes (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ont fait une course, sans ex æquo. Indices : exactement 1 personne(s) sont arrivées entre Farid et Gina ; exactement 2 personne(s) sont arrivées entre Bruno et Farid ; Alice et Farid sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; exactement 5 personne(s) sont arrivées entre Emma et Farid ; Emma et Hugo sont arrivés l'un juste après l'autre (dans un ordre inconnu) ; Gina est arrivé avant David. Qui est arrivé 2e ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",Alice
+124,program,"What does this Python program print?
+x, y, z = 10, 2, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 6 + i) % 103
+    elif x > y:
+        y = (y + x * 2) % 103
+    else:
+        x = (x + y + 3) % 103
+    z += x % 5
+print(x + y + z)
+End with a single line in this exact format: RÉPONSE: value",186
+125,letters,"Classe ces mots par ordre alphabétique : papillon, marteau, parapluie, baleine, ordinateur, carotte, soleil, jardin, domaine, village, cravate. Dans la liste classée, prends la 2e lettre du 1er mot, la 3e lettre du 2e mot, la 4e lettre du 3e mot, puis recommence (2e lettre du 4e mot, 3e du 5e, 4e du 6e, et ainsi de suite). Écris les 11 lettres obtenues, dans l'ordre et collées.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",arvortrpaol
+126,dates,"Start from 2039-12-19 (year-month-day). Go 7366 days later, then 8155 days earlier, then 4010 days later. Which date do you reach? Answer in the format DD/MM/YYYY.
+End with a single line in this exact format: RÉPONSE: value",13/10/2048
+127,divisors,"Combien y a-t-il d'entiers de 1 à 32631 inclus divisibles par au moins un des nombres 10, 14, 4, mais pas par 8 ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",6643
+128,equations,"Solve this system: 5a + 5b + 7c + 7d = 699 ; 7a + 6b + 3c + 4d = 707 ; 3a + 1b + 5c + 3d = 329 ; 3a + 1b + 4c + 3d = 299. What is 1a + 2b + 3c + 4d?
+End with a single line in this exact format: RÉPONSE: value",249
+129,bases,"Calcule (55443)₍base 7₎ + 8 × (18364)₍base 9₎ + (1421043)₍base 5₎, où A, B et C valent 10, 11 et 12 comme chiffres. Donne le résultat en base 11.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",99A59
+130,filter,"In the list [844, 773, 498, 199, 104, 848, 584, 98, 701, 556, 552, 244, 89, 535, 571, 555, 486, 733, 367, 420, 124, 687, 566, 777, 35, 603, 708, 745, 468, 438, 242, 983, 804, 727, 986, 758, 662, 576, 655, 591], add up the numbers that meet at least one of these two conditions, counting each only once: (1) being a multiple of 3; (2) being odd and strictly greater than 321.
+End with a single line in this exact format: RÉPONSE: value",14953
+131,paths,"Une grille a 7 lignes et 7 colonnes. On part de la case (1,1) et on va à la case (7,7), en avançant à chaque pas d'une case vers la droite ou vers le bas. Les cases (ligne,colonne) suivantes sont interdites : (1,4), (2,4), (2,5), (4,3), (5,1), (5,5), (6,1), (6,3). Combien y a-t-il de chemins ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",122
+132,boxes,"Four boxes are numbered 1 to 4. At the start, box number of each object: key : 1, coin : 3, ring : 1, marble : 4, card : 4, watch : 1. Then, in order: the marble goes to box 1 ; the coin goes to box 2 ; the watch goes to box 4 ; the key goes to box 4 ; swap the whole contents of boxes 1 and 2 ; the watch goes to box 1 ; the key goes to box 1 ; the ring goes to box 3 ; the ring goes to box 2 ; the watch goes to box 4 ; swap the whole contents of boxes 2 and 1 ; swap the whole contents of boxes 2 and 1 ; swap the whole contents of boxes 4 and 1 ; swap the whole contents of boxes 3 and 1 ; the card goes to box 2 ; swap the whole contents of boxes 2 and 1 ; swap the whole contents of boxes 1 and 4 ; the key goes to box 3 ; swap the whole contents of boxes 2 and 1 ; swap the whole contents of boxes 2 and 4. Write, joined together, the final box numbers of: key, coin, ring, marble, card, watch (in this order).
+End with a single line in this exact format: RÉPONSE: value",342223
+133,arithmetic,"Compute 8488 × 8676 − 72044 + 888 × 1089.
+End with a single line in this exact format: RÉPONSE: value",74536876
+134,stock,"Un dépôt contient 7148 caisses. Ensuite, dans l'ordre : on reçoit autant de caisses que 1/9 du stock (arrondi à l'entier inférieur) ; on envoie 1/4 du stock (arrondi à l'entier inférieur) ; on reçoit 770 caisses ; on reçoit autant de caisses que 1/9 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/4 du stock (arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/4 du stock (arrondi à l'entier inférieur) ; on vend 35 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on vend 15 % du stock (nombre de caisses vendues arrondi à l'entier inférieur) ; on reçoit autant de caisses que 1/4 du stock (arrondi à l'entier inférieur) ; on reçoit 693 caisses ; on envoie 1/4 du stock (arrondi à l'entier inférieur). Combien de caisses reste-t-il ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",6570
+135,order,"7 people (Alice, Bruno, David, Emma, Farid, Gina, Hugo) ran a race, without ties. Clues: exactly 1 person(s) finished between Bruno and Farid ; exactly 3 person(s) finished between Alice and Hugo ; Bruno finished before Emma ; Emma and Gina finished right next to each other (in unknown order) ; exactly 1 person(s) finished between David and Emma ; exactly 4 person(s) finished between Alice and Bruno. Who finished in position 6?
+End with a single line in this exact format: RÉPONSE: value",Alice
+136,program,"Qu'affiche ce programme Python ?
+x, y, z = 12, 4, 0
+for i in range(1, 21):
+    if (x + y) % 3 == 0:
+        x = (x * 7 + i) % 89
+    elif x > y:
+        y = (y + x * 2) % 89
+    else:
+        x = (x + y + 6) % 89
+    z += x % 5
+print(x + y + z)
+Termine par une seule ligne au format exact : RÉPONSE: valeur",167
+137,letters,"Sort these words alphabetically: feather, chocolate, staircase, garden, river, thunder, umbrella, dolphin, hammer, whale, elephant. In the sorted list, take the 2nd letter of word 1, the 3rd letter of word 2, the 4th letter of word 3, then start again (2nd letter of word 4, 3rd of word 5, 4th of word 6, and so on). Write the 11 letters obtained, in order and joined together.
+End with a single line in this exact format: RÉPONSE: value",hlpermianma
+138,dates,"On part du 17/06/2009 (jour/mois/année). On va 6818 jours plus tard, puis 751 jours plus tôt, puis 7010 jours plus tard. À quelle date arrive-t-on ? Réponds au format JJ/MM/AAAA.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",06/04/2045
+139,divisors,"How many integers from 1 to 69867 inclusive are divisible by at least one of the numbers 9, 22, 15, but not by 11?
+End with a single line in this exact format: RÉPONSE: value",9881
+140,equations,"Résous ce système : 4a + 7b + 8c + 8d = 924 ; 2a + 6b + 7c + 2d = 680 ; 6a + 1b + 1c + 6d = 388 ; 7a + 4b + 2c + 3d = 542. Que vaut 1a + 2b + 3c + 4d ?
+Termine par une seule ligne au format exact : RÉPONSE: valeur",320
+141,bases,"Compute (43134)₍base 7₎ + 6 × (100220100)₍base 3₎ + (411124)₍base 5₎, where the digits A, B and C are worth 10, 11 and 12. Give the result in base 9.
+End with a single line in this exact format: RÉPONSE: value",112282
+142,filter,"Dans la liste [442, 776, 491, 245, 395, 656, 17, 195, 689, 665, 573, 239, 739, 413, 473, 605, 386, 475, 274, 733, 300, 476, 105, 604, 770, 828, 490, 934, 542, 393, 349, 124, 459, 293, 126, 907, 542, 549, 286, 552], additionne les nombres qui remplissent au moins une de ces deux conditions, chacun compté une seule fois : (1) être multiple de 7 ; (2) être impair et strictement plus grand que 316.
+Termine par une seule ligne au format exact : RÉPONSE: valeur",11120
+143,paths,"A grid has 7 rows and 7 columns. You go from cell (1,1) to cell (7,7), moving one cell right or one cell down at each step. The following cells (row,column) are forbidden: (2,7), (3,5), (3,6), (5,1), (5,4), (6,3), (6,6), (7,3). How many paths are there?
+End with a single line in this exact format: RÉPONSE: value",80
+144,boxes,"Quatre boîtes sont numérotées de 1 à 4. Au départ, numéro de la boîte de chaque objet : clé : 4, pièce : 1, bague : 1, bille : 4, carte : 4, montre : 3. Ensuite, dans l'ordre : l'objet « pièce » va dans la boîte 3 ; échange de tout le contenu des boîtes 3 et 4 ; échange de tout le contenu des boîtes 2 et 1 ; l'objet « pièce » va dans la boîte 3 ; échange de tout le contenu des boîtes 2 et 4 ; l'objet « clé » va dans la boîte 2 ; échange de tout le contenu des boîtes 2 et 1 ; l'objet « clé » va dans la boîte 2 ; échange de tout le contenu des boîtes 4 et 3 ; l'objet « bille » va dans la boîte 3 ; l'objet « montre » va dans la boîte 3 ; échange de tout le contenu des boîtes 2 et 3 ; l'objet « carte » va dans la boîte 1 ; échange de tout le contenu des boîtes 4 et 1 ; échange de tout le contenu des boîtes 3 et 1 ; l'objet « pièce » va dans la boîte 4 ; échange de tout le contenu des boîtes 4 et 1 ; échange de tout le contenu des boîtes 1 et 4 ; échange de tout le contenu des boîtes 4 et 2 ; échange de tout le contenu des boîtes 4 et 1. Écris, collés, les numéros des boîtes finales de : clé, pièce, bague, bille, carte, montre (dans cet ordre).
+Termine par une seule ligne au format exact : RÉPONSE: valeur",421121

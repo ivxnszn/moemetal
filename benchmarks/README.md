@@ -24,12 +24,13 @@ python3 benchmarks/run.py
 ```
 
 If several models are configured, add `--model` and the name of one of them. `short.json` and `long.json` stay as they are:
-the runner only replaces the name of the model in what it sends. It takes 10 minutes or more and ends with a summary of this form:
+the runner only replaces the name of the model in what it sends. It ends with a summary. This one took 5 minutes and 19 seconds
+on an M3 Pro with 18 GB, with the [18 GB preset](../configs/nemochonk-18gb.json), on 1 January 2027, plugged in, with the Claude app open:
 
 ```
 Model nemochonk, medians of 3 runs:
-  short: … tokens read in … s, then … tokens/s. Same reply 3 times.
-  long: … tokens read in … s, then … tokens/s. Same reply 3 times.
+  short: 73 tokens read in 2.4 s, then 18.7 tokens/s. Same reply 3 times.
+  long: 5984 tokens read in 17.4 s, then 17.3 tokens/s. Same reply 3 times.
 ```
 
 For a source build or a specific configuration:
@@ -78,7 +79,7 @@ Keep this stress test separate from the fixed community benchmark.
 
 ## Fixed requests and measurements
 
-Both curl examples and the runner read the exact same saved payloads:
+Both curl examples and the runner read the same saved payloads, and only replace the name of the model:
 
 | Payload | Prompt content | Output limit |
 |---|---|---|
@@ -105,6 +106,7 @@ runtime versions or hardware.
 
 The report contains only allowlisted benchmark fields:
 
+- `model`: the name of the model in your configuration.
 - `timings.prompt_ms` and `prompt_per_second`: server prompt-processing metrics.
 - `timings.predicted_ms` and `predicted_per_second`: server generation metrics.
 - `inference_ms`: sum of server prompt and generation times, excluding startup.
@@ -129,11 +131,11 @@ while measuring so queue time does not distort the results.
 
 ## Manual curl alternative
 
-With MoEMetal already running on port 8080, each script makes one request:
+With MoEMetal already running on port 8080, each script makes one request to the model that you name:
 
 ```sh
-sh benchmarks/short.sh > /tmp/moemetal-short.json
-sh benchmarks/long.sh > /tmp/moemetal-long.json
+sh benchmarks/short.sh nemochonk > /tmp/moemetal-short.json
+sh benchmarks/long.sh nemochonk > /tmp/moemetal-long.json
 ```
 
 For the same procedure, restart MoEMetal before each prompt, run that prompt once

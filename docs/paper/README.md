@@ -316,6 +316,10 @@ one of more than about 1% in perplexity at 0.2 on average over these texts, and 
 
 On 40 easy exercises, exact routing, 0.1 and 0.2 each gave 40 correct answers. That rules out a collapse, nothing finer.
 
+On 144 harder exercises of calculation and logic, exact routing solved 141 and 0.1 solved 137. The difference is −2.8 points, with an interval from −8.1 to +1.7.
+By the rule written before the test, this does not settle the question: no loss is proven, and one of up to 8 points is not excluded. The exercises were also easier than intended, which can hide a loss. One extension to 288 exercises is planned.
+[Method, kinds of exercises and limits](../les/cache-prior.md#harder-exercises-no-conclusion-yet).
+
 ### 5.8 Reading a prompt
 
 Changes 11 and 12 use what waited while a prompt is read. Up to 2,560 tokens, it was the SSD, while the GPU computed: the likely experts of the next layer are now read during that time.
@@ -381,7 +385,7 @@ expected were about as large as the error, so these tests do not rule out a smal
 - **One Mac, one model, one quantization.** The balance between GPU and SSD differs on every Mac.
 - **Comparison with MoEShift only.** Nothing here ranks MoEMetal against Slipstream or other engines.
 - **Chips.** Sharing prompts with the CPU (change 12) is on by default on all M1 to M3 chips, but was only measured on this M3 Pro. At startup the engine only checks that both sides add in the same order.
-- **Few texts.** Writing speed with the same text was measured after two prompts, a story and a long document, and the story also served to choose the settings. The quality tests cover three texts, 6,994 tokens in all, and 40 easy exercises. The French text was written by the model itself, so it is easy
+- **Few texts.** Writing speed with the same text was measured after two prompts, a story and a long document, and the story also served to choose the settings. The quality tests cover three texts, 6,994 tokens in all, 40 easy exercises and 144 harder ones. The French text was written by the model itself, so it is easy
   to predict and hides small losses.
 - **A small loss on a text is not a guarantee.** The prior can still change an answer to a hard question. It only acts
   while writing, so tests that only score a prompt would show no loss by construction.
@@ -413,6 +417,7 @@ python3 docs/paper/figures.py         # redraws the figures from the data
 | [data/speed.csv](data/speed.csv) | one launch: settings, speed, time to read the prompt, bytes read, peak memory, GPU clock, hash of the text |
 | [data/chat.csv](data/chat.csv) | one message of one conversation |
 | [data/quality.csv](data/quality.csv) | one reading of a text, compared with exact routing |
+| [data/exercises.csv](data/exercises.csv), [data/exercises-questions.csv](data/exercises-questions.csv) | the last line and the length of one answer to a harder exercise, with a prior of 0, 0.1 or 1 (the first 25 only); one question with its right answer |
 | [data/read-ahead.csv](data/read-ahead.csv) | one message of a chat with the exchange read ahead by nobody, the client or the server, and before and after the correction of change 11 that follows a read-ahead |
 | [data/edited-message.csv](data/edited-message.csv) | one message of a chat read ahead by the server, with the last message changed or sent again, with 2 and 3 checkpoints. The program with 3 also looked for a cancelled request every 0.1 s instead of 1, which we removed since it changed nothing |
 | [data/reading.csv](data/reading.csv), [data/sharing.csv](data/sharing.csv) | one reading of a prompt, with and without change 11 or 12 |

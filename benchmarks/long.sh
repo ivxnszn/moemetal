@@ -1,7 +1,8 @@
 #!/bin/sh
+: "${1:?give the name of a configured model, for example: sh benchmarks/long.sh nemochonk}"
 set -eu
 cd "$(dirname "$0")"
-curl --fail-with-body --silent --show-error \
+sed "s|\"model\": *\"[^\"]*\"|\"model\": \"$1\"|" long.json | curl --fail-with-body --silent --show-error \
   http://127.0.0.1:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  --data-binary @long.json
+  --data-binary @-

@@ -28,6 +28,7 @@ This can be done while the person is still reading, in two ways.
 server reads the exchange by itself. It only does so after streamed answers, because applications ask for titles and
 tags without streaming, and not after a call to a tool. A title goes first. The next message of the same
 chat waits for the end of the reading, which it needs anyway. A message from another chat, or with other tools, stops it.
+A small request without streaming stops it too; the reading then starts again after it, twice at most for each answer, so that a tool which sends many of them does not wait for it each time.
 
 Seconds before the first visible word, thinking capped at 40 tokens, medians of 3 chats on an M3 Pro with 18 GB, 8 s between messages:
 

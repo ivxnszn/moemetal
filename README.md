@@ -41,7 +41,8 @@ a missing one that scores a little higher. It is off by default. [Measurements a
 | 0.1 | **25.6 tok/s** (+65% over MoEShift) | +0.001 ± 0.004 |
 | 0.2 | **27.3 tok/s** (+76%) | +0.005 ± 0.005 |
 
-Quality was measured on three short texts, and on 40 easy exercises that all settings solved, exact or not.
+Quality was measured on three short texts, and on 40 easy exercises that all settings solved, exact or not. On 144 harder ones, 0.1 solved 137 and exact routing 141:
+a difference of −2.8 points, with an interval from −8.1 to +1.7. That neither proves a loss nor rules one out.
 
 ![Tokens per second and memory of each version](docs/paper/final.svg)
 
@@ -56,7 +57,8 @@ starts to think. The table now gives the first word that you see. It also used t
 weights read from files, and now the lent experts too, so it says little. The table gives the memory wired on the whole Mac instead.
 30 December: earlier versions gave 13.5 and 15.6 tok/s for the first row, measured while other programs were using part of the memory.
 
-To time your own Mac, start the server and run `python3 benchmarks/chat.py --model nemochonk`.
+To time your own Mac, stop the server and run `python3 benchmarks/run.py`. It starts MoEMetal itself and ends with a summary that
+[you can share](benchmarks/README.md). For a chat of several messages, start the server and run `python3 benchmarks/chat.py --model nemochonk`.
 
 What changed from MoEShift:
 

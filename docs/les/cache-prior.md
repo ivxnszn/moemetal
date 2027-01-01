@@ -97,6 +97,40 @@ These are single runs, on a Mac with 18 GB: smaller Macs have not been tested.
 These texts are short and few, and a small loss on a text does not guarantee the same answers to
 hard questions. Keep `0` when exactness matters most.
 
+### Harder exercises: no conclusion yet
+
+On 1 January 2027, exact routing and 0.1 solved the same 144 exercises: 12 of each of 12 kinds, half in French and half in English.
+They are long arithmetic, stocks, finishing orders, tracing a short program, letters of sorted words, dates, divisors, systems of equations,
+number bases, filtered sums, paths on a grid and objects moved between boxes. A program writes them and works out the answers.
+Temperature 0, up to 2,800 tokens of thinking and 3,400 in all. The modes take turns by blocks of 24. No answer reached the limit of 3,400.
+The limit on thinking cut 4 answers of exact routing and 6 of 0.1; only one of them was wrong, and it was wrong in both modes.
+
+| Prior | Correct | Tokens per answer | Median speed |
+|---:|---:|---:|---:|
+| 0 | 141 of 144 (97.9%) | 1,230 | 20.7 tok/s |
+| 0.1 | 137 of 144 (95.1%) | 1,194 | 26.6 tok/s |
+
+With 0.1 the model missed 5 exercises that exact routing solved, and solved 1 that it missed: −2.8 points, with an interval from
+−8.1 to +1.7 (Newcombe for pairs, z = 2.178 because two looks were planned). **So no loss is proven, and one of up to 8 points is not excluded.**
+
+The rule was written before the test: advise against 0.1 if the whole interval is below 0, recommend it if the interval stays above −5 points,
+and otherwise say that the test does not settle it. That is the case here. One extension to 288 exercises
+is planned, and only one, with the same rule and the same z. Its result will be published whatever it is.
+
+Of the 5 exercises lost, 3 ask to copy letters out of a sorted list, 1 to convert bases and 1 to follow objects between boxes. That is too few to blame one kind of question.
+
+**These exercises turned out too easy.** We aimed for 50% to 80% of correct answers and exact routing reached 98%. In 9 of the 12 kinds, both modes solved all 12.
+So the test may miss a loss that would show on harder questions.
+
+With a prior of 1, chosen to break the model, none of the first 25 exercises was solved and 24 answers ran to the limit. So the test sees a damaged model.
+It does not show that it would see a small loss: only the interval speaks of that. This check was planned on 48 exercises. It stopped at 25 because the charger no longer kept the battery up,
+and we did not resume it, since its outcome was clear.
+
+These exercises say nothing about writing, facts, long programs or conversations, and come from one Mac and one file.
+The test was interrupted for some hours by an empty battery, then resumed where it was without looking at the results. Four answers of 0.1 were written at 2 to 8 tok/s at that moment.
+By design the speed does not change the text, but we did not write these four again to check.
+[The last line and the length of each answer, with the 25 of the check](../paper/data/exercises.csv), [the questions and their right answers](../paper/data/exercises-questions.csv).
+
 ## Measuring it yourself
 
 `forced-decode` takes the options of a MoEMetal worker and records the predictions:
