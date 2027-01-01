@@ -35,7 +35,7 @@ def fake_server():
         def do_GET(self):
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b'{"status":"ok"}')
+            self.wfile.write(json.dumps({'status': 'ok', 'data': [{'id': name} for name in config.get('models', ['my-model'])]}).encode())
 
         def do_POST(self):
             nonlocal calls
@@ -101,12 +101,12 @@ class BenchmarkTest(unittest.TestCase):
             self.port = sock.getsockname()[1]
         self.output = self.directory / 'report.json'
 
-    def command(self):
+    def command(self, *more):
         return [sys.executable, str(RUNNER), '--binary', str(self.binary),
-                '--config', str(self.config), '--port', str(self.port), '--output', str(self.output)]
+                '--config', str(self.config), '--port', str(self.port), '--output', str(self.output), *more]
 
-    def run_benchmark(self):
-        return subprocess.run(self.command(), capture_output=True, text=True, timeout=20)
+    def run_benchmark(self, *more):
+        return subprocess.run(self.command(*more), capture_output=True, text=True, timeout=20)
 
     def read_events(self):
         return [json.loads(line) for line in self.events.read_text().splitlines()]
@@ -171,7 +171,9 @@ class BenchmarkTest(unittest.TestCase):
         result = self.run_benchmark()
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(self.output.read_text())
-        self.assertEqual(set(report), {'schema_version', 'protocol', 'benchmarks'})
+        self.assertEqual(set(report), {'schema_version', 'protocol', 'model', 'benchmarks'})
+        self.assertEqual(report['model'], 'my-model')
+        self.assertIn('short: 60 tokens read in 0.3 s, then 170.7 tokens/s. Same reply 3 times.', result.stdout)
         self.assertNotIn('private-user', self.output.read_text())
         self.assertNotIn(str(self.directory), self.output.read_text())
         self.assertEqual([item['name'] for item in report['benchmarks']], ['short', 'long'])
@@ -181,7 +183,8 @@ class BenchmarkTest(unittest.TestCase):
             self.assertEqual(item['median']['prompt_ms'], 300)
             self.assertEqual(item['median']['predicted_ms'], 3000)
             self.assertEqual(item['median']['inference_ms'], 3300)
-            self.assertEqual(len(item['payload_sha256']), 64)
+            self.assertEqual(item['payload_sha256'], hashlib.sha256((ROOT / f"benchmarks/{item['name']}.json").read_bytes()).hexdigest())
+            self.assertEqual({run['reply_sha256'] for run in item['runs']}, {hashlib.sha256(b'private-user').hexdigest()})
         events = self.read_events()
         self.assertEqual(len([e for e in events if 'started' in e]), 2)
         self.assertEqual(len([e for e in events if 'stopped' in e]), 2)
@@ -189,10 +192,26 @@ class BenchmarkTest(unittest.TestCase):
         self.assertEqual(len(requests), 8)
         for index, name in enumerate(('short', 'long')):
             payload = json.loads((ROOT / f'benchmarks/{name}.json').read_text())
-            self.assertEqual(requests[index * 4:(index + 1) * 4], [payload] * 4)
+            self.assertEqual(requests[index * 4:(index + 1) * 4], [dict(payload, model='my-model')] * 4)
             self.assertEqual(payload['max_tokens'], 512)
             self.assertFalse(payload['cache_prompt'])
             self.assertFalse(payload['chat_template_kwargs']['enable_thinking'])
+
+    def test_model_choice(self):
+        saved = json.loads((ROOT / 'benchmarks/short.json').read_text())['model']
+        for models, more, used in ((['one', 'two'], ['--model', 'two'], 'two'), (['one', saved], [], saved),
+                                   (['one', 'two'], [], None), (['one'], ['--model', 'two'], None)):
+            with self.subTest(models=models, more=more):
+                self.output.unlink(missing_ok=True)
+                self.config.write_text(json.dumps({'events': str(self.events), 'models': models}))
+                result = self.run_benchmark(*more)
+                self.assertEqual(result.returncode == 0, used is not None, result.stderr)
+                if used:
+                    self.assertEqual(json.loads(self.output.read_text())['model'], used)
+                else:
+                    self.assertIn('Choose a model with --model: ' + ', '.join(models), result.stderr)
+                    self.assertFalse(self.output.exists())
+                self.assertIn('stopped', self.read_events()[-1])
 
     def test_failures_stop_owned_server_without_uploading_errors(self):
         for mode in ('http-error', 'cached', 'invalid'):

@@ -13,8 +13,7 @@ For the [Qwen4 measurements of MoEShift](https://github.com/davide-troiani/moesh
 
 Requires Python 3 (standard library only), an installed or built MoEMetal, and a
 working model configuration. Download or clone this repository and open Terminal
-in its root folder. Set the `model` field in both `short.json` and `long.json` to your configured
-model ID. Compare runs with the same model, quantization and reply length.
+in its root folder. Compare runs with the same model, quantization and reply length.
 Allow room for the long prompt and 512 output tokens. We recommend setting
 `args.ctx-size` to at least `8192`.
 
@@ -22,6 +21,15 @@ Stop any running MoEMetal instance and disconnect other inference clients, then:
 
 ```sh
 python3 benchmarks/run.py
+```
+
+If several models are configured, add `--model` and the name of one of them. `short.json` and `long.json` stay as they are:
+the runner only replaces the name of the model in what it sends. It takes 10 minutes or more and ends with a summary of this form:
+
+```
+Model nemochonk, medians of 3 runs:
+  short: … tokens read in … s, then … tokens/s. Same reply 3 times.
+  long: … tokens read in … s, then … tokens/s. Same reply 3 times.
 ```
 
 For a source build or a specific configuration:
@@ -104,6 +112,7 @@ The report contains only allowlisted benchmark fields:
 - `usage`, `finish_reason` and `timings.cache_n`: actual token counts, termination
   and prompt-cache use. Cached prompts, missing metrics and failed requests are
   rejected rather than summarized as valid results.
+- `reply_sha256`: a hash of the reply, not the reply itself. With the same model file, equal hashes mean that two Macs wrote the same text.
 - Individual warmup and measured results, plus medians of the three measured
   runs. Speed medians are calculated from individual reported speeds.
 

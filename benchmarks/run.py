@@ -72,6 +72,15 @@ def server(args, *, stdout=None):
             process.wait()
 
 
+def pick_model(args, default):
+    """The model to time: --model, else the only one configured, else the one named in the payload."""
+    names = [model['id'] for model in request(args.port, '/v1/models')['data']]
+    wanted = args.model or (names[0] if len(names) == 1 else default)
+    if wanted not in names:
+        raise ValueError(f"Choose a model with --model: {', '.join(names)}")
+    return wanted
+
+
 def measure(port, payload):
     start = time.perf_counter()
     response = request(port, '/v1/chat/completions', payload)
@@ -80,6 +89,8 @@ def measure(port, payload):
         timings = {key: response['timings'][key] for key in TIMINGS}
         usage = {key: response['usage'][key] for key in ('prompt_tokens', 'completion_tokens')}
         finish = response['choices'][0]['finish_reason']
+        message = response['choices'][0]['message']
+        reply = (message.get('reasoning_content') or '') + (message.get('content') or '')
         for key, value in {**timings, **usage}.items():
             if type(value) not in (int, float) or not math.isfinite(value):
                 raise ValueError('Non-numeric benchmark metric.')
@@ -92,7 +103,8 @@ def measure(port, payload):
     except (KeyError, IndexError, TypeError) as error:
         raise ValueError('Missing or invalid benchmark metrics in server response.') from error
     return {'wall_ms': wall_ms, 'inference_ms': timings['prompt_ms'] + timings['predicted_ms'],
-            'timings': timings, 'usage': usage, 'finish_reason': finish}
+            'timings': timings, 'usage': usage, 'finish_reason': finish,
+            'reply_sha256': hashlib.sha256(reply.encode()).hexdigest()}
 
 
 def run(args):
@@ -102,12 +114,16 @@ def run(args):
     for name in ('short', 'long'):
         payload = (PAYLOADS / f'{name}.json').read_bytes()
         with server(args):
+            # Only the name of the model changes, so the hash of the file still tells that two Macs ran the same test.
+            fields = json.loads(payload)
+            report['model'] = fields['model'] = pick_model(args, fields['model'])
+            body = json.dumps(fields)
             print(f'{name}: warmup (includes model loading)', flush=True)
-            warmup = measure(args.port, payload)
+            warmup = measure(args.port, body)
             runs = []
             for index in range(3):
                 print(f'{name}: measured run {index + 1}/3', flush=True)
-                runs.append(measure(args.port, payload))
+                runs.append(measure(args.port, body))
         median = {key: statistics.median(run[key] for run in runs)
                   for key in ('wall_ms', 'inference_ms')}
         median.update({key: statistics.median(run['timings'][key] for run in runs)
@@ -118,6 +134,12 @@ def run(args):
     with args.output.open('x', encoding='utf-8') as output:
         json.dump(report, output, indent=2, allow_nan=False)
         output.write('\n')
+    print(f"\nModel {report['model']}, medians of 3 runs:")
+    for item in report['benchmarks']:
+        median, run = item['median'], item['runs'][0]
+        same = len({each['reply_sha256'] for each in item['runs']}) == 1
+        print(f"  {item['name']}: {run['usage']['prompt_tokens']} tokens read in {median['prompt_ms'] / 1000:.1f} s, then "
+              f"{median['predicted_per_second']:.1f} tokens/s. " + ('Same reply 3 times.' if same else 'The replies differ.'))
     print('Benchmark complete. Review the JSON before attaching it to an issue.')
 
 
@@ -125,6 +147,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', default='moemetal', help='MoEMetal executable (default: moemetal on PATH)')
     parser.add_argument('--config', help='Optional MoEMetal JSON configuration; otherwise normal discovery applies')
+    parser.add_argument('--model', help='Model ID; not needed when only one model is configured')
     parser.add_argument('--port', type=int, default=8080, help='Local server port (default: 8080)')
     parser.add_argument('--output', type=Path, default=PAYLOADS / 'benchmark-results.json')
     args = parser.parse_args()
