@@ -33,9 +33,9 @@ def fake_worker():
         return 1
     log_path = os.environ["MOEMETAL_ROUTER_TEST_LOG"]
 
-    def log(event):
+    def log(event, **more):
         with open(log_path, "a") as output:
-            output.write(json.dumps({"event": event, "pid": os.getpid(), "time": time.monotonic()}) + "\n")
+            output.write(json.dumps({"event": event, "pid": os.getpid(), "time": time.monotonic(), **more}) + "\n")
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -48,14 +48,19 @@ def fake_worker():
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            log("request_start")
-            time.sleep(body.get("delay", 0))
+            log("request_start", body=body)
+            time.sleep(body.get("delay", 0) if body.get("max_tokens") != 0 else body.get("read_delay", 0))
             self.send_response(200)
             if body.get("stream"):
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
                 self.wfile.write(b'data: {"first":true}\n\n')
                 self.wfile.flush()
+                for delta, finish in body.get("say", []):
+                    event = "data: " + json.dumps({"choices": [{"delta": delta, "finish_reason": finish}]}, ensure_ascii=False) + "\n\n"
+                    for byte in event.encode(): # Events may be cut anywhere, even inside a character.
+                        self.wfile.write(bytes([byte]))
+                        self.wfile.flush()
                 for _ in range(body.get("chunks", 1)):
                     time.sleep(body.get("chunk_delay", 0.6))
                     self.wfile.write(b"data: {}\n\n")
@@ -70,7 +75,7 @@ def fake_worker():
                 }).encode())
             log("request_end")
 
-    server = http.server.HTTPServer(("127.0.0.1", int(args["--port"])), Handler)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", int(args["--port"])), Handler)
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown).start())
     log("start")
     try:
@@ -108,6 +113,8 @@ class RouterFixture(unittest.TestCase):
                 del value["env"]
                 value["args"]["mmproj"] = "vision/projector.gguf"
             self.config["models"][name] = value
+        if hasattr(self, "read_ahead"):
+            self.config["read-ahead"] = self.read_ahead
         if hasattr(self, "http_timeout"):
             self.config["timeout"] = self.http_timeout
         self.path = self.root / "server.json"
@@ -515,6 +522,105 @@ class LongerTimeoutTest(RouterFixture):
                                             {"model": name, "delay": 2})
                 self.assertEqual(status, 200, body)
                 self.assertEqual(body["args"]["--timeout"], "3")
+
+
+class ReadAheadTest(RouterFixture):
+    read_ahead = True
+    SAY = [[{"role": "assistant", "content": None}, None], [{"reasoning_content": "hmm"}, None],
+           [{"content": "Bon"}, None], [{"content": "jour \u00e9t\u00e9"}, None], [{}, "stop"]]
+
+    def chat(self, messages, **more):
+        body = {"model": "a", "stream": True, "chunk_delay": 0, "say": self.SAY, "max_tokens": 50, "stream_options": {"include_usage": True},
+                "messages": messages, **more}
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+        self.addCleanup(conn.close)
+        conn.request("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+        return conn.getresponse().read()
+
+    def seen(self, event="request_start"):
+        return [e for e in map(json.loads, self.events.read_text().splitlines()) if e["event"] == event]
+
+    def wait(self, count, event="request_start"):
+        deadline = time.monotonic() + 5
+        while len(self.seen(event)) < count and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(len(self.seen(event)), count)
+
+    def test_reads_the_exchange_after_a_streamed_answer(self):
+        question = [{"role": "user", "content": "Salut"}]
+        self.chat(question, temperature=0, say=self.SAY[:-1] + [[{}, "length"]])
+        self.wait(2)
+        body = self.seen()[1]["body"]
+        self.assertEqual(body["messages"], question + [{"role": "assistant", "content": "Bonjour \u00e9t\u00e9"}, {"role": "user", "content": ""}])
+        self.assertEqual((body["max_tokens"], body["stream"], body["temperature"]), (0, False, 0))
+        self.assertNotIn("stream_options", body)
+        time.sleep(1)
+        self.assertEqual(len(self.seen()), 2, "read once")
+
+    def test_reads_nothing_when_no_message_can_follow(self):
+        question = [{"role": "user", "content": "Salut"}]
+        self.infer("a") # No streaming: a title, for example.
+        self.chat(question, say=self.SAY[:-1] + [[{}, "tool_calls"]])
+        self.chat(question, say=self.SAY[:2] + [[{}, "stop"]])
+        self.chat(question, cache_prompt=False)
+        time.sleep(1)
+        self.assertEqual(len(self.seen()), 4)
+
+    def test_leaves_it_to_a_client_that_reads_ahead(self):
+        question = [{"role": "user", "content": "Salut"}]
+        self.chat(question)
+        self.assertEqual(self.request("POST", "/v1/chat/completions", {"model": "a", "max_tokens": 0, "messages": question})[0], 200)
+        time.sleep(1)
+        self.assertEqual(len(self.seen()), 2)
+
+    def test_a_title_goes_first(self):
+        question = [{"role": "user", "content": "Salut"}]
+        self.chat(question)
+        self.assertEqual(self.request("POST", "/v1/chat/completions", {"model": "a", "max_tokens": 9, "delay": 0.5, "messages": question})[0], 200)
+        self.wait(3)
+        self.assertEqual([e["body"]["max_tokens"] for e in self.seen()], [50, 9, 0])
+        self.chat(question, read_delay=1)
+        self.wait(5)
+        self.assertEqual(self.request("POST", "/v1/chat/completions", {"model": "a", "max_tokens": 9, "messages": question})[0], 200)
+        self.wait(7) # The title stopped the reading, which starts again.
+        self.assertEqual([e["body"]["max_tokens"] for e in self.seen()][3:], [50, 0, 9, 0])
+
+    def test_the_next_message_waits_but_another_chat_does_not(self):
+        question = [{"role": "user", "content": "Salut"}]
+        follow = question + [{"role": "assistant", "content": "Bonjour"}, {"role": "user", "content": "Et toi ?"}]
+        self.chat(question, read_delay=2)
+        self.wait(2)
+        self.chat(follow)
+        events = [e["event"] for e in map(json.loads, self.events.read_text().splitlines()) if e["event"].startswith("request")]
+        self.assertEqual(events[:5], ["request_start", "request_end", "request_start", "request_end", "request_start"])
+        self.wait(4)
+        self.wait(4, "request_end")
+        self.chat(question, read_delay=3)
+        self.wait(6)
+        start = time.monotonic()
+        self.chat([{"role": "user", "content": "Autre sujet"}], say=[])
+        self.assertLess(time.monotonic() - start, 1.5)
+
+    def test_stops_while_reading(self):
+        self.chat([{"role": "user", "content": "Salut"}], read_delay=3)
+        self.wait(2)
+        start = time.monotonic()
+        self.stop()
+        self.assertEqual(self.proc.returncode, 0)
+        self.assertLess(time.monotonic() - start, 8)
+
+
+class NoReadAheadTest(ReadAheadTest):
+    """Without the option, nothing more than what the client asks."""
+    read_ahead = False
+
+    def test_reads_the_exchange_after_a_streamed_answer(self):
+        self.chat([{"role": "user", "content": "Salut"}])
+        time.sleep(1)
+        self.assertEqual(len(self.seen()), 1)
+
+    test_a_title_goes_first = test_the_next_message_waits_but_another_chat_does_not = test_stops_while_reading = None
+    test_reads_nothing_when_no_message_can_follow = test_leaves_it_to_a_client_that_reads_ahead = None
 
 
 if __name__ == "__main__":

@@ -20,7 +20,29 @@ For NemoChonk with SSD experts, the server now does three things when `cache_pro
 ## Reading ahead
 
 The finished exchange has to be read again without its reasoning before the next answer.
-A client can ask for it while the person is still reading: send the conversation with
+This can be done while the person is still reading, in two ways.
+
+**By the server**, for any chat application. Set `"read-ahead": true` at the root of the configuration, as
+[the 18 GB preset](../../configs/nemochonk-18gb.json) does. Once an answer is complete and nothing else has come for 0.3 s, the
+server reads the exchange by itself. It only does so after streamed answers, because applications ask for titles and
+tags without streaming, and not after a call to a tool. A title goes first. The next message of the same
+chat waits for the end of the reading, which it needs anyway. A message from another chat stops it.
+
+Seconds before the first visible word, thinking capped at 40 tokens, medians of 3 chats on an M3 Pro with 18 GB, 8 s between messages:
+
+| Message | Nothing read ahead | Asked by the client | By the server |
+|---|---:|---:|---:|
+| 2nd | 6.61 | 3.39 | **3.35** |
+| 3rd | 5.13 | 3.20 | **3.15** |
+| 4th | 4.88 | 3.27 | **3.29** |
+| Another subject, 0.6 s after an answer | 4.12 | 4.12 | 5.53 |
+
+The last line is the price: a question that has nothing to do with the chat, sent just after an answer, waits 1.4 s more, because the
+GPU has to finish the work it was given. Each reading also costs 2 to 3 s of work, for nothing if no message follows. The answers are the
+same whether the client or the server asks. They can differ from those without reading ahead, as the 3rd and 4th did here:
+the prompt is cut elsewhere and the rounding changes.
+
+**By the client**, if the option is off: send the conversation with
 the answer, an empty user message and `max_tokens` set to `0`.
 
 ```sh
@@ -39,6 +61,8 @@ waits for this request, which does work that it needs anyway. If it never comes,
 has worked a few seconds for nothing.
 
 ## Measurements
+
+With the read-ahead asked by the client. The chat, the limits and the pauses are not those of the table above.
 
 Seconds to read each message, before the model starts to think, on an M3 Pro with 18 GB, medians of three runs, answers of up to
 150 tokens. [The report](../paper/README.md#55-waiting-in-a-chat) also gives the time to the first visible word:

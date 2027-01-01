@@ -173,6 +173,60 @@ struct les_worker {
     }
 };
 
+// The exchange that a chat will continue from, once its answer is complete: the next message then finds it already read.
+// Only streamed answers count. Chat applications also ask for titles or tags, without streaming, and nothing follows those.
+struct chat_answer {
+    json request;
+    std::string text, line;
+    bool finished = false;
+
+    explicit chat_answer(const json & body) : request(body) {}
+
+    static bool may_continue(const json & body) {
+        const auto messages = body.find("messages");
+        return body.value("stream", json(false)) == json(true) && body.value("cache_prompt", json(true)) == json(true) &&
+            messages != body.end() && messages->is_array() && !messages->empty();
+    }
+
+    void add(const std::string & chunk) {
+        for (const char c : chunk) {
+            if (c != '\n') { line += c; continue; }
+            const auto event = line.rfind("data:", 0) == 0 ? json::parse(line.substr(5), nullptr, false) : json();
+            line.clear();
+            if (!event.is_object() || !event.contains("choices") || !event["choices"].is_array() || event["choices"].empty()) continue;
+            const auto & choice = event["choices"][0];
+            if (!choice.is_object()) continue;
+            const auto delta = choice.find("delta");
+            if (delta != choice.end() && delta->is_object() && delta->contains("content") && (*delta)["content"].is_string()) {
+                text += (*delta)["content"].get_ref<const std::string &>();
+            }
+            const auto reason = choice.value("finish_reason", json());
+            finished = finished || reason == json("stop") || reason == json("length"); // Not after a call to a tool.
+        }
+    }
+
+    // Null when there is nothing worth reading.
+    json next_request() const {
+        if (!finished || text.find_first_not_of(" \t\r\n") == std::string::npos) return nullptr;
+        auto body = request;
+        body["messages"].push_back({{"role", "assistant"}, {"content", text}});
+        body["messages"].push_back({{"role", "user"}, {"content", ""}});
+        for (const auto & key : {"stream_options", "max_completion_tokens", "n_predict"}) body.erase(key);
+        body["stream"] = false;
+        body["max_tokens"] = 0;
+        return body;
+    }
+
+    // Whether a request goes on with the exchange of next_request(). That one ends with the answer, which the application may have
+    // tidied up, and with an empty message.
+    static bool continues(const json & body, const json & read) {
+        const auto messages = body.find("messages");
+        if (messages == body.end() || !messages->is_array() || body.value("model", json()) != read["model"]) return false;
+        const auto & known = read["messages"];
+        return messages->size() >= known.size() && std::equal(known.begin(), known.end() - 2, messages->begin());
+    }
+};
+
 void apply_overrides(json & config, int argc, char ** argv) {
     for (int i = 0; i < argc; i += 2) {
         require(i + 1 < argc, "Expected a value for " + std::string(argv[i]));
@@ -196,8 +250,10 @@ void apply_overrides(json & config, int argc, char ** argv) {
 
 void validate_config(const json & config, const std::filesystem::path & base, std::string & binary,
                      common_params & params, std::set<std::string> & aliases) {
-    check_keys(config, {"binary", "host", "port", "timeout", "models", "check-updates"});
-    require(!config.contains("check-updates") || config.at("check-updates").is_boolean(), "check-updates must be a boolean");
+    check_keys(config, {"binary", "host", "port", "timeout", "models", "check-updates", "read-ahead"});
+    for (const std::string key : {"check-updates", "read-ahead"}) {
+        require(!config.contains(key) || config.at(key).is_boolean(), key + " must be a boolean");
+    }
     if (config.contains("binary")) binary = resolve_path(base, config.at("binary"));
     else {
 #ifdef __APPLE__
@@ -335,6 +391,10 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         std::condition_variable cv;
         bool busy = false;
         les_worker worker;
+        // Set by a complete answer, taken by the thread below when nobody waits. Protected by the mutex, like the two others.
+        const bool read_ahead = config.value("read-ahead", false);
+        json to_read, being_read;
+        std::shared_ptr<httplib::Client> reading;
         server_http_context http;
         require(http.init(params), "HTTP initialization failed");
         http.get("/health", [](const server_http_req &) {
@@ -374,6 +434,14 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             }
             const auto cancelled = [&req, &stop_requested] { return stop_requested || req.should_stop(); };
             std::unique_lock<std::mutex> lock(mutex);
+            const bool chat = read_ahead && req.path == "/v1/chat/completions";
+            const bool streamed = chat && chat_answer::may_continue(body);
+            // A client that reads ahead by itself needs no help, and a new message makes the last exchange old.
+            if (streamed || (chat && body.value("max_tokens", json()) == json(0))) to_read = nullptr;
+            if (reading && !(chat && chat_answer::continues(body, being_read))) {
+                if (!streamed) to_read = being_read; // Again after the title: the worker keeps one conversation at a time.
+                reading->stop();
+            }
             while (busy && !cancelled()) { cv.wait_for(lock, 100ms); }
             if (cancelled()) { return error(503, "Request cancelled or server stopping"); }
             busy = true;
@@ -388,7 +456,18 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
                 worker.load(binary, name, models.at(name), base, params.timeout_read, cancelled);
                 auto proxy = std::make_unique<server_http_proxy>("POST", "http", "127.0.0.1", worker.port,
                         req.path, req.headers, req.body, req.files, cancelled, params.timeout_read, params.timeout_write);
-                proxy->next = [next = std::move(proxy->next), lease](std::string & output) { return next(output); };
+                const auto answer = streamed ? std::make_shared<chat_answer>(body) : nullptr;
+                proxy->next = [&, next = std::move(proxy->next), lease, answer](std::string & output) {
+                    const bool more = next(output);
+                    if (answer) {
+                        answer->add(output);
+                        if (!more) {
+                            std::lock_guard<std::mutex> guard(mutex);
+                            to_read = answer->next_request();
+                        }
+                    }
+                    return more;
+                };
                 return proxy;
             } catch (const std::exception & e) {
                 return error(503, e.what());
@@ -412,13 +491,42 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             for (const auto & alias : aliases) std::cerr << " " << alias;
             std::cerr << "\n";
         }
+        std::thread reader;
+        if (read_ahead) reader = std::thread([&] {
+            std::unique_lock<std::mutex> lock(mutex);
+            auto quiet = std::chrono::steady_clock::now();
+            while (!stop_requested) {
+                cv.wait_for(lock, 100ms);
+                const auto now = std::chrono::steady_clock::now();
+                if (busy) quiet = now;
+                // Applications ask for a title just after the answer. Let it go first.
+                if (busy || !to_read.is_object() || now - quiet < 300ms) continue;
+                busy = true;
+                being_read = std::move(to_read);
+                to_read = nullptr;
+                if (worker.running() && worker.model == being_read["model"]) {
+                    reading = std::make_shared<httplib::Client>("127.0.0.1", worker.port);
+                    reading->set_read_timeout(params.timeout_read);
+                    const auto client = reading;
+                    const auto body = being_read.dump();
+                    lock.unlock();
+                    client->Post("/v1/chat/completions", body, "application/json"); // Only a head start is lost if this fails.
+                    lock.lock();
+                    reading.reset();
+                }
+                busy = false;
+                cv.notify_all();
+            }
+        });
         moemetal_update::checker updates(config.value("check-updates", true));
         while (!stop_requested) { std::this_thread::sleep_for(100ms); }
         http.stop();
         {
             std::unique_lock<std::mutex> lock(mutex);
+            if (reading) reading->stop();
             cv.wait(lock, [&] { return !busy; });
         }
+        if (reader.joinable()) reader.join();
         worker.stop();
         if (http.thread.joinable()) { http.thread.join(); }
         return 0;

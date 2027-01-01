@@ -211,6 +211,7 @@ The policy scores actual router demand with a 32-step half-life.
 |---|---|
 | `host`, `port` | `127.0.0.1`, `8080`; localhost only |
 | `timeout` | `600` seconds; HTTP read/write timeout for the public server, proxy and worker. Integer in `1..2147483`. Increase it for slow prompt processing or long non-streaming responses. |
+| `read-ahead` | `false`, and `true` in [nemochonk-18gb.json](nemochonk-18gb.json). After a streamed chat answer, the server reads the exchange before the next message comes. [What it gains and costs](../docs/les/chat-turns.md#reading-ahead) |
 | `args.model`, `args.moe-experts` | First GGUF shard (required); matching expert directory/manifest for SSD profiles |
 | `args.mmproj` | Optional path to the matching GGUF vision projector for image input in chat |
 | `args.spec-type` | Defaults to `none`. Only an explicit `draft-mtp` enables [MTP verification](../docs/les/qwen4-verification.md) on Qwen4 with an appended prediction block. This requires extra worker memory. |
