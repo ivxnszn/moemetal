@@ -125,6 +125,7 @@ rejected if the GPU spends time at its lowest clock. No launch was rejected for 
 
 **Which version ran.** The program changed during the day of 31 December. Sections 5.1, 5.4 and 5.6 ran before the last three corrections to change 11, which only act on prompts of up to
 2,560 tokens: experts of the last answer kept in memory, fewer slots for short prompts, and the limit raised from 2,048 to 2,560 tokens. Sections 5.5 and 5.8 ran with the first two, and the limit set by hand where a table goes above it.
+The check of lent experts was [corrected](../les/lent-experts.md#a-failure-that-metal-does-not-report) after all of them, at the same speed.
 
 **Same text.** For changes said to keep the text, the SHA-256 of the answers must be equal.
 

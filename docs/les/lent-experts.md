@@ -37,13 +37,17 @@ If an expert is not in memory when the GPU reads it, the result is wrong and Met
 
 - **The order.** Metal [attaches the residency sets of a queue to a command buffer when it is committed](https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets).
   The work that needs a missing expert is therefore committed after its read. This costs nothing that we can measure: +0.04 ± 0.15 ms per token, 446 groups of tokens from two texts.
-- **The GPU looks.** Each use of an expert compares its first 16 bytes with those of the file. A difference stops the engine with a
-  message before the token is returned. This checks only the start of an expert, not its 2.4 MiB. It noticed experts left out of the residency set on purpose, and a file changed after the loan.
+- **The GPU looks.** Each use of an expert compares 12 of its bytes with those of the file. A difference stops the engine with a
+  message before the token is returned. This checks only the first page of an expert, not its 2.4 MiB. It noticed experts left out of the residency set on purpose, and a file changed after the loan.
 - **The table.** Before each use, the engine checks which expert was last lent to every slot.
 
 The first published version had only the last one, and committed the work before the read ended. None of our texts was wrong: they are equal byte for byte to those
 of the version that copies experts. But Apple's shader validation (`MTL_SHADER_VALIDATION=1`), which [returns 0 for an invalid read](https://developer.apple.com/documentation/xcode/validating-your-apps-metal-shader-usage), shows the mistake. Over 40 tokens of the real model,
 the loss of the first version is off by 0.095 per token on average and 0.49 at most. In the corrected version it is off by 0.00005 on average and 0.0004 at most, about what rounding gives.
+
+The comparison itself had a hole until 1 January 2027. It took the first 16 bytes, but 209 of the 14,336 experts of this file start with 64 to 288 zero bytes, and zeros are also what the GPU reads
+where there is no page: it could not have noticed that one of these was missing. Each expert now has its own place to compare, the first bytes that are not zero. We found it by reading the file, not from a wrong text. The speed is the same: 19.4 tokens/s
+before and after, 4 launches each, same text.
 
 A residency set changes on one thread while another commits work that uses other experts of the same set. Apple's documentation does not say whether this is allowed.
 [MLX](https://github.com/ml-explore/mlx/blob/main/mlx/backend/metal/resident.cpp), written by Apple, does the same: a lock around the calls on each set, none around the commit. In our test, 500,000 changes
