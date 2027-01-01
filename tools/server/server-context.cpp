@@ -934,7 +934,7 @@ private:
               (llama_model_n_layer(model_tgt) == 40 || verify_qwen4) && llama_n_expert_used(ctx_tgt) == 8));
 
         // Every part of a split prompt reads its own experts, so split once, just before the generation prompt:
-        // the next turn resumes from there. With --ctx-checkpoints 2, an edited message resumes from the turn before.
+        // the next turn resumes from there. With --ctx-checkpoints 2, or 3 when reading ahead, an edited message resumes from the turn before.
         single_checkpoint_split = avoid_prefill_splits && model_tgt->arch == LLM_ARCH_NEMOCHONK;
 
         vocab = llama_model_get_vocab(model_tgt);

@@ -620,6 +620,15 @@ class ReadAheadTest(RouterFixture):
         time.sleep(1)
         self.assertEqual(len(self.seen()), 3)
 
+    def test_small_requests_do_not_restart_the_reading_for_ever(self):
+        question = [{"role": "user", "content": "Salut"}]
+        self.chat(question, read_delay=1)
+        for number in range(3):
+            self.wait(2 + 2 * number)
+            self.assertEqual(self.request("POST", "/v1/chat/completions", {"model": "a", "max_tokens": 9, "messages": question})[0], 200)
+        time.sleep(1)
+        self.assertEqual([e["body"]["max_tokens"] for e in self.seen()], [50, 0, 9, 0, 9, 0, 9])
+
     def test_stops_while_reading(self):
         self.chat([{"role": "user", "content": "Salut"}], read_delay=3)
         self.wait(2)
@@ -639,6 +648,7 @@ class NoReadAheadTest(ReadAheadTest):
         self.assertEqual(len(self.seen()), 1)
 
     test_a_title_goes_first = test_the_next_message_waits_but_another_chat_does_not = test_stops_while_reading = None
+    test_small_requests_do_not_restart_the_reading_for_ever = None
     test_other_tools_stop_the_reading = test_a_client_that_reads_another_chat_replaces_the_reading = None
     test_reads_nothing_when_no_message_can_follow = test_leaves_it_to_a_client_that_reads_ahead = None
 

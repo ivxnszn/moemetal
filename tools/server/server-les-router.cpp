@@ -399,6 +399,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         // Set by a complete answer, taken by the thread below when nobody waits. Protected by the mutex, like the two others.
         const bool read_ahead = config.value("read-ahead", false);
         json to_read, being_read;
+        int restarts = 0;
         std::shared_ptr<httplib::Client> reading;
         server_http_context http;
         require(http.init(params), "HTTP initialization failed");
@@ -445,7 +446,8 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             const bool replaced = streamed || (chat && body.value("max_tokens", json()) == json(0));
             if (replaced) to_read = nullptr;
             const auto unwanted = reading && !(chat && chat_answer::continues(body, being_read)) ? reading : nullptr;
-            if (unwanted && !replaced) to_read = being_read; // Again after the title: the worker keeps one conversation at a time.
+            // Again after the title: the worker keeps one conversation at a time. But a stream of small requests must not stop it for ever.
+            if (unwanted && !replaced && restarts++ < 2) to_read = being_read;
             while (busy && !cancelled()) {
                 if (unwanted && unwanted == reading) unwanted->stop(); // Has no effect until the connection is open.
                 cv.wait_for(lock, 100ms);
@@ -471,6 +473,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
                         if (!more) {
                             std::lock_guard<std::mutex> guard(mutex);
                             to_read = answer->next_request();
+                            restarts = 0;
                         }
                     }
                     return more;
