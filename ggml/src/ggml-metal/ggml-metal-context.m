@@ -864,9 +864,10 @@ struct share_step {
     float share;
 };
 
-// Nothing documents the order of the additions in Accelerate, so it is checked once: a new macOS may change it.
-static bool share_exact(void) {
-    enum { M = 32, N = 64, K = 1536 };
+// Nothing documents the order of the additions in Accelerate, so it is checked once, at the lengths that models use: a new macOS or
+// another chip may change it.
+static bool share_exact(int K) {
+    enum { M = 32, N = 64 };
     float * a = malloc(sizeof(float)*(M*K + N*K + M*N));
     if (!a) return false;
     float * b = a + M*K, * c = b + N*K;
@@ -897,7 +898,7 @@ static int share_tokens(ggml_metal_t ctx) {
         const char * value = getenv("LLAMA_MOE_PROMPT_SHARE");
         const bool tested = props->device_id >= GGML_METAL_DEVICE_M1 && props->device_id <= GGML_METAL_DEVICE_M3_ULTRA;
         tokens = !props->has_simdgroup_mm || !props->use_shared_buffers ? 0 : value ? atoi(value) : tested ? 2048 : 0;
-        if (tokens > 0) tokens = share_exact() ? MAX(tokens, 64) : 0;
+        if (tokens > 0) tokens = share_exact(768) && share_exact(1536) && share_exact(3072) && share_exact(4096) && share_exact(12288) ? MAX(tokens, 64) : 0;
     });
     return tokens;
 }
