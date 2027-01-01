@@ -1,0 +1,76 @@
+messages,read_ahead_by,pages_dropped_after_it,chat,message,first_visible_word_s,reading_s,tokens_per_s,end,text_sha256
+short,nobody,yes,1,1,5.32,2.9,17.63,length,18c9fdb6
+short,nobody,yes,1,2,6.63,3.9,16.97,stop,036552c3
+short,nobody,yes,1,3,5.15,2.59,18.33,stop,e97393f2
+short,nobody,yes,1,4,5.0,2.33,16.86,stop,ccb37079
+short,nobody,yes,1,another subject,4.3,1.99,19.39,stop,19b83d48
+short,client,yes,1,1,5.37,2.92,17.61,length,18c9fdb6
+short,client,yes,1,2,3.41,1.02,17.79,stop,036552c3
+short,client,yes,1,3,3.21,0.75,18.23,stop,be647df5
+short,client,yes,1,4,3.29,0.66,17.12,stop,34635fd1
+short,client,yes,1,another subject,4.17,1.98,19.91,stop,19b83d48
+short,server,yes,1,1,5.27,2.87,16.57,length,18c9fdb6
+short,server,yes,1,2,3.44,1.01,17.78,stop,036552c3
+short,server,yes,1,3,3.15,0.73,18.73,stop,be647df5
+short,server,yes,1,4,3.3,0.65,17.07,stop,34635fd1
+short,server,yes,1,another subject,5.53,2.07,19.72,stop,19b83d48
+short,client,yes,2,1,5.18,2.83,18.05,length,18c9fdb6
+short,client,yes,2,2,3.39,1.02,18.05,stop,036552c3
+short,client,yes,2,3,3.2,0.76,18.37,stop,be647df5
+short,client,yes,2,4,3.27,0.66,17.23,stop,34635fd1
+short,client,yes,2,another subject,4.12,1.94,19.99,stop,19b83d48
+short,server,yes,2,1,5.24,2.87,18.26,length,18c9fdb6
+short,server,yes,2,2,3.35,0.98,17.77,stop,036552c3
+short,server,yes,2,3,3.19,0.74,18.46,stop,be647df5
+short,server,yes,2,4,3.23,0.65,17.47,stop,34635fd1
+short,server,yes,2,another subject,5.46,2.07,19.75,stop,19b83d48
+short,nobody,yes,2,1,5.15,2.82,18.43,length,18c9fdb6
+short,nobody,yes,2,2,6.53,3.88,17.32,stop,036552c3
+short,nobody,yes,2,3,4.99,2.5,18.67,stop,e97393f2
+short,nobody,yes,2,4,4.82,2.22,17.22,stop,ccb37079
+short,nobody,yes,2,another subject,4.11,1.94,20.26,stop,19b83d48
+short,server,yes,3,1,5.14,2.81,18.18,length,18c9fdb6
+short,server,yes,3,2,3.35,1.0,18.19,stop,036552c3
+short,server,yes,3,3,3.13,0.73,18.85,stop,be647df5
+short,server,yes,3,4,3.29,0.65,17.1,stop,34635fd1
+short,server,yes,3,another subject,5.63,2.08,19.87,stop,19b83d48
+short,nobody,yes,3,1,5.23,2.87,18.33,length,18c9fdb6
+short,nobody,yes,3,2,6.61,3.9,17.28,stop,036552c3
+short,nobody,yes,3,3,5.13,2.59,18.43,stop,e97393f2
+short,nobody,yes,3,4,4.88,2.25,17.09,stop,ccb37079
+short,nobody,yes,3,another subject,4.12,1.94,20.17,stop,19b83d48
+short,client,yes,3,1,5.19,2.82,18.31,length,18c9fdb6
+short,client,yes,3,2,3.37,1.01,18.0,stop,036552c3
+short,client,yes,3,3,3.17,0.73,18.51,stop,be647df5
+short,client,yes,3,4,3.23,0.65,17.46,stop,34635fd1
+short,client,yes,3,another subject,4.09,1.94,20.2,stop,19b83d48
+medium,client,no,1,1,5.25,2.87,17.6,length,9549edcb
+medium,client,no,1,2,6.9,4.3,16.59,stop,e14880f2
+medium,client,no,1,3,8.53,5.78,15.99,stop,805f1c1c
+medium,client,no,1,4,7.65,4.7,15.27,stop,e2cf7480
+medium,client,no,1,another subject,4.22,2.01,19.74,stop,19b83d48
+medium,client,yes,1,1,5.15,2.81,18.03,length,9549edcb
+medium,client,yes,1,2,6.47,3.97,16.98,stop,e14880f2
+medium,client,yes,1,3,8.21,5.57,16.02,stop,805f1c1c
+medium,client,yes,1,4,7.25,4.48,15.42,stop,e2cf7480
+medium,client,yes,1,another subject,4.23,2.03,19.89,stop,19b83d48
+medium,client,yes,2,1,5.2,2.81,17.89,length,9549edcb
+medium,client,yes,2,2,6.43,3.93,17.07,stop,e14880f2
+medium,client,yes,2,3,7.89,5.37,16.43,stop,805f1c1c
+medium,client,yes,2,4,7.1,4.38,15.8,stop,e2cf7480
+medium,client,yes,2,another subject,4.13,1.97,20.22,stop,19b83d48
+medium,client,no,2,1,5.2,2.84,17.96,length,9549edcb
+medium,client,no,2,2,6.85,4.27,16.67,stop,e14880f2
+medium,client,no,2,3,8.52,5.76,15.82,stop,805f1c1c
+medium,client,no,2,4,7.61,4.67,15.22,stop,e2cf7480
+medium,client,no,2,another subject,4.2,2.0,19.88,stop,19b83d48
+medium,client,no,3,1,5.2,2.84,17.94,length,9549edcb
+medium,client,no,3,2,6.8,4.24,16.66,stop,e14880f2
+medium,client,no,3,3,8.46,5.76,16.01,stop,805f1c1c
+medium,client,no,3,4,7.64,4.65,15.16,stop,e2cf7480
+medium,client,no,3,another subject,4.19,2.01,20.01,stop,19b83d48
+medium,client,yes,3,1,5.18,2.83,17.97,length,9549edcb
+medium,client,yes,3,2,6.57,4.02,16.6,stop,e14880f2
+medium,client,yes,3,3,7.95,5.37,16.41,stop,805f1c1c
+medium,client,yes,3,4,7.3,4.51,15.47,stop,e2cf7480
+medium,client,yes,3,another subject,4.12,1.96,20.2,stop,19b83d48

@@ -15,9 +15,11 @@ hard part: streaming experts from the SSD into Metal. The table compares the two
 | The same, while another program holds 2 GiB | 13.3 tok/s | **18.0 tok/s** | +35% |
 | Writing 128 tokens after a [5,984-token prompt](benchmarks/long.json) | 12.2 tok/s | **15.6 tok/s** | +28% |
 | Reading that 5,984-token prompt | 20.1 s | **17.5 s** | −13% |
-| Reading a 54-token prompt | 3.8 s | **3.0 s** | −21% |
+| Reading a 54-token prompt | 3.8 s | **3.0 s** | −22% |
 | First word you see of the 4th answer in a chat, thinking capped at 40 tokens | 8.5 s | **4.8 s**, or 3.2 s [with read-ahead](docs/les/chat-turns.md) | −43%, −62% |
 | Memory wired on the whole Mac at the peak, 2.4 GiB of it before the launch | **9.4 GiB** | 10.3 GiB | +0.9 GiB |
+
+These runs were made just before the last corrections. The program with them was measured again on the first line: 19.4 against 15.3, +27% ([report](docs/paper/README.md#51-before-and-after)).
 
 After both prompts, the two engines write **exactly the same text**. In our chat test the answers differed, because prompts are
 split differently and rounding changes. The model thinks before it answers: in these tests, the 128 and 800 tokens are still its reasoning. With the preset for smaller Macs (`LLAMA_MOE_PROTECTED_SLOTS` 6 and
@@ -61,8 +63,8 @@ What changed from MoEShift:
 - [Lent experts](docs/les/lent-experts.md): the GPU reads experts in the pages of their files, one Metal buffer per expert,
   instead of copies.
 - [Chat turns](docs/les/chat-turns.md): each message resumes from the previous one with a single
-  prompt split, short messages keep the expert cache warm, and a client can have the finished
-  exchange read while the person reads the answer.
+  prompt split, short messages keep the expert cache warm, and the server reads the finished
+  exchange while the person reads the answer, whatever the chat application.
 - [Router-guided early reads](docs/les/router-prefetch.md): the next layer's router is
   evaluated early, and its likely experts are read while the GPU works. [The same for prompts](docs/les/prompt-reads.md) of up to 2,560 tokens.
 - [Long prompts shared with the CPU](docs/les/prompt-share.md): from 2,048 tokens on, its matrix unit computes a part of each large product, to the same bits.

@@ -18,7 +18,7 @@ same here, so it does not matter where a product is cut. Three things had to be 
 
 - **The order of the additions in Accelerate.** Apple does not document it. Over 4,560 shapes on an M3 Pro, `cblas_sgemm` added in the same order as the GPU from
   2 rows and 32 columns. With a single row, it calls another routine and the last bits differ. The engine never sends it fewer than 32 rows and 64 columns. At
-  startup it checks one product, and turns sharing off if the order is not the expected one.
+  startup it checks a product of 32 rows and 64 columns at five lengths, from 768 to 12,288, and turns sharing off if the order is not the expected one.
 - **Q4_K.** The kernel of llama.cpp divides the scale of each block by 16 in half precision, which drops bits of the smallest scales. The CPU does it too:
   both sides must multiply the same weights, even slightly rounded ones.
 - **Single rows.** Our first version was wrong in 4 blocks out of 148 million values: experts with 1,025 or 2,049 tokens left one row alone.
@@ -35,7 +35,7 @@ While it reads a prompt of 5,984 tokens, the engine takes 1.1 GiB more with shar
 
 ## Measurements
 
-| Tokens | GPU only | Shared | Change, by text | Next 40 tokens |
+| Tokens | Before | Shared | Change, by text | Next 40 tokens |
 |---:|---:|---:|---:|---:|
 | 2,048 | 8.76 s | 8.14 s | −7.1 ± 0.4% | 2.92 → 2.87 s |
 | 3,000 | 10.92 s | 10.32 s | −5.5 ± 0.9% | 3.04 → 3.03 s |

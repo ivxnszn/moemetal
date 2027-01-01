@@ -12,7 +12,7 @@ a Mac with more memory or a faster SSD.
 | Publish the router before the prediction for the next layer | +1.0 ± 2.1 ms per token over 7 launches each |
 | Metal IO instead of `pread` | Same speed or slower |
 | Run the two routers of a layer side by side on the GPU, without false barriers between adjacent buffers | −0.3 ± 0.5 ms per token over 7 alternated launches each, with experts in memory: not shown to help |
-| Cache prior with an adaptive strength, or extended to predicted experts, after [Prefetch-Steered Routing](https://arxiv.org/abs/2610.34721) | No gain at equal speed. At 0.2: 44.1 ms and KL 0.020 against 42.8 ms and 0.024 with a fixed prior. At 0.4: 42.1 ms and 0.050 against 38.5 ms and 0.083 (one run each) |
+| Cache prior with an adaptive strength, or extended to predicted experts, after [Prefetch-Steered Routing](https://arxiv.org/abs/2610.34721) | No gain at equal speed. At 0.2: 44.1 ms and KL 0.020 against 42.8 ms and 0.023 with a fixed prior. At 0.4: 42.1 ms and 0.050 against 38.5 ms and 0.083 (one run each) |
 | Another eviction rule for the protected cache, same text | Replay of 2,394 recorded tokens: 63.9 reads per token now, 63.0 with the best of 24 other rules, 37.0 for an ideal cache that knows the future |
 | Drop a missing expert instead of replacing it, with a prior of 0.1 | Worse text: KL +0.0030 ± 0.0012 over 1,400 tokens. Halving the weight of the replacement changes nothing measurable |
 | Read the replaced expert in the background for the next token, with a prior of 0.2 | KL 0.0167 instead of 0.0218, but 60 ms per token instead of 44 (one launch each): these reads delay the urgent ones |
@@ -27,6 +27,7 @@ a Mac with more memory or a faster SSD.
 | Treat urgent reads and early reads differently | Nothing better than now, over 970 tokens of two texts: urgent reads in 16 parts +5.2 ± 1.6 ms per token, early reads in 16 parts +2.3 ± 1.6, early reads at a low disk priority +3.0 ± 2.1, early reads in one part +1.1 ± 2.1 |
 | Bring in the pages of a lent expert before taking the lock of its layer | +0.9 ± 0.2 ms per token for early reads only and +1.8 ± 0.3 for all reads, over 882 tokens of two texts. Touching each page costs more than the wait it avoids. [Lent experts](lent-experts.md) |
 | Read the real experts of a layer during its own attention, in prompts | −1.5% at 1,000 tokens, −0.3% at 500, +0.3% at 200, one launch each. [Early reads](prompt-reads.md) already fill that time |
+| Lend experts in prompts too, instead of copying them | Not built. On its own, with 270 experts of a layer in memory: 29 ms to copy, 9 ms to lend. With experts to read as well: 33 ms against 39 when 17% are missing, 74 against 73 at 44%, 155 against 136 at 89% |
 | Share a prompt with the CPU under 2,048 tokens | 3.7% longer at 1,030 tokens and 2.6% at 1,500, two texts: the SSD limits there, not the GPU. [From 2,048 tokens on](prompt-share.md), it helps |
 | Drop the pages read early for a prompt also when no answer came before it | A 50-token first message took 2.80 s instead of 2.53 (one launch each): with free memory left, keeping them is better |
 | Lossless compression of the expert files | Not built. Order-0 entropy of each byte position of the blocks, 24 experts in each of 6 layers: 96.6% of the size on average, 92.8% in the best matrix |

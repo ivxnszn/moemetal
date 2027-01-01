@@ -67,6 +67,15 @@ What dropping the pages brings, three chats with and three without, same answers
 | 575 | 6.45 s | 5.94 s (−8%) | 15.7 → 15.7 tok/s |
 | 1,088 | 7.25 s | 6.91 s (−5%) | 16.2 → 16.6 tok/s |
 
+Until 1 January, the engine forgot this rule when the exchange had been [read ahead](chat-turns.md#reading-ahead), because that reading only takes four single-token steps.
+A second reading of the code showed it. Three chats before and three after the correction, each exchange read ahead, same answers ([data](../paper/data/read-ahead.csv)):
+
+| New tokens | Before | After | First visible word |
+|---:|---:|---:|---:|
+| 197 | 4.27 s | 3.97 s (−7%) | 6.85 → 6.47 s |
+| 515 | 5.76 s | 5.37 s (−7%) | 8.52 → 7.95 s |
+| 247 | 4.67 s | 4.48 s (−4%) | 7.64 → 7.25 s |
+
 And what early reads bring in all, in a chat with three pasted texts, three runs with them and three without (`LLAMA_MOE_PROMPT_AHEAD=0`), same answers:
 
 | New tokens | Off | On | Speed of the answer after it |

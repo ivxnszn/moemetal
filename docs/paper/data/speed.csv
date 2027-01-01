@@ -323,6 +323,15 @@ experts read ahead,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,4,19.58,3.2
 "final, published program",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.37,3.25,93934,1756.9,9603,6619,100,0,97b59a1eded3,charger
 "final, published program",MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.22,3.28,94394,1756.6,9607,6630,100,0,97b59a1eded3,charger
 "final, published program",MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.26,2.52,91243,1783.3,10575,10441,85,0,97b59a1eded3,charger
+settings of MoEShift,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,1,15.2,3.27,93746,1756.6,9619,6625,100,0,97b59a1eded3,charger
+settings of MoEShift,"MoEShift, 5 threads, GPU not kept active",6,0,0,0,original,0,0,6144,8192,story,58,800,1,14.65,3.28,94746,1755.9,9606,6621,71,0,97b59a1eded3,charger
+settings of MoEShift,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,1,19.56,2.56,87405,1781.6,10454,10443,85,0,97b59a1eded3,charger
+settings of MoEShift,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,2,19.55,2.56,86496,1783.3,10578,10439,85,0,97b59a1eded3,charger
+settings of MoEShift,"MoEShift, 5 threads, GPU not kept active",6,0,0,0,original,0,0,6144,8192,story,58,800,2,14.77,3.28,94499,1756.2,9705,6618,72,0,97b59a1eded3,charger
+settings of MoEShift,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,2,15.24,3.26,94412,1756.7,9603,6618,100,0,97b59a1eded3,charger
+settings of MoEShift,MoEShift,6,0,0,0,original,0,0,6144,8192,story,58,800,3,15.23,3.26,94332,1756.7,9604,6626,100,0,97b59a1eded3,charger
+settings of MoEShift,"MoEShift, 5 threads, GPU not kept active",6,0,0,0,original,0,0,6144,8192,story,58,800,3,14.87,3.28,95633,1756.1,9736,6628,76,0,97b59a1eded3,charger
+settings of MoEShift,MoEMetal,65,0,5,0,new,1,1,6144,16384,story,58,800,3,19.31,2.55,89013,1781.5,10576,10442,85,0,97b59a1eded3,charger
 "long prompt, prompts read ahead",MoEShift,6,0,0,0,original,0,0,6144,8192,long,5984,128,1,12.17,20.15,54886,4539.7,10142,6652,100,0,5fd651080de0,charger
 "long prompt, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,1,15.5,17.59,52193,5801.8,10599,10476,85,0,5fd651080de0,charger
 "long prompt, prompts read ahead",MoEMetal,65,0,5,0,new,1,1,6144,16384,long,5984,128,2,15.88,17.5,52223,5805.8,10480,10478,85,0,5fd651080de0,charger
