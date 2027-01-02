@@ -35,6 +35,9 @@ version was not tried there. If your Mac swaps, lower `LLAMA_MOE_PROTECTED_SLOTS
 **Leave it open, and keep the memory for the rest.** The model wires about 7.5 GiB. With [two options](docs/les/pauses.md), both off by default, the model gives its memory back when no message comes, and the
 conversation waits in a file on your disk. Back on a 6,129-token conversation, the first word came after 6.6 s, model loading included, instead of 23.2 s when everything is read again.
 
+**A shorter wait for the first answer.** `moemetal-chat` loads the model while you type your first question, and [one option](docs/les/startup.md) does the same for other applications.
+For a question sent 10 s after the server opened, the first word came after 3.4 s, and 8.5 s with MoEShift. For one sent at once: 6.1 and 7.4 s (one short question, 3 and 5 runs).
+
 **Faster still, but the text changes.** `LLAMA_MOE_CACHE_PRIOR` lets an expert that is already in memory replace
 a missing one that scores a little higher. It is off by default. [Measurements and limits](docs/les/cache-prior.md):
 

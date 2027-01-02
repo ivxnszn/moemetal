@@ -68,8 +68,9 @@ with a 4 GiB cache. Those figures come from another model and another Mac: they 
 | 11 | While a prompt of up to 2,560 tokens is computed, the likely experts of the next layer are read into the file cache | same | `nemochonk.cpp`, `llama-moe-slot.cpp` |
 | 12 | In a prompt of 2,048 tokens or more, the CPU computes a part of each large product while the GPU computes the rest | same | `ggml-metal-context.m`, `ggml-metal-ops.cpp` |
 | 13 | Two options, off by default: the model gives its memory back when no message comes, and the conversation is kept in a file, with its checkpoints, for the next time | same as without a pause | `server-les-router.cpp`, `server-context.cpp` |
+| 14 | The model loads before the first message, when the chat opens or as an option, and loads faster | same | `server-les-router.cpp`, `server-context.cpp`, `server-les.cpp`, `chat.py` |
 
-Changes 1, 2, 3 (the split across layers) and 6 are engineering on this code base. Change 13 does for this model what two open pull requests of llama.cpp and two other Mac engines already do ([sources](../les/pauses.md#where-it-comes-from)). Change 8 is a new layout for a known
+Changes 1, 2, 3 (the split across layers) and 6 are engineering on this code base. Change 13 does for this model what two open pull requests of llama.cpp and two other Mac engines already do ([sources](../les/pauses.md#where-it-comes-from)). The early load of change 14 is an option of llama.cpp that MoEShift's router lacks. Change 8 is a new layout for a known
 problem. Changes 4, 5, 7, 9 and 11 apply known ideas to this model. Change 12 brings to M1–M3 what MoEShift
 already does on M4 Pro with its own SME kernels: what we add is the version for chips without SME, a share that adjusts itself, and the check that no bit changes.
 Change 10 uses known building blocks (`newBufferWithBytesNoCopy`, residency sets). Caches with one Metal buffer per expert existed before. We did not find file pages lent
@@ -82,7 +83,7 @@ one expert at a time, with eviction, but we read only a few projects closely, so
   without the bonus, so anyone can check the cost on their own texts.
 
 More detail: [early reads](../les/router-prefetch.md), [early reads in prompts](../les/prompt-reads.md), [prompts shared with the CPU](../les/prompt-share.md), [cache prior](../les/cache-prior.md),
-[chat turns](../les/chat-turns.md), [pauses](../les/pauses.md), [kernels](../les/nemochonk-kernels.md),
+[chat turns](../les/chat-turns.md), [pauses](../les/pauses.md), [the first message](../les/startup.md), [kernels](../les/nemochonk-kernels.md),
 [lent experts](../les/lent-experts.md).
 
 ## 4. Method
@@ -358,6 +359,19 @@ A conversation of 6,129 tokens, then a short question after the server was resta
 The answer is the same as without a pause. Given back after 8 s without a message, the memory wired on the whole Mac went from 10.0 to 2.1 GiB, 2.5 before the launch (one run). These pauses last a few seconds: after hours, the model may take longer to load. MoEShift was not measured here: it has
 neither option, and its server does not let a program ask for a saved state. [Details, and what stays on the disk](../les/pauses.md) ([data](data/pauses.csv)).
 
+### 5.10 The first message
+
+The server loaded the model only when the first message came, like MoEShift's. With change 14, loading is shorter and can start as soon as the chat opens. Short question to a server that has just opened:
+
+| | Question sent at once (5 runs) | Question sent after 10 s (3 runs) |
+|---|---:|---:|
+| MoEShift | 7.35 s | 8.46 s |
+| MoEMetal before change 14 | 6.84 s | not measured |
+| MoEMetal, shorter loading | **6.06 s** | 6.31 s |
+| MoEMetal, shorter loading, model loaded early | not repeated | **3.37 s** |
+
+Times to the first visible word, medians, thinking capped at 16 tokens, same answer everywhere. With a first version of the change, loading early cost nothing to a question sent at once: 6.12 s, and 6.21 s without (3 runs each). [Details](../les/startup.md) ([data](data/startup.csv)).
+
 ## 6. What did not help
 
 These are negative results on this Mac and this model. Quality differences are in KL against exact routing, on tokens read
@@ -439,6 +453,8 @@ python3 docs/paper/figures.py         # redraws the figures from the data
 | [data/read-ahead.csv](data/read-ahead.csv) | one message of a chat with the exchange read ahead by nobody, the client or the server, and before and after the correction of change 11 that follows a read-ahead |
 | [data/edited-message.csv](data/edited-message.csv) | one message of a chat read ahead by the server, with the last message changed or sent again, with 2 and 3 checkpoints. The program with 3 also looked for a cancelled request every 0.1 s instead of 1, which we removed since it changed nothing |
 | [data/pauses.csv](data/pauses.csv) | first visible word after a pause, with the conversation read again or taken from its file, and two accidents: a file cut short, Ctrl-C during a long reading |
+| [data/startup.csv](data/startup.csv) | first visible word after the server opens, for MoEShift and before and after change 14, with the model loaded early or not |
+| [data/startup-stop.csv](data/startup-stop.csv) | time to stop the server while the model loads, before and after the correction |
 | [data/reading.csv](data/reading.csv), [data/sharing.csv](data/sharing.csv) | one reading of a prompt, with and without change 11 or 12 |
 
 This work was done with substantial help from Claude (Anthropic), which wrote most of the code and ran the measurements

@@ -1,0 +1,47 @@
+series,program,loaded_early,message_sent_after_s,run_at,first_visible_word_s,same_text
+1,"MoEMetal, before change 14",no,0,2027-01-02 05:16:05,7.47,yes
+1,"MoEMetal, first version of change 14",no,0,2027-01-02 05:16:14,6.22,yes
+1,"MoEMetal, first version of change 14",no,0,2027-01-02 05:16:22,6.19,yes
+1,"MoEMetal, before change 14",no,0,2027-01-02 05:16:31,7.06,yes
+1,"MoEMetal, before change 14",no,0,2027-01-02 05:16:41,7.0,yes
+1,"MoEMetal, first version of change 14",no,0,2027-01-02 05:16:49,6.25,yes
+1,"MoEMetal, first version of change 14",no,0,2027-01-02 05:16:57,6.2,yes
+1,"MoEMetal, before change 14",no,0,2027-01-02 05:17:07,7.16,yes
+1,"MoEMetal, before change 14",no,0,2027-01-02 05:17:16,7.12,yes
+1,"MoEMetal, first version of change 14",no,0,2027-01-02 05:17:24,6.21,yes
+2,"MoEMetal, first version of change 14",no,10,2027-01-02 05:18:00,6.49,yes
+2,"MoEMetal, first version of change 14",yes,10,2027-01-02 05:18:15,3.43,yes
+2,"MoEMetal, first version of change 14",no,0,2027-01-02 05:18:24,6.22,yes
+2,"MoEMetal, first version of change 14",yes,0,2027-01-02 05:18:32,6.1,yes
+2,"MoEMetal, first version of change 14",yes,0,2027-01-02 05:18:40,6.12,yes
+2,"MoEMetal, first version of change 14",no,0,2027-01-02 05:18:49,6.18,yes
+2,"MoEMetal, first version of change 14",yes,10,2027-01-02 05:19:04,3.4,yes
+2,"MoEMetal, first version of change 14",no,10,2027-01-02 05:19:23,6.41,yes
+2,"MoEMetal, first version of change 14",no,10,2027-01-02 05:19:41,6.36,yes
+2,"MoEMetal, first version of change 14",yes,10,2027-01-02 05:19:56,3.4,yes
+2,"MoEMetal, first version of change 14",no,0,2027-01-02 05:20:05,6.21,yes
+2,"MoEMetal, first version of change 14",yes,0,2027-01-02 05:20:13,6.13,yes
+3,"MoEMetal, before change 14",no,0,2027-01-02 12:37:38,6.52,yes
+3,"MoEMetal, final",no,0,2027-01-02 12:37:46,6.13,yes
+3,MoEShift,no,0,2027-01-02 12:37:56,7.54,yes
+3,MoEShift,no,0,2027-01-02 12:38:06,7.21,yes
+3,"MoEMetal, final",no,0,2027-01-02 12:38:14,5.95,yes
+3,"MoEMetal, before change 14",no,0,2027-01-02 12:38:23,6.84,yes
+3,"MoEMetal, before change 14",no,0,2027-01-02 12:38:31,6.84,yes
+3,"MoEMetal, final",no,0,2027-01-02 12:38:40,5.96,yes
+3,MoEShift,no,0,2027-01-02 12:38:50,7.55,yes
+3,MoEShift,no,0,2027-01-02 12:38:59,6.93,yes
+3,"MoEMetal, final",no,0,2027-01-02 12:39:08,6.23,yes
+3,"MoEMetal, before change 14",no,0,2027-01-02 12:39:16,6.78,yes
+3,"MoEMetal, before change 14",no,0,2027-01-02 12:39:25,6.84,yes
+3,"MoEMetal, final",no,0,2027-01-02 12:39:34,6.06,yes
+3,MoEShift,no,0,2027-01-02 12:39:43,7.35,yes
+4,"MoEMetal, final",no,10,2027-01-02 12:40:15,6.3,yes
+4,"MoEMetal, final",yes,10,2027-01-02 12:40:30,3.37,yes
+4,MoEShift,no,10,2027-01-02 12:40:51,8.7,yes
+4,MoEShift,no,10,2027-01-02 12:41:11,8.37,yes
+4,"MoEMetal, final",yes,10,2027-01-02 12:41:27,3.24,yes
+4,"MoEMetal, final",no,10,2027-01-02 12:41:45,6.31,yes
+4,"MoEMetal, final",no,10,2027-01-02 12:42:04,6.42,yes
+4,"MoEMetal, final",yes,10,2027-01-02 12:42:19,3.39,yes
+4,MoEShift,no,10,2027-01-02 12:42:40,8.46,yes
