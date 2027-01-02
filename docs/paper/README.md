@@ -41,6 +41,7 @@ None of the main ideas below is ours. This is where they come from, and what is 
 | [ReLU Strikes Back](https://arxiv.org/abs/2310.04564), Mirzadeh et al., 2023; [2:4 activation sparsity](https://arxiv.org/abs/2503.16672), Haziza et al., 2025 | Use the zeros that ReLU and squared ReLU leave, to skip weights | Same idea as our change 9 |
 | [moeflux](https://docs.rs/crate/moeflux/latest/source/src/riir/io/expert_io.rs) | Lends file pages to Metal through a residency set, one buffer for the whole file of a layer | The closest to our change 10, which lends experts one by one and evicts them. This file leaves its cache of experts for later |
 | [Slipstream, compact slots](https://github.com/Schero94/slipstream/blob/main/BENCHMARKS.md) | The GPU reads experts straight from the engine's own cache, without an upload copy: +13% to +24% with 4 to 8 GiB of cache, on its test model | Removes another copy than change 10. MoEShift already reads into buffers that the GPU sees; what we remove is the second copy in the file cache of macOS |
+| [Inferrax](https://github.com/erfanzar/inferrax/blob/main/BENCHMARKS.md), 2026 | Rust and Metal engine, public since December. Streams a Mistral 5 95B-A7B with the same number of experts (512 per layer, 10 per token), in an MXFP4 file of 46.55 GiB with draft layers. On an M5 Max with 64 GiB, it reports 25.5 tokens/s with 12 GiB of experts (16.08 GiB in total), 52.8 with 16 GiB and 91.1 with 19 GiB | The closest public figures that we found for this model with only part of its experts in memory. Other file, other chip, and no figure on a Mac with 16 to 24 GB: they do not rank the engines. We did not run it |
 | [flash-moe](https://github.com/danveloper/flash-moe) | Deleted its own cache of experts and let the file cache of macOS do the work: +38% | The same problem, two caches for one memory, solved the other way |
 | [ds4, issue 638](https://github.com/antirez/ds4/issues/638) | Reports that a large view of a file is wired whole: 8 to 10 GiB more for 2 GiB used | The reason to have one buffer per expert |
 | llama.cpp [28086](https://github.com/ggml-org/llama.cpp/pull/28086) and [28692](https://github.com/ggml-org/llama.cpp/pull/28692), masterFoad, 2026 | Metal kernels that share narrow IQ rows between lanes, for widths that divide 1,024 | Same problem as our change 8, which handles the 768-weight rows they leave out |
@@ -66,8 +67,9 @@ with a 4 GiB cache. Those figures come from another model and another Mac: they 
 | 10 | Experts are lent to the GPU from the pages of their file, one buffer each, instead of copied into slots | same | `bridge-cpu.mm`, `ggml-metal.metal`, `llama-moe-slot.cpp` |
 | 11 | While a prompt of up to 2,560 tokens is computed, the likely experts of the next layer are read into the file cache | same | `nemochonk.cpp`, `llama-moe-slot.cpp` |
 | 12 | In a prompt of 2,048 tokens or more, the CPU computes a part of each large product while the GPU computes the rest | same | `ggml-metal-context.m`, `ggml-metal-ops.cpp` |
+| 13 | Two options, off by default: the model gives its memory back when no message comes, and the conversation is kept in a file, with its checkpoints, for the next time | same as without a pause | `server-les-router.cpp`, `server-context.cpp` |
 
-Changes 1, 2, 3 (the split across layers) and 6 are engineering on this code base. Change 8 is a new layout for a known
+Changes 1, 2, 3 (the split across layers) and 6 are engineering on this code base. Change 13 does for this model what two open pull requests of llama.cpp and two other Mac engines already do ([sources](../les/pauses.md#where-it-comes-from)). Change 8 is a new layout for a known
 problem. Changes 4, 5, 7, 9 and 11 apply known ideas to this model. Change 12 brings to M1–M3 what MoEShift
 already does on M4 Pro with its own SME kernels: what we add is the version for chips without SME, a share that adjusts itself, and the check that no bit changes.
 Change 10 uses known building blocks (`newBufferWithBytesNoCopy`, residency sets). Caches with one Metal buffer per expert existed before. We did not find file pages lent
@@ -80,7 +82,7 @@ one expert at a time, with eviction, but we read only a few projects closely, so
   without the bonus, so anyone can check the cost on their own texts.
 
 More detail: [early reads](../les/router-prefetch.md), [early reads in prompts](../les/prompt-reads.md), [prompts shared with the CPU](../les/prompt-share.md), [cache prior](../les/cache-prior.md),
-[chat turns](../les/chat-turns.md), [kernels](../les/nemochonk-kernels.md),
+[chat turns](../les/chat-turns.md), [pauses](../les/pauses.md), [kernels](../les/nemochonk-kernels.md),
 [lent experts](../les/lent-experts.md).
 
 ## 4. Method
@@ -342,6 +344,20 @@ it drops the pages read early as soon as a layer has copied them. Dropping them 
 **The CPU only helps when the GPU is what limits.** Under 2,048 tokens the SSD does, and sharing made prompts of 1,030 and 1,500 tokens 3.7% and 2.6% longer, so it stays off there.
 [How the bits stay the same](../les/prompt-share.md) is the harder part: the CPU has to add in the same order as the Metal kernels, with the same roundings.
 
+### 5.9 Coming back after a pause
+
+While the server is open, the model keeps about 7.5 GiB wired. Change 13 can give them back when no message comes, and keep the conversation in a file.
+A conversation of 6,129 tokens, then a short question after the server was restarted, model loading included:
+
+| Engine | First visible word | Range | Runs |
+|---|---:|---:|---:|
+| MoEMetal, conversation read again | 23.2 s | 23.0–23.5 | 3 |
+| MoEMetal, conversation from the file | 6.6 s | 6.6–6.7 | 3 |
+| MoEMetal, no pause | 2.5 s | | 1 |
+
+The answer is the same as without a pause. Given back after 8 s without a message, the memory wired on the whole Mac went from 10.0 to 2.1 GiB, 2.5 before the launch (one run). These pauses last a few seconds: after hours, the model may take longer to load. MoEShift was not measured here: it has
+neither option, and its server does not let a program ask for a saved state. [Details, and what stays on the disk](../les/pauses.md) ([data](data/pauses.csv)).
+
 ## 6. What did not help
 
 These are negative results on this Mac and this model. Quality differences are in KL against exact routing, on tokens read
@@ -395,6 +411,8 @@ expected were about as large as the error, so these tests do not rule out a smal
 - **Power.** The Mac was on battery or on a 20 W charger for part of the older runs. Versions alternate, so all of them were
   measured in the same conditions, and `speed.csv` gives the level of the battery when it was not full.
 - **MoEShift moves on.** Its Alpha 14 came out on 29 December. We compare with the version we started from, Alpha 13 of 25 December.
+  We read [the changes between the two](https://github.com/davide-troiani/moeshift/compare/485b8f2...12dc863): they add HY4.1 Flash and MiniCPM-o 5.5, do not touch the file of the NemoChonk model, and extend
+  shared code to the new models under conditions that keep NemoChonk on the same path. We expect the same speed on an M3, but did not measure it.
 - **Zeros left unused.** 85% to 87% of the inputs of the second expert product are exactly zero. The files store weights by row,
   so these products are still computed. Only the 4 dense layers use their zeros.
 - **Change 12 rests on something Apple does not document**: the order in which Accelerate adds. The engine checks it at startup, on one shape. We checked many more, but only on an M3 Pro.
@@ -420,6 +438,7 @@ python3 docs/paper/figures.py         # redraws the figures from the data
 | [data/exercises.csv](data/exercises.csv), [data/exercises-questions.csv](data/exercises-questions.csv) | the last line and the length of one answer to a harder exercise, with a prior of 0, 0.1 or 1 (the first 25 only); one question with its right answer |
 | [data/read-ahead.csv](data/read-ahead.csv) | one message of a chat with the exchange read ahead by nobody, the client or the server, and before and after the correction of change 11 that follows a read-ahead |
 | [data/edited-message.csv](data/edited-message.csv) | one message of a chat read ahead by the server, with the last message changed or sent again, with 2 and 3 checkpoints. The program with 3 also looked for a cancelled request every 0.1 s instead of 1, which we removed since it changed nothing |
+| [data/pauses.csv](data/pauses.csv) | first visible word after a pause, with the conversation read again or taken from its file, and two accidents: a file cut short, Ctrl-C during a long reading |
 | [data/reading.csv](data/reading.csv), [data/sharing.csv](data/sharing.csv) | one reading of a prompt, with and without change 11 or 12 |
 
 This work was done with substantial help from Claude (Anthropic), which wrote most of the code and ran the measurements

@@ -1,0 +1,17 @@
+series,case,run_at,first_visible_word_s,server_stop_s,same_text_as_no_pause,wired_gib_before_launch,wired_gib_after_answer,wired_gib_idle,file_bytes
+1,"memory given back, then resumed",2027-01-02 04:49:27,6.56,1.08,yes,2.47,9.99,2.14,233394500
+1,"restarted, resumed from the file",2027-01-02 04:49:42,6.73,0.73,yes,,,,
+1,"restarted, read again",2027-01-02 04:50:12,22.99,0.67,no,,,,
+1,"restarted, read again",2027-01-02 04:50:44,23.52,0.5,no,,,,
+1,"restarted, resumed from the file",2027-01-02 04:50:58,6.63,0.86,yes,,,,
+1,"restarted, resumed from the file",2027-01-02 04:51:13,6.62,0.91,yes,,,,
+1,"restarted, read again",2027-01-02 04:51:44,23.17,0.44,no,,,,
+1,"restarted, file cut to a quarter",2027-01-02 04:52:19,27.09,0.69,no,,,,
+1,Ctrl-C while reading a prompt,2027-01-02 04:52:43,,13.31,,,,,
+1,no pause,2027-01-02 04:53:27,2.47,0.8,yes,,,,
+2,"memory given back, then resumed",2027-01-02 05:01:49,6.73,0.73,yes,2.47,10.31,2.47,233394500
+2,"restarted, resumed from the file",2027-01-02 05:02:04,6.6,0.9,yes,,,,
+2,"restarted, read again",2027-01-02 05:02:35,23.32,0.38,no,,,,
+2,"restarted, file cut to a quarter",2027-01-02 05:03:10,27.11,0.67,no,,,,
+2,Ctrl-C while reading a prompt,2027-01-02 05:03:34,,13.27,,,,,
+2,no pause,2027-01-02 05:04:18,2.48,0.68,yes,,,,

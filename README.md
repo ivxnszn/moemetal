@@ -32,6 +32,9 @@ an expert no longer sits in memory twice. That alone gives +11% to +12% with the
 **Close your browser first.** With 4 GiB used by other programs, one trial of an earlier version was stopped by our limit on swap while the model was loading. The current
 version was not tried there. If your Mac swaps, lower `LLAMA_MOE_PROTECTED_SLOTS`.
 
+**Leave it open, and keep the memory for the rest.** The model wires about 7.5 GiB. With [two options](docs/les/pauses.md), both off by default, the model gives its memory back when no message comes, and the
+conversation waits in a file on your disk. Back on a 6,129-token conversation, the first word came after 6.6 s, model loading included, instead of 23.2 s when everything is read again.
+
 **Faster still, but the text changes.** `LLAMA_MOE_CACHE_PRIOR` lets an expert that is already in memory replace
 a missing one that scores a little higher. It is off by default. [Measurements and limits](docs/les/cache-prior.md):
 
@@ -49,7 +52,7 @@ a difference of −2.8 points, with an interval from −8.1 to +1.7. That neithe
 [**The report**](docs/paper/README.md) says what each change brings, where the ideas come from, how it was measured and what failed.
 In short: medians of three launches on one M3 Pro (11 CPU cores, 14 GPU cores), on a charger, IQ3_S, temperature 0,
 versions alternating, no browser open. The Claude app and macOS services were running, on less than one core on average. MoEShift is commit 485b8f2 with its own NemoChonk preset (context 8,192); MoEMetal has a context of 16,384. In these series, launches of the same version
-differ by up to 4.2%. MoEShift released its Alpha 14 on 29 December; we did not measure it. Its author reports [24.2 tok/s](https://github.com/davide-troiani/moeshift#readme) after the same long prompt on a
+differ by up to 4.2%. MoEShift released its Alpha 14 on 29 December; we did not measure it. Its changes add two other models and, from reading them, leave NemoChonk as it was on an M3. Its author reports [24.2 tok/s](https://github.com/davide-troiani/moeshift#readme) after the same long prompt on a
 24 GB M4 Pro, so do not read our figures as its speed on every Mac.
 
 **Corrections.** 31 December 2026: this page gave 0.6 s against 5.2 as the wait before the 4th answer of a chat. That was the time to read the message, before the model

@@ -18,6 +18,8 @@ For NemoChonk with SSD experts, the server now does three things when `cache_pro
   prompt, go through the decode cache instead of a batch. This takes no longer, and the
   answer starts with a warm cache.
 
+After a restart, the conversation is read again, unless [it was kept in a file](pauses.md).
+
 ## Reading ahead
 
 The finished exchange has to be read again without its reasoning before the next answer.

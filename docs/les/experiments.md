@@ -32,7 +32,7 @@ a Mac with more memory or a faster SSD.
 | Drop the pages read early for a prompt also when no answer came before it | A 50-token first message took 2.80 s instead of 2.53 (one launch each): with free memory left, keeping them is better |
 | Lossless compression of the expert files | Not built. Order-0 entropy of each byte position of the blocks, 24 experts in each of 6 layers: 96.6% of the size on average, 92.8% in the best matrix |
 | Store experts by column to skip zero inputs | 42% faster on its own, but experts are stored by row in their files. [Details](nemochonk-kernels.md#next) |
-| Draft several tokens at once | Not built: this GGUF has no draft layers. A replay of recorded routes needs 1.7 times as many experts for two tokens, and twice the reads |
+| Draft several tokens at once | Not built: this GGUF has no draft layers. A replay of recorded routes needs 1.7 times as many experts for two tokens, and twice the reads. [Slipstream](https://github.com/Schero94/slipstream/blob/main/BENCHMARKS.md) measured drafts on an M3 Pro with 36 GB and another model: once experts are read ahead, as they are here, drafts make writing 8% slower with a 4 GiB cache (9.23 tokens/s instead of 10.04) and 13% slower with 10 GiB (15.21 instead of 17.52) |
 
 ## Measuring small gains
 

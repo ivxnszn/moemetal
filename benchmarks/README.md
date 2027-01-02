@@ -33,6 +33,10 @@ Model nemochonk, medians of 3 runs:
   long: 5984 tokens read in 17.4 s, then 17.3 tokens/s. Same reply 3 times.
 ```
 
+A MoEShift user [posted the same test](https://github.com/davide-troiani/moeshift/issues/34) from an M1 Pro with 16 GB, with MoEShift Alpha 13 and a Q3_K_M
+file of another version of this model (Unbound): 11.4 tokens/s after the short prompt and 11.2 after the long one, read in about 47 s.
+Another Mac, another file, settings of their own (56 protected slots), and a power source they did not note: this gives an idea of the range, it does not compare the two engines.
+
 For a source build or a specific configuration:
 
 ```sh
