@@ -25,6 +25,8 @@
 #include <exception>
 #include <memory>
 #include <filesystem>
+#include <fstream>
+#include <list>
 #include <utility>
 
 // fix problem with std::min and std::max
@@ -47,6 +49,51 @@ constexpr int HTTP_POLLING_SECONDS = 1;
 // 成本」的比值决定 n_max 该取多少，而这是 DSpark 值不值得做的唯一判据。
 // 注意日志级别为 debug 的那条 "accepted %2zu/%2zu" 在部分受理路径上不会打印，
 // 所以这里单独埋点，不走日志系统。
+// The checkpoints of a saved prompt follow its state, in the same file. A model with recurrent layers can only go back to a checkpoint:
+// without them, it reads everything again as soon as the next prompt leaves the saved one before its end, which every message of a chat does.
+// Same purpose as llama.cpp pull requests 20819 and 24028.
+static constexpr uint64_t saved_checkpoints_magic = 0x31544b43454f4d00ull;
+
+static bool append_checkpoints(const std::string & path, const std::list<common_prompt_checkpoint> & checkpoints) {
+    std::ofstream out(path, std::ios::binary | std::ios::app);
+    const auto put = [&](auto value) { out.write(reinterpret_cast<const char *>(&value), sizeof(value)); };
+    put(saved_checkpoints_magic);
+    put(uint64_t(checkpoints.size()));
+    for (const auto & cur : checkpoints) {
+        put(cur.n_tokens); put(cur.pos_min); put(cur.pos_max);
+        for (const auto * data : {&cur.data_tgt, &cur.data_dft}) {
+            put(uint64_t(data->size()));
+            out.write(reinterpret_cast<const char *>(data->data()), data->size());
+        }
+    }
+    out.close();
+    return bool(out);
+}
+
+// All of them, or none: the prompt is then read again.
+static std::list<common_prompt_checkpoint> read_checkpoints(const std::string & path, uint64_t offset) {
+    std::list<common_prompt_checkpoint> result;
+    std::error_code ec;
+    const uint64_t size = std::filesystem::file_size(path, ec);
+    std::ifstream in(path, std::ios::binary);
+    if (ec || !in.seekg(offset)) return {};
+    const auto get = [&](auto & value) { in.read(reinterpret_cast<char *>(&value), sizeof(value)); return bool(in); };
+    uint64_t magic, count;
+    if (!get(magic) || !get(count) || magic != saved_checkpoints_magic) return {};
+    while (count--) {
+        common_prompt_checkpoint cur{};
+        if (!get(cur.n_tokens) || !get(cur.pos_min) || !get(cur.pos_max)) return {};
+        for (auto * data : {&cur.data_tgt, &cur.data_dft}) {
+            uint64_t length;
+            if (!get(length) || length > size) return {};
+            data->resize(length);
+            if (!in.read(reinterpret_cast<char *>(data->data()), length)) return {};
+        }
+        result.push_back(std::move(cur));
+    }
+    return result;
+}
+
 static bool spec_probe_on() {
     static const bool on = [] {
         const char * p = std::getenv("LLAMA_SPEC_PROBE");
@@ -2269,7 +2316,16 @@ private:
                     std::string filepath = task.slot_action.filepath;
 
                     const llama_tokens & tokens = slot->prompt.tokens.get_tokens();
-                    const size_t nwrite = llama_state_seq_save_file(ctx_tgt, filepath.c_str(), slot->id, tokens.data(), token_count);
+                    const size_t nwrite = llama_state_seq_save_file(ctx_tgt, (filepath + ".part").c_str(), slot->id, tokens.data(), token_count);
+                    // The file takes its name once it is complete: a power cut leaves the old one.
+                    std::error_code ec;
+                    const bool written = nwrite > 0 && append_checkpoints(filepath + ".part", slot->prompt.checkpoints);
+                    if (written) std::filesystem::rename(filepath + ".part", filepath, ec);
+                    if (!written || ec) {
+                        std::filesystem::remove(filepath + ".part", ec);
+                        send_error(task, "Unable to save slot", ERROR_TYPE_SERVER);
+                        break;
+                    }
 
                     const int64_t t_end = ggml_time_us();
                     const double t_save_ms = (t_end - t_start) / 1000.0;
@@ -2309,6 +2365,7 @@ private:
                     tokens.resize(slot->n_ctx);
                     size_t token_count = 0;
                     size_t nread = llama_state_seq_load_file(ctx_tgt, filepath.c_str(), slot->id, tokens.data(), tokens.size(), &token_count);
+                    slot->prompt.checkpoints.clear(); // They belong to the prompt that was there before.
                     if (nread == 0) {
                         slot->prompt.tokens.clear(); // KV may already been invalidated?
                         send_error(task, "Unable to restore slot, no available space in KV cache or invalid slot save file", ERROR_TYPE_INVALID_REQUEST);
@@ -2317,6 +2374,7 @@ private:
                     tokens.resize(token_count);
                     slot->prompt.tokens.clear();
                     slot->prompt.tokens.insert(tokens);
+                    slot->prompt.checkpoints = read_checkpoints(filepath, nread);
 
                     const int64_t t_end = ggml_time_us();
                     const double t_restore_ms = (t_end - t_start) / 1000.0;

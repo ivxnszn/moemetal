@@ -56,6 +56,8 @@ int main(int argc, char ** argv) {
     common_log_set_application(common_log_main(), "moemetal");
     std::signal(SIGINT, handle_signal);
     std::signal(SIGTERM, handle_signal);
+    // The Terminal window is closed. Started with nohup, the server goes on.
+    if (std::signal(SIGHUP, handle_signal) == SIG_IGN) std::signal(SIGHUP, SIG_IGN);
 
     if (argc < 2 || std::string(argv[1]) != "--worker") {
         if (argc == 2 && std::string(argv[1]) == "--version") {
@@ -133,7 +135,7 @@ int main(int argc, char ** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string option(argv[i]);
         if (option.size() <= 2 || option.substr(0, 2) != "--" ||
-            (!moemetal_model_options.count(option.substr(2)) && option != "--host" && option != "--port" && option != "--timeout")) {
+            (!moemetal_model_options.count(option.substr(2)) && option != "--host" && option != "--port" && option != "--timeout" && option != "--slot-save-path")) {
             std::cerr << "moemetal: Unsupported worker option: " << option << "\n";
             return 1;
         }
@@ -158,6 +160,12 @@ int main(int argc, char ** argv) {
     if (!common_params_parse(
             argc, argv, params, LLAMA_EXAMPLE_SERVER)) {
         return 1;
+    }
+
+    // Ctrl-C reaches every process of the window. The server first asks for the conversation, then stops this worker.
+    if (!params.slot_save_path.empty()) {
+        std::signal(SIGINT, SIG_IGN);
+        std::signal(SIGHUP, SIG_IGN);
     }
 
     // Both ordinary and SSD profiles serve one inference at a time.
@@ -275,6 +283,8 @@ int main(int argc, char ** argv) {
                 "/v1/completions",
                 routes.post_completions_oai
             );
+
+            if (!params.slot_save_path.empty()) http.post("/slots/:id_slot", routes.post_slots);
 
             // Load the model through the existing
             // llama.cpp inference backend.

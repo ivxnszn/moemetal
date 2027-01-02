@@ -32,6 +32,7 @@ def fake_worker():
     if args["--model"].endswith("fail.gguf"):
         return 1
     log_path = os.environ["MOEMETAL_ROUTER_TEST_LOG"]
+    slow_save = float(os.environ.get("MOEMETAL_ROUTER_TEST_SLOW_SAVE", 0))
 
     def log(event, **more):
         with open(log_path, "a") as output:
@@ -48,6 +49,20 @@ def fake_worker():
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path.startswith("/slots/"):
+                file = Path(args["--slot-save-path"]) / body["filename"]
+                action = self.path.rpartition("=")[2]
+                known = file.read_text() if action == "restore" else None
+                log(action, file=file.name, known=known)
+                if known == "crash":
+                    os._exit(1)
+                if action == "save":
+                    time.sleep(slow_save)
+                    file.write_text(f"read by {os.getpid()}")
+                self.send_response(500 if known == "damaged" else 200)
+                self.end_headers()
+                self.wfile.write(json.dumps({"n_saved" if action == "save" else "n_restored": 7}).encode())
+                return
             log("request_start", body=body)
             time.sleep(body.get("delay", 0) if body.get("max_tokens") != 0 else body.get("read_delay", 0))
             self.send_response(200)
@@ -115,19 +130,23 @@ class RouterFixture(unittest.TestCase):
             self.config["models"][name] = value
         if hasattr(self, "read_ahead"):
             self.config["read-ahead"] = self.read_ahead
+        self.config.update(getattr(self, "options", {}))
         if hasattr(self, "http_timeout"):
             self.config["timeout"] = self.http_timeout
         self.path = self.root / "server.json"
         self.path.write_text(json.dumps(self.config))
         self.log = open(self.root / "router.log", "w+")
         self.addCleanup(self.log.close)
-        env = dict(os.environ, MOEMETAL_ROUTER_TEST_LOG=str(self.events), LLAMA_MOE_F_NOCACHE="1",
+        self.start()
+
+    def start(self, **more):
+        env = dict(os.environ, MOEMETAL_ROUTER_TEST_LOG=str(self.events), LLAMA_MOE_F_NOCACHE="1", XDG_CACHE_HOME=str(self.root / "cache"),
                    LLAMA_MOE_PROTECTED_POLICY="ignored", LLAMA_ARG_THREADS="999",
                    LLAMA_LES_DECODE_BANK="511", LLAMA_KV_GROW="0",
                    LLAMA_GRAPH_REUSE_DISABLE="1", LLAMA_QWEN_SEPARATE_PREFILL_BANKS="1",
                    GGML_METAL_FUSION_DISABLE="1", LES_BLOCK_DIAG="1", MB_DUMP_INP_EMBD="1")
         self.proc = subprocess.Popen([BINARY, "--config", str(self.path)], env=env,
-                                     stdout=self.log, stderr=self.log)
+                                     stdout=self.log, stderr=self.log, **more)
         self.addCleanup(self.stop)
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
@@ -342,6 +361,15 @@ class RouterTest(RouterFixture):
                 })
                 self.assertEqual(status, 400, body)
                 self.assertFalse(self.events.exists(), "Invalid media must not start a worker")
+
+    def test_saving_and_freeing_are_off_by_default_and_validated(self):
+        self.assertNotIn("--slot-save-path", self.infer("a")["args"])
+        self.assertFalse((self.root / "cache/moemetal/conversations").exists())
+        for key, value in (("free-memory-after", 0), ("free-memory-after", "60"), ("free-memory-after", 1.5), ("save-conversation", 1)):
+            self.path.write_text(json.dumps({**self.config, key: value}))
+            result = subprocess.run([BINARY, "--config", str(self.path)], capture_output=True, text=True, timeout=5)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(key, result.stderr)
 
     def test_timeout_validation(self):
         self.stop()
@@ -651,6 +679,128 @@ class NoReadAheadTest(ReadAheadTest):
     test_small_requests_do_not_restart_the_reading_for_ever = None
     test_other_tools_stop_the_reading = test_a_client_that_reads_another_chat_replaces_the_reading = None
     test_reads_nothing_when_no_message_can_follow = test_leaves_it_to_a_client_that_reads_ahead = None
+
+
+class SavedConversationTest(RouterFixture):
+    """The conversation goes to a file when the worker stops, and comes back with the next one."""
+    options = {"save-conversation": True}
+
+    def seen(self, *events):
+        return [e for e in map(json.loads, self.events.read_text().splitlines()) if e["event"] in events]
+
+    def files(self):
+        return sorted(p.name for p in (self.root / "cache/moemetal/conversations").iterdir())
+
+    def test_comes_back_after_a_restart(self):
+        first = self.infer("a")["pid"]
+        self.assertEqual(self.seen("save", "restore"), [])
+        self.stop()
+        self.assertEqual(self.proc.returncode, 0)
+        self.assertEqual([e["event"] for e in self.seen("request_end", "save", "stop")], ["request_end", "save", "stop"])
+        self.assertEqual((self.root / "cache/moemetal/conversations").stat().st_mode & 0o777, 0o700)
+        self.start()
+        self.infer("a")
+        self.assertEqual([e["event"] for e in self.seen("start", "restore", "request_start")][2:], ["start", "restore", "request_start"])
+        self.assertEqual(self.seen("restore")[0]["known"], f"read by {first}")
+
+    def test_one_conversation_per_model(self):
+        for name in ("a", "b", "a"):
+            self.infer(name)
+        self.assertEqual(len(self.seen("save")), 2)
+        self.assertEqual(len(self.seen("restore")), 1)
+        self.stop()
+        self.assertEqual(len(self.files()), 2)
+
+    def test_other_settings_start_from_nothing(self):
+        self.infer("a")
+        self.stop()
+        old = self.files()
+        self.config["models"]["a"]["args"]["ctx-size"] = 4096
+        self.path.write_text(json.dumps(self.config))
+        self.start()
+        self.infer("a")
+        self.assertEqual(self.seen("restore"), [])
+        self.stop()
+        self.assertEqual(len(self.files()), 1)
+        self.assertNotEqual(self.files(), old)
+
+    def test_a_damaged_file_costs_only_time(self):
+        for content in ("damaged", "crash"):
+            self.infer("a")
+            self.stop()
+            (self.root / "cache/moemetal/conversations" / self.files()[0]).write_text(content)
+            before = len(self.seen("start"))
+            self.start()
+            self.infer("a")
+            self.assertEqual(len(self.seen("start")) - before, 2, "loaded again without the file")
+            self.assertEqual(self.files(), [])
+
+    def test_nothing_stays_without_the_option_or_the_model(self):
+        for change in (lambda: self.config["models"].pop("a"), lambda: self.config.pop("save-conversation")):
+            self.infer("a" if "a" in self.config["models"] else "b")
+            self.stop()
+            self.assertEqual(len(self.files()), 1)
+            change()
+            self.path.write_text(json.dumps(self.config))
+            self.start()
+            self.assertEqual(self.files(), [])
+
+    def test_a_second_server_on_the_same_port_removes_nothing(self):
+        self.infer("a")
+        self.infer("b")
+        other = self.root / "other.json"
+        other.write_text(json.dumps({**self.config, "save-conversation": False}))
+        result = subprocess.run([BINARY, "--config", str(other)], capture_output=True, timeout=15,
+                                env=dict(os.environ, XDG_CACHE_HOME=str(self.root / "cache")))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len(self.files()), 1)
+
+    def test_a_slow_save_does_not_hold_the_server(self):
+        self.stop()
+        os.environ["MOEMETAL_ROUTER_TEST_SLOW_SAVE"] = "30"
+        self.addCleanup(os.environ.pop, "MOEMETAL_ROUTER_TEST_SLOW_SAVE")
+        self.start()
+        self.infer("a")
+        start = time.monotonic()
+        self.stop()
+        self.assertLess(time.monotonic() - start, 6)
+
+    def test_saves_when_the_window_is_closed(self):
+        self.infer("a")
+        self.proc.send_signal(signal.SIGHUP)
+        self.assertEqual(self.proc.wait(timeout=15), 0)
+        self.assertEqual(len(self.seen("save")), 1)
+
+    def test_nohup_still_works(self):
+        self.stop()
+        self.start(preexec_fn=lambda: signal.signal(signal.SIGHUP, signal.SIG_IGN))
+        self.proc.send_signal(signal.SIGHUP)
+        time.sleep(0.5)
+        self.infer("a")
+
+
+class FreeMemoryTest(SavedConversationTest):
+    """The worker stops when no message comes, and the next message starts it again where it was."""
+    options = {"save-conversation": True, "free-memory-after": 1}
+
+    def test_stops_when_nothing_comes(self):
+        first = self.infer("a")["pid"]
+        deadline = time.monotonic() + 8
+        while not self.seen("stop") and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertGreater(self.seen("save")[0]["time"] - self.seen("request_end")[0]["time"], 0.9)
+        self.assertNotEqual(self.infer("a")["pid"], first)
+        self.assertEqual(self.seen("restore")[0]["known"], f"read by {first}")
+
+    def test_does_not_stop_during_an_answer(self):
+        self.assertEqual(self.request("POST", "/v1/chat/completions", {"model": "a", "messages": [], "delay": 2.5})[0], 200)
+        self.assertLess(self.seen("request_end")[0]["time"], min([e["time"] for e in self.seen("save")], default=float("inf")))
+
+    test_comes_back_after_a_restart = test_one_conversation_per_model = test_other_settings_start_from_nothing = None
+    test_a_damaged_file_costs_only_time = test_nothing_stays_without_the_option_or_the_model = None
+    test_a_slow_save_does_not_hold_the_server = test_a_second_server_on_the_same_port_removes_nothing = None
+    test_saves_when_the_window_is_closed = None
+    test_nohup_still_works = None
 
 
 if __name__ == "__main__":

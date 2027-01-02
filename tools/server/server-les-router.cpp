@@ -4,6 +4,7 @@
 #include "server-models.h"
 
 #include <cpp-httplib/httplib.h>
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <cstdlib>
@@ -63,11 +64,33 @@ server_http_res_ptr error(int status, const std::string & message) {
             {"type", status >= 500 ? "server_error" : "invalid_request_error"}, {"code", status}}}});
 }
 
+std::filesystem::path conversations_folder() {
+    const char * xdg = std::getenv("XDG_CACHE_HOME");
+    const char * home = std::getenv("HOME");
+    if (xdg && *xdg) return std::filesystem::path(xdg) / "moemetal/conversations";
+    if (home && *home) return std::filesystem::path(home) / "Library/Caches/moemetal/conversations";
+    return {};
+}
+
+std::string conversation_prefix(const std::string & model) { return std::to_string(std::hash<std::string>()(model)) + "-"; }
+
+void remove_conversations(const std::filesystem::path & folder, const std::function<bool(const std::string &)> & unwanted) {
+    std::error_code ec;
+    std::vector<std::filesystem::path> old;
+    for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        if (unwanted(it->path().filename().string())) old.push_back(it->path());
+    }
+    for (const auto & path : old) std::filesystem::remove(path, ec);
+}
+
 #ifndef _WIN32
 struct les_worker {
     pid_t pid = -1;
     int port = 0;
     std::string model;
+    std::filesystem::path folder; // Of the saved conversations, empty when they are not saved.
+    std::string saved;            // Name of the file of this model and its settings.
+    bool used = false;            // Since it started. Otherwise it has nothing to save.
 
     bool running() {
         if (pid < 0) {
@@ -83,10 +106,48 @@ struct les_worker {
         return false;
     }
 
+    // What the model keeps of the conversation goes to a file when the worker stops, and comes back when it starts again.
+    // A failure costs only the time to read the conversation again.
+    bool conversation(const std::string & action) {
+        httplib::Client client("127.0.0.1", port);
+        client.set_connection_timeout(1);
+        client.set_read_timeout(action == "save" ? 3 : 20); // Saving waits for the end of a batch, and someone waits for the server to stop.
+        const auto start = std::chrono::steady_clock::now();
+        const auto response = client.Post("/slots/0?action=" + action, json{{"filename", saved}}.dump(), "application/json");
+        const auto result = response && response->status == 200 ? json::parse(response->body, nullptr, false) : json();
+        if (!result.is_object()) {
+            std::cerr << "moemetal: conversation not " << action << "d, it will be read again\n";
+            return false;
+        }
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+        std::cerr << "moemetal: conversation " << action << "d, " << result.value(action == "save" ? "n_saved" : "n_restored", 0)
+                  << " tokens in " << ms << " ms\n";
+        return true;
+    }
+
+    // Name of the file: the model, then everything that may change what it computes. One conversation is kept per model.
+    void find_saved(const std::string & name, const json & profile, const std::filesystem::path & base) {
+        saved.clear();
+        used = false;
+        if (folder.empty()) return;
+        std::error_code ec;
+        std::filesystem::create_directories(folder, ec);
+        std::filesystem::permissions(folder, std::filesystem::perms::owner_all, ec);
+        if (ec) return;
+        const std::filesystem::path file = resolve_path(base, profile.at("args").at("model"));
+        const auto size = std::filesystem::file_size(file, ec);
+        const auto date = int64_t(std::filesystem::last_write_time(file, ec).time_since_epoch().count());
+        const auto prefix = conversation_prefix(name);
+        saved = prefix + std::to_string(std::hash<std::string>()(
+            profile.dump() + file.string() + std::to_string(size) + "/" + std::to_string(date) + MOEMETAL_VERSION));
+        remove_conversations(folder, [&](const std::string & other) { return other.rfind(prefix, 0) == 0 && other != saved; });
+    }
+
     void stop() {
         if (!running()) {
             return;
         }
+        if (used && !saved.empty()) conversation("save");
         kill(pid, SIGTERM);
         const auto deadline = std::chrono::steady_clock::now() + 10s;
         while (running() && std::chrono::steady_clock::now() < deadline) {
@@ -108,6 +169,7 @@ struct les_worker {
             return;
         }
         stop();
+        find_saved(name, profile, base);
         port = server_get_free_port();
         require(port > 0, "Cannot allocate a worker port");
 
@@ -124,6 +186,7 @@ struct les_worker {
             }
         }
         args.insert(args.end(), {"--host", "127.0.0.1", "--port", std::to_string(port), "--timeout", std::to_string(timeout)});
+        if (!saved.empty()) args.insert(args.end(), {"--slot-save-path", folder.string()});
 
         // Environment belongs to the profile; shell-level tuning must not leak into it.
         std::map<std::string, std::string> env;
@@ -163,6 +226,17 @@ struct les_worker {
         while (!cancelled() && std::chrono::steady_clock::now() < deadline && running()) {
             auto response = health.Get("/health");
             if (response && response->status == 200) {
+                std::error_code ec;
+                if (!saved.empty() && std::filesystem::exists(folder / saved, ec)) {
+                    const bool restored = conversation("restore");
+                    // Used once: a damaged file must not stop the model again and again.
+                    std::filesystem::remove(folder / saved, ec);
+                    if (!restored) {
+                        stop();
+                        require(!ec, "Cannot remove " + (folder / saved).string());
+                        return load(binary, name, profile, base, timeout, cancelled);
+                    }
+                }
                 model = name;
                 return;
             }
@@ -255,10 +329,12 @@ void apply_overrides(json & config, int argc, char ** argv) {
 
 void validate_config(const json & config, const std::filesystem::path & base, std::string & binary,
                      common_params & params, std::set<std::string> & aliases) {
-    check_keys(config, {"binary", "host", "port", "timeout", "models", "check-updates", "read-ahead"});
-    for (const std::string key : {"check-updates", "read-ahead"}) {
+    check_keys(config, {"binary", "host", "port", "timeout", "models", "check-updates", "read-ahead", "save-conversation", "free-memory-after"});
+    for (const std::string key : {"check-updates", "read-ahead", "save-conversation"}) {
         require(!config.contains(key) || config.at(key).is_boolean(), key + " must be a boolean");
     }
+    const auto free_after = config.value("free-memory-after", json(1));
+    require(free_after.is_number_integer() && free_after > 0 && free_after <= 604800, "free-memory-after must be an integer in 1..604800 seconds");
     if (config.contains("binary")) binary = resolve_path(base, config.at("binary"));
     else {
 #ifdef __APPLE__
@@ -396,8 +472,13 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         std::condition_variable cv;
         bool busy = false;
         les_worker worker;
+        const bool save = config.value("save-conversation", false);
+        const auto folder = conversations_folder();
+        require(!save || !folder.empty(), "save-conversation needs a home folder");
+        if (save) worker.folder = folder;
         // Set by a complete answer, taken by the thread below when nobody waits. Protected by the mutex, like the two others.
         const bool read_ahead = config.value("read-ahead", false);
+        const std::chrono::seconds free_after(config.value("free-memory-after", 0)); // 0: never.
         json to_read, being_read;
         int restarts = 0;
         std::shared_ptr<httplib::Client> reading;
@@ -463,6 +544,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             lock.unlock();
             try {
                 worker.load(binary, name, models.at(name), base, params.timeout_read, cancelled);
+                worker.used = true;
                 auto proxy = std::make_unique<server_http_proxy>("POST", "http", "127.0.0.1", worker.port,
                         req.path, req.headers, req.body, req.files, cancelled, params.timeout_read, params.timeout_write);
                 const auto answer = streamed ? std::make_shared<chat_answer>(body) : nullptr;
@@ -486,6 +568,10 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
         http.post("/v1/chat/completions", infer);
         http.post("/v1/completions", infer);
         require(http.start(), "HTTP startup failed");
+        // Without the option, or the model, nothing of an old conversation stays on the disk. Once the port is ours: not if another server runs.
+        if (!folder.empty()) remove_conversations(folder, [&](const std::string & name) {
+            return !save || std::none_of(aliases.begin(), aliases.end(), [&](const auto & alias) { return name.rfind(conversation_prefix(alias), 0) == 0; });
+        });
         http.is_ready.store(true);
         std::cerr << "moemetal: version " << MOEMETAL_VERSION << '\n';
         if (isatty(STDERR_FILENO)) {
@@ -502,7 +588,7 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             std::cerr << "\n";
         }
         std::thread reader;
-        if (read_ahead) reader = std::thread([&] {
+        if (read_ahead || free_after > 0s) reader = std::thread([&] {
             std::unique_lock<std::mutex> lock(mutex);
             auto quiet = std::chrono::steady_clock::now();
             while (!stop_requested) {
@@ -510,7 +596,19 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
                 const auto now = std::chrono::steady_clock::now();
                 if (busy) quiet = now;
                 // Applications ask for a title just after the answer. Let it go first.
-                if (stop_requested || busy || !to_read.is_object() || now - quiet < 300ms) continue;
+                if (stop_requested || busy || now - quiet < 300ms) continue;
+                if (!to_read.is_object()) {
+                    if (free_after == 0s || now - quiet < free_after || !worker.running()) continue;
+                    // The next message waits for the end of this, then loads the model again.
+                    busy = true;
+                    lock.unlock();
+                    std::cerr << "moemetal: no message for " << free_after.count() << " s, giving the memory back\n";
+                    worker.stop();
+                    lock.lock();
+                    busy = false;
+                    cv.notify_all();
+                    continue;
+                }
                 busy = true;
                 being_read = std::move(to_read);
                 to_read = nullptr;
