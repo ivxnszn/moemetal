@@ -214,6 +214,7 @@ The policy scores actual router demand with a 32-step half-life.
 | `read-ahead` | `false`, and `true` in [nemochonk-18gb.json](nemochonk-18gb.json). After a streamed chat answer, the server reads the exchange before the next message comes. [What it gains and costs](../docs/les/chat-turns.md#reading-ahead) |
 | `free-memory-after` | Never by default. A number of seconds: when no message comes for that long, the server stops the model and gives its memory back. The next message loads it again. [Pauses](../docs/les/pauses.md) |
 | `save-conversation` | `false`. With `true`, the last conversation of each model is kept in a file when the model stops, and taken back when it loads again. **The text of the conversation is then on your disk**, in `~/Library/Caches/moemetal/conversations`. [Pauses](../docs/les/pauses.md) |
+| `load-on-startup` | Off by default: the model loads when the first message comes. With the name of a model, it loads as soon as the server starts. `moemetal-chat` needs no option when the server has one model. [The first message](../docs/les/startup.md) |
 | `args.model`, `args.moe-experts` | First GGUF shard (required); matching expert directory/manifest for SSD profiles |
 | `args.mmproj` | Optional path to the matching GGUF vision projector for image input in chat |
 | `args.spec-type` | Defaults to `none`. Only an explicit `draft-mtp` enables [MTP verification](../docs/les/qwen4-verification.md) on Qwen4 with an appended prediction block. This requires extra worker memory. |

@@ -38,6 +38,10 @@ def fake_worker():
         with open(log_path, "a") as output:
             output.write(json.dumps({"event": event, "pid": os.getpid(), "time": time.monotonic(), **more}) + "\n")
 
+    if slow_start := float(os.environ.get("MOEMETAL_ROUTER_TEST_SLOW_START", 0)):
+        log("loading")
+        time.sleep(slow_start)
+
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -365,7 +369,8 @@ class RouterTest(RouterFixture):
     def test_saving_and_freeing_are_off_by_default_and_validated(self):
         self.assertNotIn("--slot-save-path", self.infer("a")["args"])
         self.assertFalse((self.root / "cache/moemetal/conversations").exists())
-        for key, value in (("free-memory-after", 0), ("free-memory-after", "60"), ("free-memory-after", 1.5), ("save-conversation", 1)):
+        for key, value in (("free-memory-after", 0), ("free-memory-after", "60"), ("free-memory-after", 1.5), ("save-conversation", 1),
+                           ("load-on-startup", True), ("load-on-startup", "unknown")):
             self.path.write_text(json.dumps({**self.config, key: value}))
             result = subprocess.run([BINARY, "--config", str(self.path)], capture_output=True, text=True, timeout=5)
             self.assertNotEqual(result.returncode, 0)
@@ -703,6 +708,16 @@ class SavedConversationTest(RouterFixture):
         self.assertEqual([e["event"] for e in self.seen("start", "restore", "request_start")][2:], ["start", "restore", "request_start"])
         self.assertEqual(self.seen("restore")[0]["known"], f"read by {first}")
 
+    def test_loaded_early_then_stopped_without_a_message(self):
+        self.infer("a")
+        self.stop()
+        kept = self.files()
+        self.start()
+        self.assertEqual(self.request("POST", "/models/load", {"model": "a"}), (200, {"success": True}))
+        self.assertEqual(len(self.seen("restore")), 1)
+        self.stop()
+        self.assertEqual(self.files(), kept)
+
     def test_one_conversation_per_model(self):
         for name in ("a", "b", "a"):
             self.infer(name)
@@ -799,8 +814,98 @@ class FreeMemoryTest(SavedConversationTest):
     test_comes_back_after_a_restart = test_one_conversation_per_model = test_other_settings_start_from_nothing = None
     test_a_damaged_file_costs_only_time = test_nothing_stays_without_the_option_or_the_model = None
     test_a_slow_save_does_not_hold_the_server = test_a_second_server_on_the_same_port_removes_nothing = None
-    test_saves_when_the_window_is_closed = None
+    test_saves_when_the_window_is_closed = test_loaded_early_then_stopped_without_a_message = None
     test_nohup_still_works = None
+
+
+class LoadEarlyTest(RouterFixture):
+    options = {"load-on-startup": "b"}
+
+    def starts(self):
+        return [e for e in map(json.loads, self.events.read_text().splitlines()) if e["event"] == "start"]
+
+    def test_loads_before_the_first_message(self):
+        deadline = time.monotonic() + 8
+        while not (self.events.exists() and self.starts()) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        pid = self.starts()[0]["pid"]
+        self.assertEqual(self.infer("b")["pid"], pid)
+        self.assertEqual(self.request("POST", "/models/load", {"model": "b"}), (200, {"success": True}))
+        self.assertEqual(len(self.starts()), 1)
+        self.assertEqual(self.request("POST", "/models/load", {"model": "a"})[0], 200)
+        self.assertEqual(len(self.starts()), 2)
+        self.assertEqual(self.request("POST", "/models/load", {"model": "fail"})[0], 503)
+        self.assertEqual(self.request("POST", "/models/load", {"model": "unknown"})[0], 404)
+        self.assertEqual(self.request("POST", "/models/load", {})[0], 400)
+        self.infer("a")
+
+    def loading(self, count):
+        """The processes that began a slow load, once there are this many."""
+        deadline, pids = time.monotonic() + 8, []
+        while len(pids) < count and time.monotonic() < deadline:
+            time.sleep(0.02)
+            if self.events.exists():
+                pids = [e["pid"] for e in map(json.loads, self.events.read_text().splitlines()) if e["event"] == "loading"]
+        self.assertEqual(len(pids), count)
+        return pids
+
+    def test_nobody_waits_for_a_load_that_is_no_longer_wanted(self):
+        self.stop()
+        self.events.unlink(missing_ok=True)
+        os.environ["MOEMETAL_ROUTER_TEST_SLOW_START"] = "30"
+        self.addCleanup(os.environ.pop, "MOEMETAL_ROUTER_TEST_SLOW_START", None)
+        self.start()
+        self.loading(1)
+        start = time.monotonic()
+        self.stop()
+        self.assertLess(time.monotonic() - start, 3, "the server stops during a load")
+        del self.config["load-on-startup"]
+        self.path.write_text(json.dumps(self.config))
+        self.start()
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+        conn.request("POST", "/models/load", json.dumps({"model": "a"}), {"Content-Type": "application/json"})
+        pids = self.loading(2)
+        conn.close()
+        start = time.monotonic()
+        self.assertEqual(self.request("POST", "/models/load", {"model": "fail"})[0], 503)
+        self.assertLess(time.monotonic() - start, 5, "the client that asked for the other model is gone")
+        self.assertEqual(self.starts(), [])
+        for pid in pids:
+            self.assertRaises(ProcessLookupError, os.kill, pid, 0)
+
+    def test_waits_for_the_answer_in_progress(self):
+        self.assertEqual(self.request("POST", "/models/load", {"model": "b"})[0], 200)
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            answer = pool.submit(self.request, "POST", "/v1/chat/completions", {"model": "b", "messages": [], "delay": 1.5})
+            time.sleep(0.7)
+            self.assertEqual(self.request("POST", "/models/load", {"model": "a"})[0], 200)
+            self.assertTrue(answer.done())
+            self.assertEqual(answer.result()[0], 200)
+
+    def test_fitting_is_off_only_when_it_could_change_nothing(self):
+        args = self.config["models"]["a"]["args"]
+        for change, expected in (({"n-gpu-layers": 99, "ctx-size": 2048}, "off"), ({"ctx-size": "8192"}, "off"), ({"ctx-size": 0}, None),
+                                 ({"n-gpu-layers": -1}, None), ({"n-gpu-layers": "auto"}, None)):
+            self.stop()
+            args.update({"n-gpu-layers": 99, "ctx-size": 2048, **change})
+            self.path.write_text(json.dumps(self.config))
+            self.start()
+            self.assertEqual(self.infer("a")["args"].get("--fit"), expected)
+
+    def test_the_real_worker_knows_every_option(self):
+        """The fake worker takes anything. The real one must get as far as opening the model, which does not exist here."""
+        self.stop()
+        self.config["save-conversation"] = True
+        self.config["models"]["a"]["args"].update({"n-gpu-layers": 99, "ctx-size": 2048})
+        self.path.write_text(json.dumps(self.config))
+        self.start()
+        args = self.infer("a")["args"]
+        self.assertTrue({"--fit", "--slot-save-path"} <= args.keys())
+        command = [BINARY, "--worker"] + [x for k, v in args.items() for x in ([k] if v is True else [k, v])]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("option", result.stderr)
+        self.assertIn("failed to open GGUF file", result.stderr)
 
 
 if __name__ == "__main__":

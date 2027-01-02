@@ -185,6 +185,18 @@ struct les_worker {
                         ? resolve_path(base, item.value()) : scalar(item.value()));
             }
         }
+        // With both set, fitting measures the memory, then gives up: it only delays the first answer.
+        const auto set = [&](const char * key, long least) {
+            const auto value = profile.at("args").find(key);
+            if (value == profile.at("args").end()) return false;
+            const auto text = scalar(*value); // Options of the command line come as text.
+            char * end = nullptr;
+            const long number = std::strtol(text.c_str(), &end, 10);
+            return *end == 0 && number >= least;
+        };
+        if (set("n-gpu-layers", 0) && set("ctx-size", 1)) {
+            args.insert(args.end(), {"--fit", "off"});
+        }
         args.insert(args.end(), {"--host", "127.0.0.1", "--port", std::to_string(port), "--timeout", std::to_string(timeout)});
         if (!saved.empty()) args.insert(args.end(), {"--slot-save-path", folder.string()});
 
@@ -236,11 +248,12 @@ struct les_worker {
                         require(!ec, "Cannot remove " + (folder / saved).string());
                         return load(binary, name, profile, base, timeout, cancelled);
                     }
+                    used = true; // The file is gone: without this, a stop before the next message would lose the conversation.
                 }
                 model = name;
                 return;
             }
-            std::this_thread::sleep_for(100ms);
+            std::this_thread::sleep_for(10ms);
         }
         stop();
         throw std::runtime_error("Worker failed to load model: " + name + " (see worker log)");
@@ -329,7 +342,7 @@ void apply_overrides(json & config, int argc, char ** argv) {
 
 void validate_config(const json & config, const std::filesystem::path & base, std::string & binary,
                      common_params & params, std::set<std::string> & aliases) {
-    check_keys(config, {"binary", "host", "port", "timeout", "models", "check-updates", "read-ahead", "save-conversation", "free-memory-after"});
+    check_keys(config, {"binary", "host", "port", "timeout", "models", "check-updates", "read-ahead", "save-conversation", "free-memory-after", "load-on-startup"});
     for (const std::string key : {"check-updates", "read-ahead", "save-conversation"}) {
         require(!config.contains(key) || config.at(key).is_boolean(), key + " must be a boolean");
     }
@@ -362,6 +375,10 @@ void validate_config(const json & config, const std::filesystem::path & base, st
     params.timeout_read = params.timeout_write = timeout.get<int>();
     const auto & models = config.at("models");
     require(models.is_object() && !models.empty(), "models must be a nonempty object");
+    if (config.contains("load-on-startup")) {
+        const auto & first = config.at("load-on-startup");
+        require(first.is_string() && models.contains(first.get<std::string>()), "load-on-startup must be the name of a model");
+    }
     const std::set<std::string> allowed_env{
         "LLAMA_GPU_KEEPALIVE", "LLAMA_MOE_DECODE_WINDOW", "LLAMA_MOE_LOOKAHEAD_PREFETCH",
         "LLAMA_MOE_PREFETCH_READ", "LLAMA_MOE_LOOKAHEAD_PREFETCH_DEPTH",
@@ -494,6 +511,24 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             }
             return reply(200, {{"object", "list"}, {"data", data}});
         });
+        // Returns why the model is not loaded, or nothing.
+        const auto load_early = [&](const std::string & name, const std::function<bool()> & cancelled) -> std::string {
+            std::unique_lock<std::mutex> lock(mutex);
+            while (busy && !cancelled()) cv.wait_for(lock, 100ms);
+            if (cancelled()) return "Request cancelled or server stopping";
+            busy = true;
+            lock.unlock();
+            std::string failure;
+            try {
+                worker.load(binary, name, models.at(name), base, params.timeout_read, cancelled);
+            } catch (const std::exception & e) {
+                failure = e.what();
+            }
+            lock.lock();
+            busy = false;
+            cv.notify_all();
+            return failure;
+        };
         const auto infer = [&](const server_http_req & req) -> server_http_res_ptr {
             const auto body = json::parse(req.body, nullptr, false);
             if (!body.is_object() || !body.contains("model") || !body["model"].is_string()) {
@@ -565,6 +600,16 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
                 return error(503, e.what());
             }
         };
+        // Loads a model before its first message, while the person types it. Path of llama.cpp, but this one answers when the model is ready.
+        http.post("/models/load", [&](const server_http_req & req) -> server_http_res_ptr {
+            const auto body = json::parse(req.body, nullptr, false);
+            const auto name = body.is_object() ? body.value("model", json()) : json();
+            if (!name.is_string()) return error(400, "A JSON object with a string model field is required");
+            if (!models.contains(name.get<std::string>())) return error(404, "Unknown model: " + name.get<std::string>());
+            const auto cancelled = [&req, &stop_requested] { return stop_requested || req.should_stop(); };
+            const auto failure = load_early(name, cancelled);
+            return failure.empty() ? reply(200, {{"success", true}}) : error(503, failure);
+        });
         http.post("/v1/chat/completions", infer);
         http.post("/v1/completions", infer);
         require(http.start(), "HTTP startup failed");
@@ -588,7 +633,12 @@ int run_les_router(const char * config_path, const volatile std::sig_atomic_t & 
             std::cerr << "\n";
         }
         std::thread reader;
-        if (read_ahead || free_after > 0s) reader = std::thread([&] {
+        const auto first = config.value("load-on-startup", std::string());
+        if (read_ahead || free_after > 0s || !first.empty()) reader = std::thread([&] {
+            if (!first.empty()) {
+                const auto failure = load_early(first, [&] { return bool(stop_requested); });
+                if (!failure.empty() && !stop_requested) std::cerr << "moemetal: " << failure << "\n";
+            }
             std::unique_lock<std::mutex> lock(mutex);
             auto quiet = std::chrono::steady_clock::now();
             while (!stop_requested) {

@@ -135,7 +135,7 @@ int main(int argc, char ** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string option(argv[i]);
         if (option.size() <= 2 || option.substr(0, 2) != "--" ||
-            (!moemetal_model_options.count(option.substr(2)) && option != "--host" && option != "--port" && option != "--timeout" && option != "--slot-save-path")) {
+            (!moemetal_model_options.count(option.substr(2)) && option != "--host" && option != "--port" && option != "--timeout" && option != "--slot-save-path" && option != "--fit")) {
             std::cerr << "moemetal: Unsupported worker option: " << option << "\n";
             return 1;
         }
@@ -288,7 +288,11 @@ int main(int argc, char ** argv) {
 
             // Load the model through the existing
             // llama.cpp inference backend.
-            if (!ctx.load_model(params)) {
+            // There is nothing to finish during the load: the router may stop this process at once.
+            std::signal(SIGTERM, SIG_DFL);
+            const bool loaded = ctx.load_model(params);
+            std::signal(SIGTERM, handle_signal);
+            if (!loaded) {
                 std::cerr << "moemetal: Model loading failed\n";
                 result = 1;
             } else {
@@ -305,8 +309,10 @@ int main(int argc, char ** argv) {
                         << http.listening_address
                         << "/v1\n";
 
-                    std::thread inference([&ctx]() {
+                    std::atomic<bool> finished{false};
+                    std::thread inference([&]() {
                         ctx.start_loop();
+                        finished = true;
                     });
 
                     while (!stop_requested) {
@@ -315,7 +321,11 @@ int main(int argc, char ** argv) {
                         );
                     }
 
-                    ctx.terminate();
+                    // Again until it ends: a loop that had not begun yet would forget the first call.
+                    while (!finished) {
+                        ctx.terminate();
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    }
                     inference.join();
 
                     http.stop();

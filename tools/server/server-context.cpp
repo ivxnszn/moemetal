@@ -1140,7 +1140,9 @@ private:
 
         slots.clear();
 
-        ctx_tgt_seq_rm_type = common_context_can_seq_rm(ctx_tgt);
+        // A recurrent state keeps no earlier position unless it takes snapshots: the test would compute two tokens and fail.
+        ctx_tgt_seq_rm_type = llama_n_rs_seq(ctx_tgt) == 0 && (llama_model_is_recurrent(model_tgt) || llama_model_is_hybrid(model_tgt)) ?
+            COMMON_CONTEXT_SEQ_RM_TYPE_FULL : common_context_can_seq_rm(ctx_tgt);
         if (ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_NO) {
             SRV_WRN("%s", "speculative decoding not supported by this context\n");
         }

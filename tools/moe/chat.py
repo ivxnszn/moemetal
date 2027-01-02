@@ -43,6 +43,16 @@ def answer(options, messages):
     return re.sub(r"(?s)<think>.*?(</think>|$)", "", text).strip()
 
 
+def load(options):
+    """Loads the model while the first question is typed."""
+    try:
+        request = urllib.request.Request(options.url + "/models/load", json.dumps({"model": options.model}).encode(),
+                                         {"Content-Type": "application/json"})
+        urllib.request.urlopen(request, timeout=900).close()
+    except OSError:
+        pass  # The first question loads it, and reports what is wrong.
+
+
 def read_ahead(options, messages):
     try:
         with post(options, dict(messages=messages + [{"role": "user", "content": ""}], stream=False, max_tokens=0)) as response:
@@ -60,10 +70,13 @@ def main():
     options = parser.parse_args()
     try:
         with urllib.request.urlopen(options.url + "/v1/models", timeout=5) as response:
-            options.model = options.model or json.load(response)["data"][0]["id"]
+            models = [model["id"] for model in json.load(response)["data"]]
+            options.model = options.model or models[0]
     except (OSError, ValueError, LookupError) as error:
         sys.exit(f"No MoEMetal server at {options.url} ({error}). Start it first: moemetal")
     print(f"{options.model}  ·  /new to start over, /quit to leave\n")
+    if len(models) == 1:  # With several, another application may be using one: wait for a question.
+        threading.Thread(target=load, args=(options,), daemon=True).start()
     messages = []
     while True:
         try:
